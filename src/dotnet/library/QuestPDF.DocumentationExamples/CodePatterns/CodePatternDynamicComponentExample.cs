@@ -23,24 +23,17 @@ public class CodePatternDynamicComponentExample
                     page.Margin(50);
 
                     page.Content()
-                        .Decoration(decoration =>
-                        {
-                            decoration
-                                .Before()
-                                .PaddingBottom(10)
-                                .Text(text =>
-                                {
-                                    text.DefaultTextStyle(TextStyle.Default.Bold().FontColor(Colors.Blue.Darken2));
-                                    text.Span("Page ");
-                                    text.CurrentPageNumber();
-                                    text.Span(" of ");
-                                    text.TotalPages();
-                                });
-                            
-                            decoration
-                                .Content()
-                                .Dynamic(new OrdersTableWithPageSubtotalsComponent(items));
-                        });
+                        .RepeatingHeader(header => header
+                            .PaddingBottom(10)
+                            .Text(text =>
+                            {
+                                text.DefaultTextStyle(TextStyle.Default.Bold().FontColor(Colors.Blue.Darken2));
+                                text.Span("Page ");
+                                text.CurrentPageNumber();
+                                text.Span(" of ");
+                                text.TotalPages();
+                            }))
+                        .Dynamic(new OrdersTableWithPageSubtotalsComponent(items));
                 });
             })
             .GeneratePdf("code-pattern-dynamic-component-table-with-per-page-subtotals.pdf");
@@ -77,25 +70,22 @@ public class CodePatternDynamicComponentExample
         {
             var header = ComposeHeader(context);
             var sampleFooter = ComposeFooter(context, []);
-            var decorationHeight = header.Size.Height + sampleFooter.Size.Height;
+            var headerAndFooterHeight = header.Size.Height + sampleFooter.Size.Height;
             
-            var rows = GetItemsForPage(context, decorationHeight).ToList();
+            var rows = GetItemsForPage(context, headerAndFooterHeight).ToList();
             var footer = ComposeFooter(context, rows.Select(x => x.Item));
 
             var content = context.CreateElement(container =>
             {
-                container.Shrink().Decoration(decoration =>
-                {
-                    decoration.Before().Element(header);
-
-                    decoration.Content().Column(column =>
+                container
+                    .Shrink()
+                    .RepeatingHeader(x => x.Element(header))
+                    .RepeatingFooter(x => x.Element(footer))
+                    .Column(column =>
                     {
                         foreach (var row in rows)
                             column.Item().Element(row.Element);
                     });
-
-                    decoration.After().Element(footer);
-                });
             });
 
             State = new OrdersTableWithPageSubtotalsComponentState
@@ -146,9 +136,9 @@ public class CodePatternDynamicComponentExample
             });
         }
         
-        private IEnumerable<(OrderItem Item, IDynamicElement Element)> GetItemsForPage(DynamicContext context, float decorationHeight)
+        private IEnumerable<(OrderItem Item, IDynamicElement Element)> GetItemsForPage(DynamicContext context, float headerAndFooterHeight)
         {
-            var totalHeight = decorationHeight;
+            var totalHeight = headerAndFooterHeight;
 
             foreach (var index in Enumerable.Range(State.ShownItemsCount, Items.Count - State.ShownItemsCount))
             {

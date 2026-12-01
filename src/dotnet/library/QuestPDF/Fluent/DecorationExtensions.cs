@@ -6,9 +6,11 @@ using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
 {
+    [Obsolete("This class has been deprecated since version 2026.12, together with the Decoration method. Please use the RepeatingHeader and RepeatingFooter methods instead.")]
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public sealed class DecorationDescriptor
     {
-        internal Decoration Decoration { get; } = new Decoration();
+        internal RepeatingHeaderFooter Decoration { get; } = new RepeatingHeaderFooter();
 
         internal DecorationDescriptor()
         {
@@ -23,11 +25,11 @@ namespace QuestPDF.Fluent
         /// </remarks>
         public IContainer Before()
         {
-            if (Decoration.Before is not (Empty or DebugPointer))
+            if (Decoration.Header is not (Empty or DebugPointer))
                 throw new DocumentComposeException("The 'Decoration.Before' layer has already been defined. Please call this method only once.");
 
             var container = new Container();
-            Decoration.Before = container;
+            Decoration.Header = container;
             
             return container
                 .DebugPointer(DebugPointerType.ElementStructure, "Before")
@@ -80,11 +82,11 @@ namespace QuestPDF.Fluent
         /// </remarks>
         public IContainer After()
         {
-            if (Decoration.After is not (Empty or DebugPointer))
+            if (Decoration.Footer is not (Empty or DebugPointer))
                 throw new DocumentComposeException("The 'Decoration.After' layer has already been defined. Please call this method only once.");
             
             var container = new Container();
-            Decoration.After = container;
+            Decoration.Footer = container;
 
             return container
                 .DebugPointer(DebugPointerType.ElementStructure, "After")
@@ -110,7 +112,7 @@ namespace QuestPDF.Fluent
         public IContainer Header()
         {
             var container = new Container();
-            Decoration.Before = container;
+            Decoration.Header = container;
             return container;
         }
         
@@ -128,7 +130,7 @@ namespace QuestPDF.Fluent
         public IContainer Footer()
         {
             var container = new Container();
-            Decoration.After = container;
+            Decoration.Footer = container;
             return container;
         }
         
@@ -156,6 +158,8 @@ namespace QuestPDF.Fluent
         /// A typical use-case for this method is to render a table that spans multiple pages, with a consistent caption or header on each page.
         /// </example>
         /// <param name="handler">The action to configure the content.</param>
+        [Obsolete("This element has been replaced since version 2026.12. Please use the RepeatingHeader and RepeatingFooter methods: the 'Before' slot becomes the header, the 'After' slot becomes the footer, and the Fluent API chain continues with the main content.")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         public static void Decoration(this IContainer element, Action<DecorationDescriptor> handler)
         {
             var descriptor = new DecorationDescriptor();

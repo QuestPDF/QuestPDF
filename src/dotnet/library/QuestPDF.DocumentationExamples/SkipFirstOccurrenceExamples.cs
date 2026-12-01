@@ -33,23 +33,20 @@ public class SkipFirstOccurrenceExamples
                             
                             foreach (var term in terms)
                             {
-                                column.Item().Decoration(decoration =>
-                                {
-                                    decoration.Before()
+                                column.Item()
+                                    .RepeatingHeader(header => header
                                         .DefaultTextStyle(x => x.FontSize(24).Bold().FontColor(Colors.Blue.Darken2))
                                         .Column(innerColumn =>
                                         {
                                             innerColumn.Item().ShowOnlyFirstOccurrence().Text(term.Item1);
-                                            
+
                                             innerColumn.Item().SkipFirstOccurrence().Text(text =>
                                             {
                                                 text.Span(term.Item1);
                                                 text.Span(" (continued)").Light().Italic();
                                             });
-                                        });
-
-                                    decoration.Content().Text(term.Item2);
-                                });
+                                        }))
+                                    .Text(term.Item2);
                             }
                         });
                 });

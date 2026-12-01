@@ -53,24 +53,15 @@ namespace QuestPDF.Elements
                         .PrimaryLayer()
                         .NonTrackingElement(ApplyPageSizeConstraints)
                         .NonTrackingElement(ApplyMargin)
-                        .Decoration(decoration =>
-                        {
-                            decoration
-                                .Before()
-                                .DebugPointer(DebugPointerType.DocumentStructure, DocumentStructureTypes.Header.ToString())
-                                .Element(Header);
-
-                            decoration
-                                .Content()
-                                .NonTrackingElement(EnsurePageContentTakesAllAvailableSpaceWhenPageSizeIsConstant)
-                                .DebugPointer(DebugPointerType.DocumentStructure, DocumentStructureTypes.Content.ToString())
-                                .Element(Content);
-
-                            decoration
-                                .After()
-                                .DebugPointer(DebugPointerType.DocumentStructure, DocumentStructureTypes.Footer.ToString())
-                                .Element(Footer);
-                        });
+                        .RepeatingHeader(header => header
+                            .DebugPointer(DebugPointerType.DocumentStructure, DocumentStructureTypes.Header.ToString())
+                            .Element(Header))
+                        .RepeatingFooter(footer => footer
+                            .DebugPointer(DebugPointerType.DocumentStructure, DocumentStructureTypes.Footer.ToString())
+                            .Element(Footer))
+                        .NonTrackingElement(EnsurePageContentTakesAllAvailableSpaceWhenPageSizeIsConstant)
+                        .DebugPointer(DebugPointerType.DocumentStructure, DocumentStructureTypes.Content.ToString())
+                        .Element(Content);
                     
                     layers
                         .Layer()

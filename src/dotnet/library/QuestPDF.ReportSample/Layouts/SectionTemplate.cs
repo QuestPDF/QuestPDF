@@ -18,34 +18,31 @@ namespace QuestPDF.ReportSample.Layouts
         {
             container
                 .EnsureSpace()
-                .Decoration(decoration =>
+                .RepeatingHeader(header => header
+                    .PaddingBottom(5)
+                    .Text(Model.Title)
+                    .Style(Typography.Headline))
+                .Border(0.75f)
+                .BorderColor(Colors.Grey.Medium)
+                .Column(column =>
                 {
-                    decoration
-                        .Before()
-                        .PaddingBottom(5)
-                        .Text(Model.Title)
-                        .Style(Typography.Headline);
-
-                    decoration.Content().Border(0.75f).BorderColor(Colors.Grey.Medium).Column(column =>
+                    foreach (var part in Model.Parts)
                     {
-                        foreach (var part in Model.Parts)
+                        column.Item().EnsureSpace(25).Row(row =>
                         {
-                            column.Item().EnsureSpace(25).Row(row =>
-                            {
-                                row.ConstantItem(150).LabelCell().Text(part.Label);
-                                var frame = row.RelativeItem().ValueCell();
-                            
-                                if (part is ReportSectionText text)
-                                    frame.ShowEntire().Text(text.Text);
-                                
-                                if (part is ReportSectionMap map)
-                                    frame.Compose(x => MapElement(x, map));
-                                
-                                if (part is ReportSectionPhotos photos)
-                                    frame.Compose(x => PhotosElement(x, photos));
-                            });
-                        }
-                    });
+                            row.ConstantItem(150).LabelCell().Text(part.Label);
+                            var frame = row.RelativeItem().ValueCell();
+
+                            if (part is ReportSectionText text)
+                                frame.ShowEntire().Text(text.Text);
+
+                            if (part is ReportSectionMap map)
+                                frame.Compose(x => MapElement(x, map));
+
+                            if (part is ReportSectionPhotos photos)
+                                frame.Compose(x => PhotosElement(x, photos));
+                        });
+                    }
                 });
         }
 
