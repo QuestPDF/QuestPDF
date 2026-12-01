@@ -25,11 +25,8 @@ public class StopPagingExamples
                         .Width(400)
                         .Height(300)
                         .StopPaging()
-                        .Decoration(decoration =>
-                        {
-                            decoration.Before().Text("Book description:").Bold();
-                            decoration.Content().Text(bookDescription);
-                        });
+                        .RepeatingHeader(header => header.Text("Book description:").Bold())
+                        .Text(bookDescription);
                 });
             })
             .GeneratePdf("stop-paging-enabled.pdf");

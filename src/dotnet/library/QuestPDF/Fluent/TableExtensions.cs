@@ -173,23 +173,10 @@ namespace QuestPDF.Fluent
             ContentTable.HeaderCells = HeaderTable.Cells;
             
             container
-                .Decoration(decoration =>
-                {
-                    decoration
-                        .Before()
-                        .ShowIf(hasHeader)
-                        .Element(HeaderTable);
-                    
-                    decoration
-                        .Content()
-                        .ShowIf(ContentTable.Cells.Any())
-                        .Element(ContentTable);
-                    
-                    decoration
-                        .After()
-                        .ShowIf(hasFooter)
-                        .Element(FooterTable);
-                });
+                .RepeatingHeader(header => header.ShowIf(hasHeader).Element(HeaderTable))
+                .RepeatingFooter(footer => footer.ShowIf(hasFooter).Element(FooterTable))
+                .ShowIf(ContentTable.Cells.Any())
+                .Element(ContentTable);
 
             return container;
             

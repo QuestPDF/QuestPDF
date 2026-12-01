@@ -6,11 +6,11 @@ using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Elements
 {
-    internal ref struct DecorationElementLayout
+    internal ref struct RepeatingHeaderFooterLayout
     {
-        public ItemCommand Before { get; set; }
+        public ItemCommand Header { get; set; }
         public ItemCommand Content { get; set; }
-        public ItemCommand After { get; set; }
+        public ItemCommand Footer { get; set; }
         
         public struct ItemCommand
         {
@@ -19,28 +19,28 @@ namespace QuestPDF.Elements
             public Position Offset;
         }
         
-        public float TotalWidth => Math.Max(Before.Measurement.Width, Math.Max(Content.Measurement.Width, After.Measurement.Width));
-        public float TotalHeight => Before.Measurement.Height + Content.Measurement.Height + After.Measurement.Height;
+        public float TotalWidth => Math.Max(Header.Measurement.Width, Math.Max(Content.Measurement.Width, Footer.Measurement.Width));
+        public float TotalHeight => Header.Measurement.Height + Content.Measurement.Height + Footer.Measurement.Height;
     }
 
-    internal sealed class Decoration : Element, IContentDirectionAware
+    internal sealed class RepeatingHeaderFooter : Element, IContentDirectionAware
     {
         public ContentDirection ContentDirection { get; set; }
         
-        internal Element Before { get; set; } = new DebugPointer(DebugPointerType.ElementStructure, "Before");
+        internal Element Header { get; set; } = new DebugPointer(DebugPointerType.ElementStructure, "Header");
         internal Element Content { get; set; } = new DebugPointer(DebugPointerType.ElementStructure, "Content");
-        internal Element After { get; set; } = new DebugPointer(DebugPointerType.ElementStructure, "After");
+        internal Element Footer { get; set; } = new DebugPointer(DebugPointerType.ElementStructure, "Footer");
 
         internal override IReadOnlyList<Element?> GetChildren()
         {
-            return [Before, Content, After];
+            return [Header, Content, Footer];
         }
         
         internal override void CreateProxy(Func<Element?, Element?> create)
         {
-            Before = create(Before);
+            Header = create(Header);
             Content = create(Content);
-            After = create(After);
+            Footer = create(Footer);
         }
 
         internal override SpacePlan Measure(Size availableSpace)
@@ -51,21 +51,21 @@ namespace QuestPDF.Elements
                 return SpacePlan.Empty();
             
             if (layout.Content.Measurement.Type == SpacePlanType.Wrap)
-                return SpacePlan.Wrap("The primary content does not fit on the page.");
+                return SpacePlan.Wrap("The main content does not fit on the page.");
 
-            if (layout.Before.Measurement.Type == SpacePlanType.Wrap)
-                return layout.Before.Measurement;
+            if (layout.Header.Measurement.Type == SpacePlanType.Wrap)
+                return SpacePlan.Wrap("The repeating header does not fit fully on the page.");
             
-            if (layout.After.Measurement.Type == SpacePlanType.Wrap)
-                return layout.After.Measurement;
+            if (layout.Footer.Measurement.Type == SpacePlanType.Wrap)
+                return SpacePlan.Wrap("The repeating footer does not fit fully on the page.");
             
             var size = new Size(layout.TotalWidth, layout.TotalHeight);
             
             if (size.Width > availableSpace.Width + Size.Epsilon)
-                return SpacePlan.Wrap("The content slot requires more horizontal space than available.");
+                return SpacePlan.Wrap("The header, the content and the footer together require more horizontal space than available.");
             
             if (size.Height > availableSpace.Height + Size.Epsilon)
-                return SpacePlan.Wrap("The content slot requires more vertical space than available.");
+                return SpacePlan.Wrap("The header, the content and the footer together require more vertical space than available.");
             
             var willBeFullyRendered = layout.Content.Measurement.Type is SpacePlanType.Empty or SpacePlanType.FullRender;
 
@@ -79,11 +79,11 @@ namespace QuestPDF.Elements
             var layout = PlanLayout(availableSpace);
             var contentWidth = layout.TotalWidth;
 
-            DrawCommand(layout.Before);
+            DrawCommand(layout.Header);
             DrawCommand(layout.Content);
-            DrawCommand(layout.After);
+            DrawCommand(layout.Footer);
             
-            void DrawCommand(DecorationElementLayout.ItemCommand command)
+            void DrawCommand(RepeatingHeaderFooterLayout.ItemCommand command)
             {
                 var elementSize = new Size(contentWidth, command.Measurement.Height);
                 
@@ -97,43 +97,43 @@ namespace QuestPDF.Elements
             }
         }
 
-        private DecorationElementLayout PlanLayout(Size availableSpace)
+        private RepeatingHeaderFooterLayout PlanLayout(Size availableSpace)
         {
-            SpacePlan GetDecorationMeasurement(Element element)
+            SpacePlan MeasureNonPagingPart(Element element)
             {
                 var measurement = element.Measure(availableSpace);
 
                 if (measurement.Type is SpacePlanType.PartialRender or SpacePlanType.Wrap)
-                    return SpacePlan.Wrap("Decoration slot (before or after) does not fit fully on the page.");
+                    return SpacePlan.Wrap("Either repeating header or footer does not fit fully on the page.");
 
                 return measurement;
             }
+
+            var headerMeasurement = MeasureNonPagingPart(Header);
+            var footerMeasurement = MeasureNonPagingPart(Footer);
             
-            var beforeMeasurement = GetDecorationMeasurement(Before);
-            var afterMeasurement = GetDecorationMeasurement(After);
-            
-            var contentSpace = new Size(availableSpace.Width, availableSpace.Height - beforeMeasurement.Height - afterMeasurement.Height);
+            var contentSpace = new Size(availableSpace.Width, availableSpace.Height - headerMeasurement.Height - footerMeasurement.Height);
             var contentMeasurement = Content.Measure(contentSpace);
 
-            return new DecorationElementLayout
+            return new RepeatingHeaderFooterLayout
             {
-                Before = new DecorationElementLayout.ItemCommand
+                Header = new RepeatingHeaderFooterLayout.ItemCommand
                 {
-                    Element = Before,
-                    Measurement = beforeMeasurement,
+                    Element = Header,
+                    Measurement = headerMeasurement,
                     Offset = Position.Zero
                 },
-                Content = new DecorationElementLayout.ItemCommand
+                Content = new RepeatingHeaderFooterLayout.ItemCommand
                 {
                     Element = Content,
                     Measurement = contentMeasurement,
-                    Offset = new Position(0, beforeMeasurement.Height)
+                    Offset = new Position(0, headerMeasurement.Height)
                 },
-                After = new DecorationElementLayout.ItemCommand
+                Footer = new RepeatingHeaderFooterLayout.ItemCommand
                 {
-                    Element = After,
-                    Measurement = afterMeasurement,
-                    Offset = new Position(0, beforeMeasurement.Height + contentMeasurement.Height)
+                    Element = Footer,
+                    Measurement = footerMeasurement,
+                    Offset = new Position(0, headerMeasurement.Height + contentMeasurement.Height)
                 },
             };
         }

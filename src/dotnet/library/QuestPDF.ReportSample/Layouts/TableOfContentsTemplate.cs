@@ -21,23 +21,18 @@ namespace QuestPDF.ReportSample.Layouts
         public void Compose(IContainer container)
         {
             container
-                .Decoration(decoration =>
+                .RepeatingHeader(header => header
+                    .PaddingBottom(5)
+                    .Text("Table of contents")
+                    .Style(Typography.Headline))
+                .Column(column =>
                 {
-                    decoration
-                        .Before()
-                        .PaddingBottom(5)
-                        .Text("Table of contents")
-                        .Style(Typography.Headline);
+                    column.Spacing(5);
 
-                    decoration.Content().Column(column =>
-                    {
-                        column.Spacing(5);
-                        
-                        for (var i = 0; i < Sections.Count; i++)
-                            column.Item().Compose(c => Link(c, i+1, Sections[i].Title));
+                    for (var i = 0; i < Sections.Count; i++)
+                        column.Item().Compose(c => Link(c, i+1, Sections[i].Title));
 
-                        column.Item().Compose(c => Link(c, Sections.Count+1, "Photos"));
-                    });
+                    column.Item().Compose(c => Link(c, Sections.Count+1, "Photos"));
                 });
         }
 

@@ -957,18 +957,16 @@ public class ColumnTests
             .HavingSpaceOfSize(100, 100)
             .ForContent(content =>
             {
-                content.Decoration(decoration =>
-                {
-                    decoration.Before().Column(column =>
+                content
+                    .RepeatingHeader(header => header.Column(column =>
                     {
                         column.Spacing(5);
 
                         column.Item().Mock("a").SolidBlock(50, 10);
                         column.Item().Mock("b").SolidBlock(50, 10);
-                    });
-
-                    decoration.Content().Mock("content").ContinuousBlock(50, 120);
-                });
+                    }))
+                    .Mock("content")
+                    .ContinuousBlock(50, 120);
             })
             .ExpectDrawResult(document =>
             {

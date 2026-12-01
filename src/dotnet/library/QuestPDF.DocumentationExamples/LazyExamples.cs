@@ -13,18 +13,15 @@ public class LazyExamples
         
         public void Compose(IContainer container)
         {
-            container.Decoration(decoration =>
-            {
-                decoration.Before()
+            container
+                .RepeatingHeader(header => header
                     .Text($"Numbers from {Start} to {End}")
-                    .FontSize(20).Bold().FontColor(Colors.Blue.Darken2);
-            
-                decoration.Content().Column(column =>
+                    .FontSize(20).Bold().FontColor(Colors.Blue.Darken2))
+                .Column(column =>
                 {
                     foreach (var i in Enumerable.Range(Start, End - Start + 1))
                         column.Item().Text($"Number {i}").FontSize(10);
                 });
-            });
         }
     }
 
