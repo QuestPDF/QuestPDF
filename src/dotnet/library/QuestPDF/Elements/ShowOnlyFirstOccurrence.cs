@@ -3,7 +3,7 @@ using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Elements
 {
-    internal sealed class ShowOnce : ContainerElement, IStateful
+    internal sealed class ShowOnlyFirstOccurrence : ContainerElement, IStateful
     {
         internal override SpacePlan Measure(Size availableSpace)
         {

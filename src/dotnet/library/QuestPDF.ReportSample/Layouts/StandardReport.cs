@@ -60,9 +60,9 @@ namespace QuestPDF.ReportSample.Layouts
                     row.ConstantItem(90).Hyperlink("https://www.questpdf.com").MaxHeight(30).Component<ImagePlaceholder>();
                 });
 
-                column.Item().ShowOnce().PaddingVertical(15).Border(1f).BorderColor(Colors.Grey.Lighten1).ExtendHorizontal();
+                column.Item().ShowOnlyFirstOccurrence().PaddingVertical(15).Border(1f).BorderColor(Colors.Grey.Lighten1).ExtendHorizontal();
                 
-                column.Item().ShowOnce().Grid(grid =>
+                column.Item().ShowOnlyFirstOccurrence().Grid(grid =>
                 {
                     grid.Columns(2);
                     grid.Spacing(5);

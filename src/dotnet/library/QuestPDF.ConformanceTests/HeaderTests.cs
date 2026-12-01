@@ -29,11 +29,11 @@ internal class HeaderTests : ConformanceTestBase
                                 .FontColor(Colors.Blue.Darken2);
 
                             column.Item()
-                                .ShowOnce()
+                                .ShowOnlyFirstOccurrence()
                                 .Text("Only the first page of the Header should be present in the semantic tree.");
                             
                             column.Item()
-                                .SkipOnce()
+                                .SkipFirstOccurrence()
                                 .Text("This item should NOT be present in the semantic tree.");
                         });
                     

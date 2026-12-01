@@ -29,12 +29,12 @@ namespace QuestPDF.ReportSample.Layouts
         {
             container.Background(Colors.Grey.Lighten3).Border(1).Column(column =>
             {
-                column.Item().ShowOnce().Padding(5).AlignMiddle().Row(row =>
+                column.Item().ShowOnlyFirstOccurrence().Padding(5).AlignMiddle().Row(row =>
                 {
                     row.RelativeItem(2).AlignMiddle().Text("PRIMARY HEADER").FontColor(Colors.Grey.Darken3).FontSize(30).Bold();
                     row.RelativeItem(1).AlignRight().MinimalBox().AlignMiddle().Background(Colors.Blue.Darken2).Padding(30);
                 });
-                column.Item().SkipOnce().Padding(5).Row(row =>
+                column.Item().SkipFirstOccurrence().Padding(5).Row(row =>
                 {
                     row.RelativeItem(2).Text("SECONDARY HEADER").FontColor(Colors.Grey.Darken3).FontSize(30).Bold();
                     row.RelativeItem(1).AlignRight().MinimalBox().Background(Colors.Blue.Lighten4).Padding(15);
@@ -59,7 +59,7 @@ namespace QuestPDF.ReportSample.Layouts
         {
             container.Background(Colors.Grey.Lighten3).Column(column =>
             {
-                column.Item().ShowOnce().Background(Colors.Grey.Lighten3).Row(row =>
+                column.Item().ShowOnlyFirstOccurrence().Background(Colors.Grey.Lighten3).Row(row =>
                 {
                     row.RelativeItem().Text(x =>
                     {
@@ -70,7 +70,7 @@ namespace QuestPDF.ReportSample.Layouts
                     row.RelativeItem().AlignRight().Text("Footer for header");
                 });
 
-                column.Item().SkipOnce().Background(Colors.Grey.Lighten3).Row(row =>
+                column.Item().SkipFirstOccurrence().Background(Colors.Grey.Lighten3).Row(row =>
                 {
                     row.RelativeItem().Text(x =>
                     {

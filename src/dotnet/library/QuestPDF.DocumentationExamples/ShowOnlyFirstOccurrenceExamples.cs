@@ -4,7 +4,7 @@ using QuestPDF.Infrastructure;
 
 namespace QuestPDF.DocumentationExamples;
 
-public class ShowOnceExamples
+public class ShowOnlyFirstOccurrenceExamples
 {
     [Test]
     public void Example()
@@ -24,7 +24,7 @@ public class ShowOnceExamples
                             decoration.Before().Column(column =>
                             {
                                 column.Item()
-                                    .ShowOnce()
+                                    .ShowOnlyFirstOccurrence()
                                     .Row(row =>
                                     {
                                         row.ConstantItem(80).AspectRatio(4 / 3f).Placeholder();
@@ -39,7 +39,7 @@ public class ShowOnceExamples
                                     });
                                 
                                 column.Item()
-                                    .SkipOnce()
+                                    .SkipFirstOccurrence()
                                     .Text("Invoice #1234").FontSize(24).Bold();
                             });
                             
@@ -64,6 +64,6 @@ public class ShowOnceExamples
                         });
                 });
             })
-            .GenerateImages(x => $"show-once-{x}.webp", new ImageGenerationSettings() { ImageFormat = ImageFormat.Webp, ImageCompressionQuality = ImageCompressionQuality.Best, RasterDpi = 144 });
+            .GenerateImages(x => $"show-only-first-occurrence-{x}.webp", new ImageGenerationSettings() { ImageFormat = ImageFormat.Webp, ImageCompressionQuality = ImageCompressionQuality.Best, RasterDpi = 144 });
     }
 }

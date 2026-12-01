@@ -291,41 +291,57 @@ namespace QuestPDF.Fluent
         }
 
         /// <summary>
-        /// <para>The ShowOnce element modifies how content is displayed across multiple pages.</para>
-        /// <para>
-        /// By default, all elements are fully rendered only once and never repeated.
-        /// However, in some contexts such as page headers and footers, as well as decoration before and after slots, the content is repeated on every page.
-        /// To prevent this, you can use the ShowOnce element.
-        /// </para>
+        /// Shows its content only on the first page where it appears (its first occurrence), and hides it on all following pages.
         /// <a href="https://www.questpdf.com/api-reference/show-once.html">Learn more</a>
         /// </summary>
-        /// <example>
-        /// <para>Combine this element with SkipOnce to achieve more complex behaviors, e.g.:</para>
-        /// <para><c>.SkipOnce().ShowOnce()</c> ensures the child element is displayed only on the second page.</para>
-        /// <para><c>.SkipOnce().SkipOnce()</c> starts displaying the child element from the third page onwards.</para>
-        /// <para><c>.ShowOnce().SkipOnce()</c> draws nothing, as the order of invocation is important.</para>
-        /// </example>
+        /// <remarks>
+        /// <para>
+        /// Most content is drawn only once, yet some elements repeat their content on every page: page headers and footers, the page background and foreground, table headers and footers, the before and after slots of the Decoration element, items of the Row element, additional layers of the Layers element, and the <see cref="ElementExtensions.Repeat">Repeat</see> element.
+        /// Use this element to prevent that repetition, e.g. to display a title only at the top of the first page.
+        /// </para>
+        /// <para>The first occurrence is not necessarily the first page of the document. For example, when a table starts on the third page, the first occurrence of its header is on the third page.</para>
+        /// <para>If the content does not fit on a single page, it continues on the following pages until it is fully drawn.</para>
+        /// <para>Hidden content does not take any space. To display something else on the following pages, use the <see cref="ElementExtensions.SkipFirstOccurrence">SkipFirstOccurrence</see> element.</para>
+        /// <para>Inside the MultiColumn element, every column counts as a separate occurrence.</para>
+        /// </remarks>
+        public static IContainer ShowOnlyFirstOccurrence(this IContainer element)
+        {
+            return element.Element(new ShowOnlyFirstOccurrence());
+        }
+
+        [Obsolete("This element has been renamed since version 2026.12. Please use the ShowOnlyFirstOccurrence method.")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
         public static IContainer ShowOnce(this IContainer element)
         {
-            return element.Element(new ShowOnce());
+            return element.ShowOnlyFirstOccurrence();
         }
 
         /// <summary>
-        /// If the container spans multiple pages, its content is omitted on the first page and then displayed on the second and subsequent pages.
+        /// Hides its content on the first page where it would appear (its first occurrence), and shows it on all following pages.
         /// <a href="https://www.questpdf.com/api-reference/skip-once.html">Learn more</a>
         /// </summary>
         /// <remarks>
-        /// A common use-case for this element is when displaying a consistent header across pages but needing to conditionally show/hide specific fragments on the first page.
+        /// <para>
+        /// This element is useful for content that is repeated on every page: page headers and footers, the page background and foreground, table headers and footers, the before and after slots of the Decoration element, items of the Row element, additional layers of the Layers element, and the <see cref="ElementExtensions.Repeat">Repeat</see> element.
+        /// A common use case is a table header that displays an additional "continued" label on every page except the first one.
+        /// </para>
+        /// <para>The first occurrence is not necessarily the first page of the document. For example, when a table starts on the third page, the first occurrence of its header is on the third page.</para>
+        /// <para>Content that is not repeated has only one occurrence, so it is never shown.</para>
+        /// <para>Hidden content does not take any space. To display something else on the first page, use the <see cref="ElementExtensions.ShowOnlyFirstOccurrence">ShowOnlyFirstOccurrence</see> element.</para>
+        /// <para>Inside the MultiColumn element, every column counts as a separate occurrence.</para>
         /// </remarks>
-        /// <example>
-        /// <para>Combine this element with ShowOnce to achieve more complex behaviors, e.g.:</para>
-        /// <para><c>.SkipOnce().ShowOnce()</c> ensures the child element is displayed only on the second page.</para>
-        /// <para><c>.SkipOnce().SkipOnce()</c> starts displaying the child element from the third page onwards.</para>
-        /// <para><c>.ShowOnce().SkipOnce()</c> draws nothing, as the order of invocation is important.</para>
-        /// </example>
+        public static IContainer SkipFirstOccurrence(this IContainer element)
+        {
+            return element.Element(new SkipFirstOccurrence());
+        }
+
+        [Obsolete("This element has been renamed since version 2026.12. Please use the SkipFirstOccurrence method.")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
         public static IContainer SkipOnce(this IContainer element)
         {
-            return element.Element(new SkipOnce());
+            return element.SkipFirstOccurrence();
         }
 
         /// <summary>
@@ -374,20 +390,26 @@ namespace QuestPDF.Fluent
         }
         
         /// <summary>
-        /// <para>
-        /// Attempts to keep the container's content together on its first page of occurrence.
-        /// If the content does not fit entirely on that page, it is moved to the next page. 
-        /// If it spans multiple pages, all subsequent pages are rendered as usual without restriction.
-        /// </para>
-        /// <para>
-        /// This method is useful for ensuring that content remains visually coherent and is not arbitrarily split.
-        /// </para>
-        /// <br />
+        /// Keeps its content together: when the content does not fit in the space left on the current page, it is moved to the next page instead of being split by a page break.
         /// <a href="https://www.questpdf.com/api-reference/prevent-page-break.html">Learn more</a>
         /// </summary>
+        /// <remarks>
+        /// <para>This element is useful for content that should not be divided between two pages, e.g. a heading with the paragraph that follows it, an image with its caption, a summary of totals, or a signature block.</para>
+        /// <para>The content is moved only once. If it is taller than an entire page, it starts at the top of the next page and continues on the following pages as usual. No exception is thrown.</para>
+        /// <para>Content that fits in the available space is not affected.</para>
+        /// <para>To require that the content is never split, use the <see cref="ElementExtensions.ShowEntire">ShowEntire</see> element. To allow a page break only when a minimum part of the content fits on the current page, use the <see cref="ElementExtensions.EnsureSpace">EnsureSpace</see> element.</para>
+        /// </remarks>
+        public static IContainer KeepTogether(this IContainer element)
+        {
+            return element.Element(new KeepTogether());
+        }
+
+        [Obsolete("This element has been renamed since version 2026.12. Please use the KeepTogether method.")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
         public static IContainer PreventPageBreak(this IContainer element)
         {
-            return element.Element(new PreventPageBreak());
+            return element.KeepTogether();
         }
 
         /// <summary>

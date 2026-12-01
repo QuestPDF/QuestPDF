@@ -29,8 +29,8 @@ public class DecorationExamples
                                 .DefaultTextStyle(x => x.Bold())
                                 .Column(column =>
                                 {
-                                    column.Item().ShowOnce().Text("Customer Instructions:");
-                                    column.Item().SkipOnce().Text("Customer Instructions [continued]:");
+                                    column.Item().ShowOnlyFirstOccurrence().Text("Customer Instructions:");
+                                    column.Item().SkipFirstOccurrence().Text("Customer Instructions [continued]:");
                                 });
 
                             decoration

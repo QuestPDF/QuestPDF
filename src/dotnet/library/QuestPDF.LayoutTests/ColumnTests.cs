@@ -672,10 +672,10 @@ public class ColumnTests
             });
     }
 
-    #region Interactions With PreventPageBreak And EnsureSpace
+    #region Interactions With KeepTogether And EnsureSpace
     
     // The tests below cover https://github.com/QuestPDF/QuestPDF/issues/1484
-    // An element that postpones its content to the next page (PreventPageBreak, EnsureSpace) takes no vertical space on the current page.
+    // An element that postpones its content to the next page (KeepTogether, EnsureSpace) takes no vertical space on the current page.
     // When a parent measures or draws the column with that zero height, the column must still accept the item,
     // even if it takes horizontal space (padding). Otherwise, the layout throws an exception or never makes progress.
 
@@ -690,15 +690,15 @@ public class ColumnTests
                 {
                     row.RelativeItem().Column(column =>
                     {
-                        column.Item().PaddingLeft(10).PreventPageBreak().Mock("a").ContinuousBlock(50, 150);
+                        column.Item().PaddingLeft(10).KeepTogether().Mock("a").ContinuousBlock(50, 150);
                     });
                 });
             })
             .ExpectDrawResult(document =>
             {
-                // the content is taller than the page, PreventPageBreak postpones it once
+                // the content is taller than the page, KeepTogether postpones it once
                 // TODO: known limitation, the first page stays blank. The content is already at the top of an empty page and cannot fit on any page,
-                // so postponing it gains nothing. Once PreventPageBreak moves content only when the next page can offer more space,
+                // so postponing it gains nothing. Once KeepTogether moves content only when the next page can offer more space,
                 // the content should start on the first page and this expectation should change.
                 document
                     .Page()
@@ -781,13 +781,13 @@ public class ColumnTests
                         column.Spacing(10);
                         
                         column.Item().Mock("a").SolidBlock(50, 30);
-                        column.Item().PaddingLeft(10).PreventPageBreak().Mock("b").ContinuousBlock(50, 150);
+                        column.Item().PaddingLeft(10).KeepTogether().Mock("b").ContinuousBlock(50, 150);
                     });
                 });
             })
             .ExpectDrawResult(document =>
             {
-                // the second item does not fit in the remaining space, PreventPageBreak postpones it;
+                // the second item does not fit in the remaining space, KeepTogether postpones it;
                 // the postponed item has no height on this page, so it gets no spacing and the column ends at the first item
                 document
                     .Page()
@@ -829,14 +829,14 @@ public class ColumnTests
                         column.Spacing(10);
                         
                         column.Item().Mock("a").SolidBlock(50, 95);
-                        column.Item().PaddingLeft(10).PreventPageBreak().Mock("b").ContinuousBlock(50, 150);
+                        column.Item().PaddingLeft(10).KeepTogether().Mock("b").ContinuousBlock(50, 150);
                     });
                 });
             })
             .ExpectDrawResult(document =>
             {
                 // the remaining space (5) is smaller than the spacing (10), so the second item is offered no height at all;
-                // it is still measured and drawn on this page: it shows nothing here, but PreventPageBreak uses up its postponement,
+                // it is still measured and drawn on this page: it shows nothing here, but KeepTogether uses up its postponement,
                 // and the column ends at the first item
                 document
                     .Page()

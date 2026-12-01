@@ -3,7 +3,7 @@ using QuestPDF.Helpers;
 
 namespace QuestPDF.DocumentationExamples;
 
-public class PreventPageBreakExamples
+public class KeepTogetherExamples
 {
     [Test]
     public void EnabledExample()
@@ -24,7 +24,7 @@ public class PreventPageBreakExamples
                             column.Item().Height(30);
 
                             column.Item()
-                                .PreventPageBreak()
+                                .KeepTogether()
                                 .Text(text =>
                                 {
                                     text.ParagraphSpacing(15);
@@ -36,7 +36,7 @@ public class PreventPageBreakExamples
                         }); 
                 });
             })
-            .GeneratePdf("prevent-page-break-enabled.pdf");
+            .GeneratePdf("keep-together-enabled.pdf");
     }
     
     [Test]
@@ -69,6 +69,6 @@ public class PreventPageBreakExamples
                         });
                 });
             })
-            .GeneratePdf("prevent-page-break-disabled.pdf");
+            .GeneratePdf("keep-together-disabled.pdf");
     }
 }

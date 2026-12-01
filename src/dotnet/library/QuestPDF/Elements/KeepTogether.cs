@@ -3,7 +3,7 @@ using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Elements
 {
-    internal sealed class PreventPageBreak : ContainerElement, IStateful
+    internal sealed class KeepTogether : ContainerElement, IStateful
     {
         internal override SpacePlan Measure(Size availableSpace)
         {

@@ -1,3 +1,6 @@
 - Added the Compose method that places content produced by a separate method, for example page.Header().Compose(ComposeHeader).
 - Added the Style and StyleIf methods that apply a reusable style and continue the Fluent API chain, for example table.Cell().Style(CellStyle).Text("Price"). StyleIf applies the style only when a condition is met.
 - Marked the Element methods that accept a handler as obsolete. Use Compose when the call ends the statement, and Style when the Fluent API chain continues. Existing code keeps working.
+- Renamed the PreventPageBreak element to KeepTogether. It works as before: content that does not fit in the space left on the page is moved to the next page instead of being split. The PreventPageBreak method is marked as obsolete and existing code keeps working.
+- Renamed the ShowOnce element to ShowOnlyFirstOccurrence. It works as before: repeated content, such as a page header or a table header, is shown only the first time it appears, for example only on the first page. The ShowOnce method is marked as obsolete and existing code keeps working.
+- Renamed the SkipOnce element to SkipFirstOccurrence. It works as before: repeated content is hidden the first time it appears and shown on every following page, for example a "continued" label. The SkipOnce method is marked as obsolete and existing code keeps working.

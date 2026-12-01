@@ -4,7 +4,7 @@ using QuestPDF.Infrastructure;
 
 namespace QuestPDF.DocumentationExamples;
 
-public class SkipOnceExamples
+public class SkipFirstOccurrenceExamples
 {
     [Test]
     public void Example()
@@ -39,9 +39,9 @@ public class SkipOnceExamples
                                         .DefaultTextStyle(x => x.FontSize(24).Bold().FontColor(Colors.Blue.Darken2))
                                         .Column(innerColumn =>
                                         {
-                                            innerColumn.Item().ShowOnce().Text(term.Item1);
+                                            innerColumn.Item().ShowOnlyFirstOccurrence().Text(term.Item1);
                                             
-                                            innerColumn.Item().SkipOnce().Text(text =>
+                                            innerColumn.Item().SkipFirstOccurrence().Text(text =>
                                             {
                                                 text.Span(term.Item1);
                                                 text.Span(" (continued)").Light().Italic();
@@ -54,6 +54,6 @@ public class SkipOnceExamples
                         });
                 });
             })
-            .GenerateImages(x => $"skip-once-{x}.webp", new ImageGenerationSettings() { ImageFormat = ImageFormat.Webp, ImageCompressionQuality = ImageCompressionQuality.Best, RasterDpi = 144 });
+            .GenerateImages(x => $"skip-first-occurrence-{x}.webp", new ImageGenerationSettings() { ImageFormat = ImageFormat.Webp, ImageCompressionQuality = ImageCompressionQuality.Best, RasterDpi = 144 });
     }
 }

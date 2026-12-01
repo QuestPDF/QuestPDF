@@ -20,8 +20,8 @@ public class CustomFirstPageExample
     
                     page.Header().Column(column =>
                     {
-                        column.Item().ShowOnce().Background(Colors.Blue.Lighten2).Height(80);
-                        column.Item().SkipOnce().Background(Colors.Green.Lighten2).Height(60);
+                        column.Item().ShowOnlyFirstOccurrence().Background(Colors.Blue.Lighten2).Height(80);
+                        column.Item().SkipFirstOccurrence().Background(Colors.Green.Lighten2).Height(60);
                     });
     
                     page.Content().PaddingVertical(20).Column(column =>

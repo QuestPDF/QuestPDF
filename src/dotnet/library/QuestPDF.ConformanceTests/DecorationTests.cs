@@ -26,14 +26,14 @@ internal class DecorationTests : ConformanceTestBase
                                 .Column(column =>
                                 {
                                     column.Item()
-                                        .ShowOnce()
+                                        .ShowOnlyFirstOccurrence()
                                         .Height(50)
                                         .Width(200)
                                         .SemanticImage("First page: decoration before")
                                         .Image(Placeholders.Image);
                                     
                                     column.Item()
-                                        .SkipOnce()
+                                        .SkipFirstOccurrence()
                                         .Text("Second page: decoration before");
                                 });
                             
@@ -60,14 +60,14 @@ internal class DecorationTests : ConformanceTestBase
                                 .Column(column =>
                                 {
                                     column.Item()
-                                        .ShowOnce()
+                                        .ShowOnlyFirstOccurrence()
                                         .Height(50)
                                         .Width(200)
                                         .SemanticImage("First page: decoration after")
                                         .Image(Placeholders.Image);
                                     
                                     column.Item()
-                                        .SkipOnce()
+                                        .SkipFirstOccurrence()
                                         .Text("Second page: decoration after");
                                 });
                         });

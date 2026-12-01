@@ -48,7 +48,7 @@ public class AccessibilityExamples
                                 });
                             
                             column.Item()
-                                .PreventPageBreak()
+                                .KeepTogether()
                                 .SemanticSection()
                                 .Column(column =>
                                 {

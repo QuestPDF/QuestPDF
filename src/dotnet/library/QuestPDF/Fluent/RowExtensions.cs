@@ -107,7 +107,6 @@ namespace QuestPDF.Fluent
         /// </summary>
         /// <remarks>
         /// <para>Supports paging.</para>
-        /// <para>Depending on its content, the Row element may repeatedly draw certain items across multiple pages. Use the <see cref="ElementExtensions.ShowOnce">ShowOnce</see> element to modify this behavior if it's not desired.</para>
         /// </remarks>
         /// <param name="handler">The action to configure the row's content.</param>
         public static void Row(this IContainer element, Action<RowDescriptor> handler)
