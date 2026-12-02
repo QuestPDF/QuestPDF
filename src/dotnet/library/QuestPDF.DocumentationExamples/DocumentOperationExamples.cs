@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -115,10 +116,52 @@ public class DocumentOperationExamples
             })
             .Save($"{prefix}-result.pdf");
     }
-    
+
+    [Test]
+    public void MergeGeneratedDocuments()
+    {
+        const string prefix = "document-operation-merge-generated";
+
+        // the documents are generated in memory, with no intermediate files
+        var result = DocumentOperation
+            .LoadDocument(CreateSampleDocument(Colors.Red.Lighten3, 2))
+            .MergeDocument(CreateSampleDocument(Colors.Green.Lighten3, 3))
+            .MergeDocument(CreateSampleDocument(Colors.Blue.Lighten3, 5))
+            .Save();
+
+        File.WriteAllBytes($"{prefix}-result.pdf", result);
+    }
+
+    [Test]
+    public void ProcessInMemory()
+    {
+        const string prefix = "document-operation-in-memory";
+
+        // for example, a document from a web request and an attachment from a database
+        var sourceDocument = CreateSampleDocument(Colors.Cyan.Lighten3, 7).GeneratePdf();
+        var attachmentContent = Encoding.UTF8.GetBytes("Hello, World!");
+
+        // any writable stream works, such as a web response
+        using var resultStream = File.Create($"{prefix}-result.pdf");
+
+        DocumentOperation
+            .LoadFile(sourceDocument)
+            .AddAttachment(new DocumentOperation.DocumentAttachment
+            {
+                FileContent = attachmentContent,
+                AttachmentName = "message.txt"
+            })
+            .Save(resultStream);
+    }
+
     private void GenerateSampleDocument(string fileName, Color pageColor, int numberOfPages)
     {
-        Document
+        CreateSampleDocument(pageColor, numberOfPages).GeneratePdf(fileName);
+    }
+
+    private IDocument CreateSampleDocument(Color pageColor, int numberOfPages)
+    {
+        return Document
             .Create(container =>
             {
                 container.Page(page =>
@@ -143,7 +186,6 @@ public class DocumentOperationExamples
                         }
                     });
                 });
-            })
-            .GeneratePdf(fileName);
+            });
     }
 }
