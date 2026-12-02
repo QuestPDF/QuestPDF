@@ -41,7 +41,7 @@ public class LineTests
     public void VerticalLineThicknessSupportsUnitConversion()
     {
         var container = EmptyContainer.Create();
-        container.LineVertical(2, Unit.Inch);
+        container.LineVertical(2.Inch());
         
         var line = container.Child as Line;
         Assert.That(line?.Thickness, Is.EqualTo(144));
@@ -77,7 +77,7 @@ public class LineTests
     public void HorizontalLineThicknessSupportsUnitConversion()
     {
         var container = EmptyContainer.Create();
-        container.LineHorizontal(3, Unit.Inch);
+        container.LineHorizontal(3.Inch());
         
         var line = container.Child as Line;
         Assert.That(line?.Thickness, Is.EqualTo(216));
@@ -153,13 +153,29 @@ public class LineTests
     }
     
     [Test]
+    public void LineDashPatternIsNotAffectedByLaterChangesToTheProvidedArray()
+    {
+        var container = EmptyContainer.Create();
+        float[] pattern = [1, 2];
+
+        container
+            .LineVertical(1)
+            .LineDashPattern(pattern);
+
+        pattern[0] = 100;
+
+        var line = container.Child as Line;
+        Assert.That(line?.DashPattern, Is.EqualTo(new float[] { 1, 2 }));
+    }
+
+    [Test]
     public void LineDashPatternSupportsUnitConversion()
     {
         var container = EmptyContainer.Create();
 
         container
             .LineVertical(1)
-            .LineDashPattern([1, 2, 3, 4], Unit.Inch);
+            .LineDashPattern([1.Inch(), 2.Inch(), 3.Inch(), 4.Inch()]);
         
         var line = container.Child as Line;
         Assert.That(line?.DashPattern, Is.EquivalentTo([ 72, 144, 216, 288 ]));

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Infrastructure;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
@@ -20,7 +21,13 @@ namespace QuestPDF.Helpers
         public readonly float Width;
         public readonly float Height;
         
-        public PageSize(float width, float height, Unit unit = Unit.Point)
+        /// <summary>
+        /// Creates a page size of the given width and height.
+        /// </summary>
+        /// <param name="width">The page width in points. To use another unit, convert the number, for example <c>21.Cm()</c> or <c>8.5.Inch()</c>.</param>
+        /// <param name="height">The page height in points. To use another unit, convert the number, for example <c>29.7.Cm()</c> or <c>11.Inch()</c>.</param>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
+        public PageSize(float width, float height)
         {
             if (width < 0)
                 throw new ArgumentOutOfRangeException(nameof(width), "Page width must be greater than 0.");
@@ -28,8 +35,16 @@ namespace QuestPDF.Helpers
             if (height < 0)
                 throw new ArgumentOutOfRangeException(nameof(height), "Page height must be greater than 0.");
             
-            Width = width.ToPoints(unit);
-            Height = height.ToPoints(unit);
+            Width = width;
+            Height = height;
+        }
+
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "new PageSize(21.Cm(), 29.7.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public PageSize(float width, float height, Unit unit) : this(width.ToPoints(unit), height.ToPoints(unit))
+        {
+            
         }
 
         public static implicit operator Size(PageSize pageSize) => new Size(pageSize.Width, pageSize.Height);

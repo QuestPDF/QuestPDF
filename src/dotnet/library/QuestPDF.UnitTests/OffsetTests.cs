@@ -54,7 +54,7 @@ namespace QuestPDF.UnitTests
         {
             var container = EmptyContainer.Create();
 
-            container.OffsetX(2, Unit.Inch);
+            container.OffsetX(2.Inch());
 
             var offsetContainer = container.Child as Offset;
             Assert.That(offsetContainer?.OffsetX, Is.EqualTo(144));
@@ -65,7 +65,7 @@ namespace QuestPDF.UnitTests
         {
             var container = EmptyContainer.Create();
 
-            container.OffsetY(3, Unit.Inch);
+            container.OffsetY(3.Inch());
 
             var offsetContainer = container.Child as Offset;
             Assert.That(offsetContainer?.OffsetY, Is.EqualTo(216));

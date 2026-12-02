@@ -122,24 +122,48 @@ namespace QuestPDF.Fluent
         }
         
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.paragraph.spacing"]/*' />
-        public TextBlockDescriptor ParagraphSpacing(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public TextBlockDescriptor ParagraphSpacing(float value)
         {
             if (value < 0)
                 throw new ArgumentException("Paragraph spacing must be greater or equal to zero", nameof(value));
             
-            TextBlock.ParagraphSpacing = value.ToPoints(unit);
+            TextBlock.ParagraphSpacing = value;
             return this;
         }
 
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.paragraph.firstLineIndentation"]/*' />
-        public TextBlockDescriptor ParagraphFirstLineIndentation(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public TextBlockDescriptor ParagraphFirstLineIndentation(float value)
         {
             if (value < 0)
                 throw new ArgumentException("Paragraph indentation must be greater or equal to zero", nameof(value));
             
-            TextBlock.ParagraphFirstLineIndentation = value.ToPoints(unit);
+            TextBlock.ParagraphFirstLineIndentation = value;
             return this;
         }
+        
+        #region Obsolete
+        
+        /// <inheritdoc cref="ParagraphSpacing(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "ParagraphSpacing(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public TextBlockDescriptor ParagraphSpacing(float value, Unit unit)
+        {
+            return ParagraphSpacing(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="ParagraphFirstLineIndentation(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "ParagraphFirstLineIndentation(1.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public TextBlockDescriptor ParagraphFirstLineIndentation(float value, Unit unit)
+        {
+            return ParagraphFirstLineIndentation(value.ToPoints(unit));
+        }
+        
+        #endregion
     }
     
     public sealed class TextDescriptor
@@ -216,22 +240,46 @@ namespace QuestPDF.Fluent
         }
         
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.paragraph.spacing"]/*' />
-        public void ParagraphSpacing(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void ParagraphSpacing(float value)
         {
             if (value < 0)
                 throw new ArgumentException("Paragraph spacing must be greater or equal to zero", nameof(value));
             
-            TextBlock.ParagraphSpacing = value.ToPoints(unit);
+            TextBlock.ParagraphSpacing = value;
         }
 
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.paragraph.firstLineIndentation"]/*' />
-        public void ParagraphFirstLineIndentation(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void ParagraphFirstLineIndentation(float value)
         {
             if (value < 0)
                 throw new ArgumentException("Paragraph indentation must be greater or equal to zero", nameof(value));
             
-            TextBlock.ParagraphFirstLineIndentation = value.ToPoints(unit);
+            TextBlock.ParagraphFirstLineIndentation = value;
         }
+
+        #region Obsolete
+        
+        /// <inheritdoc cref="ParagraphSpacing(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "ParagraphSpacing(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void ParagraphSpacing(float value, Unit unit)
+        {
+            ParagraphSpacing(value.ToPoints(unit));
+        }
+
+        /// <inheritdoc cref="ParagraphFirstLineIndentation(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "ParagraphFirstLineIndentation(1.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void ParagraphFirstLineIndentation(float value, Unit unit)
+        {
+            ParagraphFirstLineIndentation(value.ToPoints(unit));
+        }
+        
+        #endregion
 
         [Obsolete("This element has been renamed since version 2022.3. Please use the overload that returns a TextSpanDescriptor object which allows to specify text style.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]

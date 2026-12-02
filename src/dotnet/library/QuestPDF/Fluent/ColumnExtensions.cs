@@ -18,9 +18,11 @@ namespace QuestPDF.Fluent
         /// Adjusts vertical spacing between items.
         /// </summary>
         /// <remarks>
-        /// Spacing is added only between items that have height. Items of zero height (for example, content hidden with ShowIf) do not receive any spacing.
+        /// <para>Spacing is added only between items that have height. Items of zero height (for example, content hidden with ShowIf) do not receive any spacing.</para>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks.para"]/*' />
         /// </remarks>
-        public void Spacing(float value, Unit unit = Unit.Point)
+        /// <param name="value">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
+        public void Spacing(float value)
         {
             if (float.IsNaN(value) || float.IsInfinity(value))
                 throw new ArgumentOutOfRangeException(nameof(value), "The column spacing must be a finite number.");
@@ -28,7 +30,7 @@ namespace QuestPDF.Fluent
             if (value < 0)
                 throw new ArgumentOutOfRangeException(nameof(value), "The column spacing cannot be negative.");
             
-            Column.Spacing = value.ToPoints(unit);
+            Column.Spacing = value;
         }
         
         /// <summary>
@@ -41,6 +43,19 @@ namespace QuestPDF.Fluent
             Column.Items.Add(container);
             return container;
         }
+        
+        #region Obsolete
+        
+        /// <inheritdoc cref="Spacing(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "Spacing(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void Spacing(float value, Unit unit)
+        {
+            Spacing(value.ToPoints(unit));
+        }
+        
+        #endregion
     }
     
     public static class ColumnExtensions

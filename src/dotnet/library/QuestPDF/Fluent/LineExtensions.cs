@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using QuestPDF.Elements;
 using QuestPDF.Infrastructure;
@@ -26,10 +27,11 @@ namespace QuestPDF.Fluent
 
         /// <summary>
         /// Configures a dashed pattern for the line.
-        /// For example, a pattern of [2, 3] creates a dash of 2 units followed by a gap of 3 units.
+        /// For example, a pattern of [2, 3] creates a dash of 2 points followed by a gap of 3 points.
         /// </summary>
-        /// <param name="dashPattern">The length of this array must be even.</param>
-        public LineDescriptor LineDashPattern(float[] dashPattern, Unit unit = Unit.Point)
+        /// <param name="dashPattern">The lengths of the dashes and gaps, in points. The number of items must be even. To use another unit, convert each number, for example <c>[2.Mm(), 1.Mm()]</c>.</param>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
+        public LineDescriptor LineDashPattern(float[] dashPattern)
         {
             if (dashPattern == null)
                 throw new ArgumentNullException(nameof(dashPattern), "The dash pattern cannot be null.");
@@ -40,7 +42,7 @@ namespace QuestPDF.Fluent
             if (dashPattern.Length % 2 != 0)
                 throw new ArgumentException("The dash pattern must contain an even number of elements.", nameof(dashPattern));
             
-            Line.DashPattern = dashPattern.Select(x => x.ToPoints(unit)).ToArray();
+            Line.DashPattern = dashPattern.ToArray();
             return this;
         }
 
@@ -58,6 +60,20 @@ namespace QuestPDF.Fluent
             Line.GradientColors = colors;
             return this;
         }
+        
+        #region Obsolete
+        
+        /// <inheritdoc cref="LineDashPattern(float[])" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "LineDashPattern([2.Mm(), 1.Mm()]).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public LineDescriptor LineDashPattern(float[] dashPattern, Unit unit)
+        {
+            // a missing pattern is passed on, so that the replacement reports it
+            return LineDashPattern(dashPattern?.Select(x => x.ToPoints(unit)).ToArray()!);
+        }
+        
+        #endregion
     }
     
     public static class LineExtensions
@@ -80,12 +96,15 @@ namespace QuestPDF.Fluent
         /// <a href="https://www.questpdf.com/api-reference/line.html">Learn more</a>
         /// </summary>
         /// <remarks>
-        /// The line is not just a visual element; it occupies actual space within the document.
+        /// <para>The line is not just a visual element; it occupies actual space within the document.</para>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks.para"]/*' />
         /// </remarks>
+        /// <param name="element">The container that the line is placed in.</param>
+        /// <param name="thickness">The line thickness in points. To use another unit, convert the number, for example <c>1.Mm()</c>.</param>
         /// <returns>A descriptor to modify line attributes.</returns>
-        public static LineDescriptor LineVertical(this IContainer element, float thickness, Unit unit = Unit.Point)
+        public static LineDescriptor LineVertical(this IContainer element, float thickness)
         {
-            return element.Line(LineType.Vertical, thickness.ToPoints(unit));
+            return element.Line(LineType.Vertical, thickness);
         }
         
         /// <summary>
@@ -93,12 +112,37 @@ namespace QuestPDF.Fluent
         /// <a href="https://www.questpdf.com/api-reference/line.html">Learn more</a>
         /// </summary>
         /// <remarks>
-        /// The line is not just a visual element; it occupies actual space within the document.
+        /// <para>The line is not just a visual element; it occupies actual space within the document.</para>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks.para"]/*' />
         /// </remarks>
+        /// <param name="element">The container that the line is placed in.</param>
+        /// <param name="thickness">The line thickness in points. To use another unit, convert the number, for example <c>1.Mm()</c>.</param>
         /// <returns>A descriptor to modify line attributes.</returns>
-        public static LineDescriptor LineHorizontal(this IContainer element, float thickness, Unit unit = Unit.Point)
+        public static LineDescriptor LineHorizontal(this IContainer element, float thickness)
         {
-            return element.Line(LineType.Horizontal, thickness.ToPoints(unit));
+            return element.Line(LineType.Horizontal, thickness);
         }
+        
+        #region Obsolete
+        
+        /// <inheritdoc cref="LineVertical(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "LineVertical(1.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static LineDescriptor LineVertical(this IContainer element, float thickness, Unit unit)
+        {
+            return element.LineVertical(thickness.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="LineHorizontal(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "LineHorizontal(1.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static LineDescriptor LineHorizontal(this IContainer element, float thickness, Unit unit)
+        {
+            return element.LineHorizontal(thickness.ToPoints(unit));
+        }
+        
+        #endregion
     }
 }

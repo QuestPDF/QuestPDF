@@ -22,12 +22,12 @@ namespace QuestPDF.Fluent
         /// <summary>
         /// Configures the dimensions of every page within the set.
         /// </summary>
-        public void Size(float width, float height, Unit unit = Unit.Point)
+        /// <param name="width">The page width in points. To use another unit, convert the number, for example <c>21.Cm()</c> or <c>8.5.Inch()</c>.</param>
+        /// <param name="height">The page height in points. To use another unit, convert the number, for example <c>29.7.Cm()</c> or <c>11.Inch()</c>.</param>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
+        public void Size(float width, float height)
         {
-            var pageSize = new PageSize(width, height, unit);
-            
-            MinSize(pageSize);
-            MaxSize(pageSize);
+            Size(new PageSize(width, height));
         }
         
         /// <summary>
@@ -45,10 +45,12 @@ namespace QuestPDF.Fluent
         /// <example>
         /// This configuration is suitable for producing PDFs intended for printing on the paper roll.
         /// </example>
-        public void ContinuousSize(float width, Unit unit = Unit.Point)
+        /// <param name="width">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
+        public void ContinuousSize(float width)
         {
-            MinSize(new PageSize(width.ToPoints(unit), 0));
-            MaxSize(new PageSize(width.ToPoints(unit), Infrastructure.Size.Max.Height));
+            MinSize(new PageSize(width, 0));
+            MaxSize(new PageSize(width, Infrastructure.Size.Max.Height));
         }
 
         /// <summary>
@@ -82,60 +84,152 @@ namespace QuestPDF.Fluent
         /// <summary>
         /// Adds empty space to the left of the primary layer (header + content + footer).
         /// </summary>
-        public void MarginLeft(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void MarginLeft(float value)
         {
-            Page.MarginLeft = value.ToPoints(unit);
+            Page.MarginLeft = value;
         }
         
         /// <summary>
         /// Adds empty space to the right of the primary layer (header + content + footer).
         /// </summary>
-        public void MarginRight(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void MarginRight(float value)
         {
-            Page.MarginRight = value.ToPoints(unit);
+            Page.MarginRight = value;
         }
         
         /// <summary>
         /// Adds empty space above the primary layer (header + content + footer).
         /// </summary>
-        public void MarginTop(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void MarginTop(float value)
         {
-            Page.MarginTop = value.ToPoints(unit);
+            Page.MarginTop = value;
         }
         
         /// <summary>
         /// Adds empty space below the primary layer (header + content + footer).
         /// </summary>
-        public void MarginBottom(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void MarginBottom(float value)
         {
-            Page.MarginBottom = value.ToPoints(unit);
+            Page.MarginBottom = value;
         }
         
         /// <summary>
         /// Adds empty space vertically (top and bottom) around the primary layer (header + content + footer).
         /// </summary>
-        public void MarginVertical(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void MarginVertical(float value)
         {
-            MarginTop(value, unit);
-            MarginBottom(value, unit);
+            MarginTop(value);
+            MarginBottom(value);
         }
         
         /// <summary>
         /// Adds empty space horizontally (left and right) around the primary layer (header + content + footer).
         /// </summary>
-        public void MarginHorizontal(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void MarginHorizontal(float value)
         {
-            MarginLeft(value, unit);
-            MarginRight(value, unit);
+            MarginLeft(value);
+            MarginRight(value);
         }
         
         /// <summary>
         /// Adds empty space around the primary layer (header + content + footer).
         /// </summary>
-        public void Margin(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void Margin(float value)
         {
-            MarginVertical(value, unit);
-            MarginHorizontal(value, unit);
+            MarginVertical(value);
+            MarginHorizontal(value);
+        }
+        
+        #endregion
+        
+        #region Obsolete
+        
+        /// <inheritdoc cref="Size(float, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "Size(21.Cm(), 29.7.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void Size(float width, float height, Unit unit)
+        {
+            Size(width.ToPoints(unit), height.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="ContinuousSize(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "ContinuousSize(8.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void ContinuousSize(float width, Unit unit)
+        {
+            ContinuousSize(width.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="MarginLeft(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "MarginLeft(2.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void MarginLeft(float value, Unit unit)
+        {
+            MarginLeft(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="MarginRight(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "MarginRight(2.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void MarginRight(float value, Unit unit)
+        {
+            MarginRight(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="MarginTop(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "MarginTop(2.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void MarginTop(float value, Unit unit)
+        {
+            MarginTop(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="MarginBottom(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "MarginBottom(2.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void MarginBottom(float value, Unit unit)
+        {
+            MarginBottom(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="MarginVertical(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "MarginVertical(2.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void MarginVertical(float value, Unit unit)
+        {
+            MarginVertical(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="MarginHorizontal(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "MarginHorizontal(2.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void MarginHorizontal(float value, Unit unit)
+        {
+            MarginHorizontal(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="Margin(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "Margin(2.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void Margin(float value, Unit unit)
+        {
+            Margin(value.ToPoints(unit));
         }
         
         #endregion

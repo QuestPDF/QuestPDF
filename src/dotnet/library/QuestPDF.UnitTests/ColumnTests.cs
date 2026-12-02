@@ -73,7 +73,7 @@ namespace QuestPDF.UnitTests
 
             container.Column(column =>
             {
-                column.Spacing(5, Unit.Inch);
+                column.Spacing(5.Inch());
             });
 
             var column = container.Child as Column;

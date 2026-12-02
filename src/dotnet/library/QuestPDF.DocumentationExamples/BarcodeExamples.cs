@@ -100,7 +100,7 @@ public class BarcodeExamples
                                     text.Hyperlink("Learn more", url).Underline().FontColor(Colors.Blue.Darken2);
                                 });
                             
-                            row.ConstantItem(5, Unit.Centimetre)
+                            row.ConstantItem(5.Cm())
                                 .AspectRatio(1)
                                 .Background(Colors.White)
                                 .Svg(size =>

@@ -92,7 +92,7 @@ namespace QuestPDF.Fluent
         
         /// <summary>
         /// <para>The image stretches vertically to fit the full available height.</para>
-        /// <para>Often used with height-constraining elements such as: <see cref="ConstrainedExtensions.Height">Height</see>, <see cref="ConstrainedExtensions.MaxHeight">MaxHeight</see>, etc.</para>
+        /// <para>Often used with height-constraining elements such as: <see cref="ConstrainedExtensions.Height(IContainer, float)">Height</see>, <see cref="ConstrainedExtensions.MaxHeight(IContainer, float)">MaxHeight</see>, etc.</para>
         /// </summary>
         public ImageDescriptor FitHeight()
         {

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Elements;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -88,9 +89,9 @@ namespace QuestPDF.Fluent
         /// Sets a uniform border (all edges) for its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        public static IContainer Border(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer Border(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.Border(top: value, bottom: value, left: value, right: value);
         }
         
@@ -98,9 +99,9 @@ namespace QuestPDF.Fluent
         /// Sets a vertical border (left and right) for its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        public static IContainer BorderVertical(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer BorderVertical(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.Border(left: value, right: value);
         }
         
@@ -108,9 +109,9 @@ namespace QuestPDF.Fluent
         /// Sets a horizontal border (top and bottom) for its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        public static IContainer BorderHorizontal(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer BorderHorizontal(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.Border(top: value, bottom: value);
         }
         
@@ -118,9 +119,9 @@ namespace QuestPDF.Fluent
         /// Sets a border on the left side of its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        public static IContainer BorderLeft(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer BorderLeft(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.Border(left: value);
         }
         
@@ -128,9 +129,9 @@ namespace QuestPDF.Fluent
         /// Sets a border on the right side of its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        public static IContainer BorderRight(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer BorderRight(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.Border(right: value);
         }
         
@@ -138,9 +139,9 @@ namespace QuestPDF.Fluent
         /// Sets a border on the top side of its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        public static IContainer BorderTop(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer BorderTop(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.Border(top: value);
         }
         
@@ -148,11 +149,78 @@ namespace QuestPDF.Fluent
         /// Sets a border on the bottom side of its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>        
-        public static IContainer BorderBottom(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer BorderBottom(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.Border(bottom: value);
         }
+        
+        #region Obsolete
+        
+        /// <inheritdoc cref="Border(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "Border(1.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer Border(this IContainer element, float value, Unit unit)
+        {
+            return element.Border(value: value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="BorderVertical(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderVertical(1.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer BorderVertical(this IContainer element, float value, Unit unit)
+        {
+            return element.BorderVertical(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="BorderHorizontal(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderHorizontal(1.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer BorderHorizontal(this IContainer element, float value, Unit unit)
+        {
+            return element.BorderHorizontal(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="BorderLeft(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderLeft(1.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer BorderLeft(this IContainer element, float value, Unit unit)
+        {
+            return element.BorderLeft(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="BorderRight(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderRight(1.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer BorderRight(this IContainer element, float value, Unit unit)
+        {
+            return element.BorderRight(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="BorderTop(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderTop(1.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer BorderTop(this IContainer element, float value, Unit unit)
+        {
+            return element.BorderTop(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="BorderBottom(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderBottom(1.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer BorderBottom(this IContainer element, float value, Unit unit)
+        {
+            return element.BorderBottom(value.ToPoints(unit));
+        }
+        
+        #endregion
         
         #endregion
         
@@ -192,49 +260,100 @@ namespace QuestPDF.Fluent
         }
 
         /// <summary>
-        /// Applies a uniform corner radius to all corners of the container with the specified value and unit.
+        /// Applies a uniform corner radius to all corners of the container.
         /// </summary>
-        public static IContainer CornerRadius(this IContainer element, float value = 0, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer CornerRadius(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.CornerRadius(topLeft: value, topRight: value, bottomRight: value, bottomLeft: value);
         }
 
         /// <summary>
-        /// Applies a corner radius to the top-left corner of the container with the specified value and unit.
+        /// Applies a corner radius to the top-left corner of the container.
         /// </summary>
-        public static IContainer CornerRadiusTopLeft(this IContainer element, float value = 0, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer CornerRadiusTopLeft(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.CornerRadius(topLeft: value);
         }
         
         /// <summary>
-        /// Applies a corner radius to the top-right corner of the container with the specified value and unit.
+        /// Applies a corner radius to the top-right corner of the container.
         /// </summary>
-        public static IContainer CornerRadiusTopRight(this IContainer element, float value = 0, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer CornerRadiusTopRight(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.CornerRadius(topRight: value);
         }
         
         /// <summary>
-        /// Applies a border radius to the bottom-left corner of the container with the specified value and unit.
+        /// Applies a corner radius to the bottom-left corner of the container.
         /// </summary>
-        public static IContainer CornerRadiusBottomLeft(this IContainer element, float value = 0, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer CornerRadiusBottomLeft(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.CornerRadius(bottomLeft: value);
         }
         
         /// <summary>
-        /// Applies a corner radius to the bottom-right corner of the container with the specified value and unit.
+        /// Applies a corner radius to the bottom-right corner of the container.
         /// </summary>
-        public static IContainer CornerRadiusBottomRight(this IContainer element, float value = 0, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer CornerRadiusBottomRight(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.CornerRadius(bottomRight: value);
         }
+        
+        #region Obsolete
+        
+        // These overloads keep their original optional arguments, so that calls such as CornerRadius() still compile.
+        
+        /// <inheritdoc cref="CornerRadius(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "CornerRadius(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer CornerRadius(this IContainer element, float value = 0, Unit unit = Unit.Point)
+        {
+            return element.CornerRadius(value: value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="CornerRadiusTopLeft(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "CornerRadiusTopLeft(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer CornerRadiusTopLeft(this IContainer element, float value = 0, Unit unit = Unit.Point)
+        {
+            return element.CornerRadiusTopLeft(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="CornerRadiusTopRight(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "CornerRadiusTopRight(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer CornerRadiusTopRight(this IContainer element, float value = 0, Unit unit = Unit.Point)
+        {
+            return element.CornerRadiusTopRight(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="CornerRadiusBottomLeft(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "CornerRadiusBottomLeft(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer CornerRadiusBottomLeft(this IContainer element, float value = 0, Unit unit = Unit.Point)
+        {
+            return element.CornerRadiusBottomLeft(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="CornerRadiusBottomRight(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "CornerRadiusBottomRight(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer CornerRadiusBottomRight(this IContainer element, float value = 0, Unit unit = Unit.Point)
+        {
+            return element.CornerRadiusBottomRight(value.ToPoints(unit));
+        }
+        
+        #endregion
         
         #endregion
         

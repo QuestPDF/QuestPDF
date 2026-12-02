@@ -57,7 +57,7 @@ Document.Create(container =>
     container.Page(page =>
     {
         page.Size(PageSizes.A4);
-        page.Margin(2, Unit.Centimetre);
+        page.Margin(2.Cm());
         page.PageColor(Colors.White);
         page.DefaultTextStyle(x => x.FontSize(20));
         
@@ -66,7 +66,7 @@ Document.Create(container =>
             .SemiBold().FontSize(36).FontColor(Colors.Blue.Medium);
         
         page.Content()
-            .PaddingVertical(1, Unit.Centimetre)
+            .PaddingVertical(1.Cm())
             .Column(x =>
             {
                 x.Spacing(20);

@@ -22,12 +22,23 @@ namespace QuestPDF.Fluent
         /// Defines a column of constant size that occupies the specified horizontal space.
         /// </summary>
         /// <returns>The container of the newly created column.</returns>
-        public void ConstantColumn(float width, Unit unit = Unit.Point)
+        /// <param name="width">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
+        public void ConstantColumn(float width)
         {
             if (width <= 0)
                 throw new ArgumentOutOfRangeException(nameof(width), "Constant column width must be greater than zero.");
             
-            ComplexColumn(constantWidth: width.ToPoints(unit));
+            ComplexColumn(constantWidth: width);
+        }
+        
+        /// <inheritdoc cref="ConstantColumn(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "ConstantColumn(3.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void ConstantColumn(float width, Unit unit)
+        {
+            ConstantColumn(width.ToPoints(unit));
         }
         
         /// <summary>

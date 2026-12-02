@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using QuestPDF.Infrastructure;
 
+// The obsolete Unit enum is tested on purpose: the obsolete overloads still convert their values with it.
+#pragma warning disable CS0618
+
 namespace QuestPDF.UnitTests;
 
 [TestFixture]

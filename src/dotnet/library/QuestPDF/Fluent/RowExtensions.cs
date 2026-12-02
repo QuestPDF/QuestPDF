@@ -18,12 +18,14 @@ namespace QuestPDF.Fluent
         /// <summary>
         /// Adjusts horizontal spacing between items.
         /// </summary>
-        public void Spacing(float spacing, Unit unit = Unit.Point)
+        /// <param name="spacing">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
+        public void Spacing(float spacing)
         {
             if (spacing < 0)
                 throw new ArgumentOutOfRangeException(nameof(spacing), "The row spacing cannot be negative.");
             
-            Row.Spacing = spacing.ToPoints(unit);
+            Row.Spacing = spacing;
         }
 
         private IContainer Item(RowItemType type, float size = 0)
@@ -74,12 +76,14 @@ namespace QuestPDF.Fluent
         /// Adds a new item to the row element with a specified constant size.
         /// </summary>
         /// <returns>The container of the newly created item.</returns>
-        public IContainer ConstantItem(float size, Unit unit = Unit.Point)
+        /// <param name="size">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
+        public IContainer ConstantItem(float size)
         {
             if (size < 0)
                 throw new ArgumentOutOfRangeException(nameof(size), "The constant item size cannot be negative.");
             
-            return Item(RowItemType.Constant, size.ToPoints(unit));
+            return Item(RowItemType.Constant, size);
         }
 
         /// <summary>
@@ -88,13 +92,35 @@ namespace QuestPDF.Fluent
         /// <remarks>
         /// <para>The AutoItem requests as much horizontal space as its content requires.</para>
         /// <para>It doesn't adjust its size based on other items and may frequently result in a <see cref="DocumentLayoutException" />.</para>
-        /// <para>It's recommended to use this API in conjunction with the <see cref="ConstrainedExtensions.MaxWidth">MaxWidth</see> element.</para>
+        /// <para>It's recommended to use this API in conjunction with the <see cref="ConstrainedExtensions.MaxWidth(IContainer, float)">MaxWidth</see> element.</para>
         /// </remarks>
         /// <returns>The container of the newly created item.</returns>
         public IContainer AutoItem()
         {
             return Item(RowItemType.Auto);
         }
+        
+        #region Obsolete
+        
+        /// <inheritdoc cref="Spacing(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "Spacing(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void Spacing(float spacing, Unit unit)
+        {
+            Spacing(spacing.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="ConstantItem(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "ConstantItem(5.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public IContainer ConstantItem(float size, Unit unit)
+        {
+            return ConstantItem(size.ToPoints(unit));
+        }
+        
+        #endregion
     }
     
     public static class RowExtensions
