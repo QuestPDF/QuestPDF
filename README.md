@@ -299,9 +299,9 @@ Leverage a powerful C# Fluent API to create, customize, and manage your PDF docu
 
 ```c#
 DocumentOperation
-    .LoadFile("input.pdf")
-    .TakePages("1-10")
-    .MergeFile("appendix.pdf", "1-z") // all pages
+    .Load("input.pdf", "1-10")
+    .Merge("appendix.pdf", "1-z") // all pages
+    .Overlay("watermark.pdf")
     .AddAttachment(new DocumentOperation.DocumentAttachment
     {
         FilePath = "metadata.xml"
@@ -316,8 +316,8 @@ DocumentOperation
 
 // or in memory, without temporary files
 byte[] result = DocumentOperation
-    .LoadFile(document.GeneratePdf())
-    .MergeFile(appendixContent)
+    .Load(document.GeneratePdf())
+    .Merge(appendixContent)
     .Save();
 ```
 
