@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Helpers;
@@ -245,42 +246,63 @@ public sealed class DocumentOperation
     /// Loads the specified PDF file for processing, enabling operations such as merging, overlaying or underlaying content, selecting pages, adding attachments, and encrypting.
     /// </summary>
     /// <param name="filePath">The path to the PDF file to be loaded.</param>
+    /// <param name="pageSelector">An optional page selector to specify the range of pages to take from the file. If not provided, all pages are used.</param>
     /// <param name="password">The password for the PDF file, if it is password-protected. Optional.</param>
+    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
-    public static DocumentOperation LoadFile(string filePath, string? password = null)
+    public static DocumentOperation Load(string filePath, string? pageSelector = null, string? password = null)
     {
         if (filePath == null)
             throw new ArgumentNullException(nameof(filePath));
 
-        return new DocumentOperation
-        {
-            Configuration = new JobConfiguration
-            {
-                InputFile = PathHelpers.ResolveResourceFilePath(filePath),
-                Password = password
-            }
-        };
+        PageSelectorValidator.Validate(pageSelector, nameof(pageSelector));
+
+        var operation = new DocumentOperation();
+        operation.LoadInputFile(PathHelpers.ResolveResourceFilePath(filePath), pageSelector, password);
+        return operation;
     }
 
     /// <summary>
     /// Loads a PDF file from memory for processing, enabling operations such as merging, overlaying or underlaying content, selecting pages, adding attachments, and encrypting.
     /// </summary>
     /// <param name="fileContent">The PDF file. The array is read only when the operation is saved, so don't change it before then.</param>
+    /// <param name="pageSelector">An optional page selector to specify the range of pages to take from the file. If not provided, all pages are used.</param>
     /// <param name="password">The password for the PDF file, if it is password-protected. Optional.</param>
-    public static DocumentOperation LoadFile(byte[] fileContent, string? password = null)
+    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
+    public static DocumentOperation Load(byte[] fileContent, string? pageSelector = null, string? password = null)
     {
         if (fileContent == null)
             throw new ArgumentNullException(nameof(fileContent));
 
-        var operation = new DocumentOperation();
+        PageSelectorValidator.Validate(pageSelector, nameof(pageSelector));
 
-        operation.Configuration = new JobConfiguration
+        var operation = new DocumentOperation();
+        operation.LoadInputFile(operation.RegisterInputBuffer(fileContent, nameof(Load)), pageSelector, password);
+        return operation;
+    }
+
+    private void LoadInputFile(string inputFile, string? pageSelector, string? password)
+    {
+        Configuration = new JobConfiguration
         {
-            InputFile = operation.RegisterInputBuffer(fileContent, nameof(LoadFile)),
+            InputFile = inputFile,
             Password = password
         };
 
-        return operation;
+        if (pageSelector != null)
+            AddLoadedFilePages(pageSelector);
+    }
+
+    private void AddLoadedFilePages(string pageSelector)
+    {
+        Configuration.Pages ??= new List<JobConfiguration.PageConfiguration>();
+
+        // qpdf refers to the loaded file with a dot
+        Configuration.Pages.Add(new JobConfiguration.PageConfiguration
+        {
+            File = ".",
+            Range = pageSelector
+        });
     }
 
     /// <summary>
@@ -320,26 +342,6 @@ public sealed class DocumentOperation
     }
 
     /// <summary>
-    /// Selects specific pages from the current document based on the provided page selector, marking them for further operations.
-    /// </summary>
-    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
-    public DocumentOperation TakePages(string pageSelector)
-    {
-        if (pageSelector == null)
-            throw new ArgumentNullException(nameof(pageSelector));
-
-        Configuration.Pages ??= new List<JobConfiguration.PageConfiguration>();
-        
-        Configuration.Pages.Add(new JobConfiguration.PageConfiguration
-        {
-            File = ".",
-            Range = pageSelector
-        });
-        
-        return this;
-    }
-    
-    /// <summary>
     /// Merges pages from the specified PDF file into the current document, according to the provided page selection.
     /// </summary>
     /// <param name="filePath">The path to the PDF file to be merged.</param>
@@ -347,20 +349,14 @@ public sealed class DocumentOperation
     /// <param name="password">The password for the PDF file, if it is password-protected. Optional.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
-    public DocumentOperation MergeFile(string filePath, string? pageSelector = null, string? password = null)
+    public DocumentOperation Merge(string filePath, string? pageSelector = null, string? password = null)
     {
         if (filePath == null)
             throw new ArgumentNullException(nameof(filePath));
 
-        return MergeInputFile(PathHelpers.ResolveResourceFilePath(filePath), pageSelector, password);
-    }
+        PageSelectorValidator.Validate(pageSelector, nameof(pageSelector));
 
-    // keeps binary compatibility with code compiled against versions without the password parameter
-    /// <inheritdoc cref="MergeFile(string, string?, string?)"/>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public DocumentOperation MergeFile(string filePath, string? pageSelector)
-    {
-        return MergeFile(filePath, pageSelector, password: null);
+        return MergeInputFile(PathHelpers.ResolveResourceFilePath(filePath), pageSelector, password);
     }
 
     /// <summary>
@@ -370,18 +366,20 @@ public sealed class DocumentOperation
     /// <param name="pageSelector">An optional page selector to specify the range of pages to merge. If not provided, all pages will be merged.</param>
     /// <param name="password">The password for the PDF file, if it is password-protected. Optional.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
-    public DocumentOperation MergeFile(byte[] fileContent, string? pageSelector = null, string? password = null)
+    public DocumentOperation Merge(byte[] fileContent, string? pageSelector = null, string? password = null)
     {
         if (fileContent == null)
             throw new ArgumentNullException(nameof(fileContent));
 
-        return MergeInputFile(RegisterInputBuffer(fileContent, nameof(MergeFile)), pageSelector, password);
+        PageSelectorValidator.Validate(pageSelector, nameof(pageSelector));
+
+        return MergeInputFile(RegisterInputBuffer(fileContent, nameof(Merge)), pageSelector, password);
     }
 
     private DocumentOperation MergeInputFile(string inputFile, string? pageSelector, string? password)
     {
         if (Configuration.Pages == null)
-            TakePages("1-z");
+            AddLoadedFilePages("1-z");
 
         Configuration.Pages.Add(new JobConfiguration.PageConfiguration
         {
@@ -399,16 +397,45 @@ public sealed class DocumentOperation
     /// Unless the underlay pages are selected, they are applied in order and the last one repeats, so for example a one-page underlay covers every page.
     /// </summary>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
-    public DocumentOperation UnderlayFile(LayerConfiguration configuration)
+    public DocumentOperation Underlay(LayerConfiguration configuration)
     {
         if (configuration == null)
             throw new ArgumentNullException(nameof(configuration));
 
         Configuration.Underlay ??= new List<JobConfiguration.LayerConfiguration>();
 
-        Configuration.Underlay.Add(CreateLayer(configuration, nameof(UnderlayFile)));
+        Configuration.Underlay.Add(CreateLayer(configuration, nameof(Underlay)));
 
         return this;
+    }
+
+    /// <summary>
+    /// Draws the pages of the specified PDF file beneath the pages of the document, where they may be obscured by the original content.
+    /// The underlay pages are applied in order and the last one repeats, so for example a one-page underlay covers every page.
+    /// To select the underlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="LayerConfiguration"/>.
+    /// </summary>
+    /// <param name="filePath">The path to the PDF file to draw beneath the pages.</param>
+    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
+    public DocumentOperation Underlay(string filePath)
+    {
+        if (filePath == null)
+            throw new ArgumentNullException(nameof(filePath));
+
+        return Underlay(new LayerConfiguration { FilePath = filePath });
+    }
+
+    /// <summary>
+    /// Draws the pages of a PDF file in memory beneath the pages of the document, where they may be obscured by the original content.
+    /// The underlay pages are applied in order and the last one repeats, so for example a one-page underlay covers every page.
+    /// To select the underlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="LayerConfiguration"/>.
+    /// </summary>
+    /// <param name="fileContent">The PDF file to draw beneath the pages. The array is read only when the operation is saved, so don't change it before then.</param>
+    public DocumentOperation Underlay(byte[] fileContent)
+    {
+        if (fileContent == null)
+            throw new ArgumentNullException(nameof(fileContent));
+
+        return Underlay(new LayerConfiguration { FileContent = fileContent });
     }
 
     /// <summary>
@@ -417,20 +444,53 @@ public sealed class DocumentOperation
     /// Unless the overlay pages are selected, they are applied in order and the last one repeats, so for example a one-page watermark covers every page.
     /// </summary>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
-    public DocumentOperation OverlayFile(LayerConfiguration configuration)
+    public DocumentOperation Overlay(LayerConfiguration configuration)
     {
         if (configuration == null)
             throw new ArgumentNullException(nameof(configuration));
 
         Configuration.Overlay ??= new List<JobConfiguration.LayerConfiguration>();
 
-        Configuration.Overlay.Add(CreateLayer(configuration, nameof(OverlayFile)));
+        Configuration.Overlay.Add(CreateLayer(configuration, nameof(Overlay)));
 
         return this;
     }
 
+    /// <summary>
+    /// Draws the pages of the specified PDF file on top of the pages of the document, where they may obscure the original content.
+    /// The overlay pages are applied in order and the last one repeats, so for example a one-page watermark covers every page.
+    /// To select the overlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="LayerConfiguration"/>.
+    /// </summary>
+    /// <param name="filePath">The path to the PDF file to draw on top of the pages.</param>
+    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
+    public DocumentOperation Overlay(string filePath)
+    {
+        if (filePath == null)
+            throw new ArgumentNullException(nameof(filePath));
+
+        return Overlay(new LayerConfiguration { FilePath = filePath });
+    }
+
+    /// <summary>
+    /// Draws the pages of a PDF file in memory on top of the pages of the document, where they may obscure the original content.
+    /// The overlay pages are applied in order and the last one repeats, so for example a one-page watermark covers every page.
+    /// To select the overlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="LayerConfiguration"/>.
+    /// </summary>
+    /// <param name="fileContent">The PDF file to draw on top of the pages. The array is read only when the operation is saved, so don't change it before then.</param>
+    public DocumentOperation Overlay(byte[] fileContent)
+    {
+        if (fileContent == null)
+            throw new ArgumentNullException(nameof(fileContent));
+
+        return Overlay(new LayerConfiguration { FileContent = fileContent });
+    }
+
     private JobConfiguration.LayerConfiguration CreateLayer(LayerConfiguration configuration, string methodName)
     {
+        PageSelectorValidator.Validate(configuration.TargetPages, nameof(LayerConfiguration.TargetPages));
+        PageSelectorValidator.Validate(configuration.SourcePages, nameof(LayerConfiguration.SourcePages));
+        PageSelectorValidator.Validate(configuration.RepeatSourcePages, nameof(LayerConfiguration.RepeatSourcePages));
+
         // qpdf applies each layer page once and then stops,
         // so without selected layer pages, the last one repeats on the remaining target pages
         var repeatLastPage = configuration.SourcePages == null && configuration.RepeatSourcePages == null;
@@ -707,10 +767,12 @@ public sealed class DocumentOperation
             #if NETCOREAPP3_0_OR_GREATER
             File.Move(sourcePath, targetPath, overwrite: true);
             #else
+            // older frameworks cannot move a file over an existing one;
+            // deleting the target first would lose it when the move then fails
             if (File.Exists(targetPath))
-                File.Delete(targetPath);
-
-            File.Move(sourcePath, targetPath);
+                File.Replace(sourcePath, targetPath, destinationBackupFileName: null, ignoreMetadataErrors: true);
+            else
+                File.Move(sourcePath, targetPath);
             #endif
         }
     }
@@ -758,4 +820,52 @@ public sealed class DocumentOperation
 
         QpdfAPI.ExecuteJob(json, transformMetadata, InputBuffers, outputStream);
     }
+
+    #region Obsolete
+
+    [Obsolete("This method has been deprecated since version 2026.12. Please use the pageSelector argument of the Load method instead, e.g. Load(filePath, \"1-10\").")]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [ExcludeFromCodeCoverage]
+    public DocumentOperation TakePages(string pageSelector)
+    {
+        if (pageSelector == null)
+            throw new ArgumentNullException(nameof(pageSelector));
+
+        AddLoadedFilePages(pageSelector);
+        return this;
+    }
+
+    [Obsolete("This method has been renamed since version 2026.12. Please use the Load method. Its second argument is the page selector, so pass the password by name: Load(filePath, password: \"...\").")]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [ExcludeFromCodeCoverage]
+    public static DocumentOperation LoadFile(string filePath, string? password = null)
+    {
+        return Load(filePath, password: password);
+    }
+
+    [Obsolete("This method has been renamed since version 2026.12. Please use the Merge method.")]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [ExcludeFromCodeCoverage]
+    public DocumentOperation MergeFile(string filePath, string? pageSelector = null)
+    {
+        return Merge(filePath, pageSelector);
+    }
+
+    [Obsolete("This method has been renamed since version 2026.12. Please use the Underlay method.")]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [ExcludeFromCodeCoverage]
+    public DocumentOperation UnderlayFile(LayerConfiguration configuration)
+    {
+        return Underlay(configuration);
+    }
+
+    [Obsolete("This method has been renamed since version 2026.12. Please use the Overlay method.")]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [ExcludeFromCodeCoverage]
+    public DocumentOperation OverlayFile(LayerConfiguration configuration)
+    {
+        return Overlay(configuration);
+    }
+
+    #endregion
 }
