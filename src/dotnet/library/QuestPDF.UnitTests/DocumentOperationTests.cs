@@ -118,6 +118,25 @@ public class DocumentOperationTests
     }
     
     [Test]
+    public void SaveToTheInputFileTest()
+    {
+        GenerateSampleDocument("same-file-main.pdf", Colors.Red.Medium, 10);
+        GenerateSampleDocument("same-file-attachment.pdf", Colors.Green.Medium, 5);
+
+        DocumentOperation
+            .LoadFile("same-file-main.pdf")
+            .AddAttachment(new DocumentOperation.DocumentAttachment
+            {
+                FilePath = "same-file-attachment.pdf"
+            })
+            .Save("same-file-main.pdf");
+
+        using var inspector = PdfInspector.Load(File.ReadAllBytes("same-file-main.pdf"));
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(10));
+        Assert.That(inspector.Root.GetProperty("attachments").TryGetProperty("same-file-attachment.pdf", out _), Is.True);
+    }
+    
+    [Test]
     public void NonAsciiCharactersAreSupported()
     {
         const string inputFileName = "Hallå där 🎉.pdf";
