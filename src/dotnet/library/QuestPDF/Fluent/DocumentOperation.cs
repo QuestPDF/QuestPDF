@@ -162,7 +162,7 @@ public sealed class DocumentOperation
         public string? UserPassword { get; set; }
         
         /// <summary>
-        /// The owner password for the PDF, granting full access to all document features.
+        /// The owner password for the PDF, granting full access to all document features. This property is required.
         /// An empty owner password is considered insecure, as is using the same value for both user and owner passwords.
         /// </summary>
         public string OwnerPassword { get; set; }
@@ -249,6 +249,9 @@ public sealed class DocumentOperation
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public static DocumentOperation LoadFile(string filePath, string? password = null)
     {
+        if (filePath == null)
+            throw new ArgumentNullException(nameof(filePath));
+
         return new DocumentOperation
         {
             Configuration = new JobConfiguration
@@ -322,6 +325,9 @@ public sealed class DocumentOperation
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
     public DocumentOperation TakePages(string pageSelector)
     {
+        if (pageSelector == null)
+            throw new ArgumentNullException(nameof(pageSelector));
+
         Configuration.Pages ??= new List<JobConfiguration.PageConfiguration>();
         
         Configuration.Pages.Add(new JobConfiguration.PageConfiguration
@@ -343,6 +349,9 @@ public sealed class DocumentOperation
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public DocumentOperation MergeFile(string filePath, string? pageSelector = null, string? password = null)
     {
+        if (filePath == null)
+            throw new ArgumentNullException(nameof(filePath));
+
         return MergeInputFile(PathHelpers.ResolveResourceFilePath(filePath), pageSelector, password);
     }
 
@@ -392,6 +401,9 @@ public sealed class DocumentOperation
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public DocumentOperation UnderlayFile(LayerConfiguration configuration)
     {
+        if (configuration == null)
+            throw new ArgumentNullException(nameof(configuration));
+
         Configuration.Underlay ??= new List<JobConfiguration.LayerConfiguration>();
 
         Configuration.Underlay.Add(CreateLayer(configuration, nameof(UnderlayFile)));
@@ -407,6 +419,9 @@ public sealed class DocumentOperation
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public DocumentOperation OverlayFile(LayerConfiguration configuration)
     {
+        if (configuration == null)
+            throw new ArgumentNullException(nameof(configuration));
+
         Configuration.Overlay ??= new List<JobConfiguration.LayerConfiguration>();
 
         Configuration.Overlay.Add(CreateLayer(configuration, nameof(OverlayFile)));
@@ -444,6 +459,9 @@ public sealed class DocumentOperation
     /// </param>
     public DocumentOperation ExtendMetadata(string metadata)
     {
+        if (metadata == null)
+            throw new ArgumentNullException(nameof(metadata));
+
         MetadataExtensions.Add(metadata);
         return this;
     }
@@ -454,6 +472,9 @@ public sealed class DocumentOperation
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public DocumentOperation AddAttachment(DocumentAttachment attachment)
     {
+        if (attachment == null)
+            throw new ArgumentNullException(nameof(attachment));
+
         Configuration.AddAttachment ??= new List<JobConfiguration.AddDocumentAttachment>();
 
         ValidateInputSource(attachment.FilePath, attachment.FileContent);
@@ -512,16 +533,20 @@ public sealed class DocumentOperation
 
     /// <summary>
     /// Removes any existing encryption from the current PDF document, effectively making it accessible without a password or encryption restrictions.
+    /// When both this method and the Encrypt method are called, the one called last decides whether the output is encrypted.
     /// </summary>
     public DocumentOperation Decrypt()
     {
+        // qpdf applies a configured encryption even when asked to decrypt, so it is dropped here
+        Configuration.Encrypt = null;
         Configuration.Decrypt = string.Empty;
         return this;
     }
     
     /// <summary>
     /// Removes security restrictions associated with digitally signed PDF files, to allow free editing of previously signed or encrypted files.
-    /// It also removes any encryption, the same way as <see cref="Decrypt"/>, so calling both is not needed.
+    /// It also removes the encryption of the loaded file, so calling <see cref="Decrypt"/> as well is not needed.
+    /// The output can still be encrypted with the Encrypt method.
     /// This option invalidates and disables any digital signatures but leaves their visual appearances intact.
     /// </summary>
     public DocumentOperation RemoveRestrictions()
@@ -536,6 +561,8 @@ public sealed class DocumentOperation
     /// </summary>
     public DocumentOperation Encrypt(Encryption40Bit encryption)
     {
+        ValidateEncryption(encryption);
+
         if (Configuration.Encrypt != null)
             throw new InvalidOperationException("Encryption process can be set only once");
         
@@ -560,6 +587,8 @@ public sealed class DocumentOperation
     /// </summary>
     public DocumentOperation Encrypt(Encryption128Bit encryption)
     {
+        ValidateEncryption(encryption);
+
         if (Configuration.Encrypt != null)
             throw new InvalidOperationException("Encryption process can be set only once");
         
@@ -587,6 +616,8 @@ public sealed class DocumentOperation
     /// </summary>
     public DocumentOperation Encrypt(Encryption256Bit encryption)
     {
+        ValidateEncryption(encryption);
+
         if (Configuration.Encrypt != null)
             throw new InvalidOperationException("Encryption process can be set only once");
         
@@ -607,6 +638,15 @@ public sealed class DocumentOperation
         };
         
         return this;
+    }
+
+    private static void ValidateEncryption(EncryptionBase encryption)
+    {
+        if (encryption == null)
+            throw new ArgumentNullException(nameof(encryption));
+
+        if (encryption.OwnerPassword == null)
+            throw new ArgumentException("The OwnerPassword property is required to encrypt the document.", nameof(encryption));
     }
 
     private string FormatBooleanFlag(bool value)
@@ -634,14 +674,21 @@ public sealed class DocumentOperation
     /// </remarks>
     /// <param name="filePath">The path where the output file will be saved.</param>
     /// <exception cref="DocumentOperationException">Thrown when the operation cannot be performed, e.g. when an input file is not a valid PDF document or its password is incorrect.</exception>
+    /// <exception cref="DirectoryNotFoundException">Thrown when the directory of the output file does not exist.</exception>
     public void Save(string filePath)
     {
         if (filePath == null)
             throw new ArgumentNullException(nameof(filePath));
 
+        var fullPath = Path.GetFullPath(filePath);
+        var directoryPath = Path.GetDirectoryName(fullPath);
+
+        // checked here, because qpdf would report the path of the temporary file
+        if (directoryPath != null && !Directory.Exists(directoryPath))
+            throw new DirectoryNotFoundException($"Could not find the directory of the output file: {fullPath}");
+
         // the output is written next to the target first:
         // the target may be one of the inputs, and a failed operation must not remove an existing file
-        var fullPath = Path.GetFullPath(filePath);
         var temporaryFilePath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
 
         try
