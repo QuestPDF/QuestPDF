@@ -234,15 +234,7 @@ public sealed class DocumentOperation
     internal JobConfiguration Configuration { get; private set; }
     private List<string> MetadataExtensions { get; } = new();
 
-    // in-memory input files, keyed by buffer name, and the names already given to each array
-    private Dictionary<string, byte[]> InputBuffers { get; } = new();
-    private Dictionary<byte[], string> InputBufferNames { get; } = new();
-
-    // the buffer names count the calls of each method, so that error messages point at the call that failed
-    private int MergedFileCount { get; set; }
-    private int OverlayCount { get; set; }
-    private int UnderlayCount { get; set; }
-    private int AttachmentCount { get; set; }
+    private List<QpdfInputBuffer> InputBuffers { get; } = new();
 
     private DocumentOperation()
     {
@@ -281,7 +273,7 @@ public sealed class DocumentOperation
 
         operation.Configuration = new JobConfiguration
         {
-            InputFile = operation.RegisterInputBuffer(fileContent, "loaded-file"),
+            InputFile = operation.RegisterInputBuffer(fileContent, nameof(LoadFile)),
             Password = password
         };
 
@@ -289,20 +281,21 @@ public sealed class DocumentOperation
     }
 
     /// <summary>
-    /// Registers the content under the buffer name, and returns the reference to use in place of a file path.
-    /// qpdf error messages quote the name, so it should say which input it is, e.g. "merged-file-2".
-    /// The same array passed again keeps its first name, so it is registered only once.
+    /// Stores the content for qpdf, and returns the reference to use in place of a file path.
+    /// The same array passed again reuses its buffer, so qpdf reads it only once.
     /// </summary>
-    private string RegisterInputBuffer(byte[] content, string name)
+    private string RegisterInputBuffer(byte[] content, string methodName)
     {
-        if (!InputBufferNames.TryGetValue(content, out var registeredName))
+        var inputBuffer = InputBuffers.Find(x => ReferenceEquals(x.Content, content));
+
+        if (inputBuffer == null)
         {
-            registeredName = name;
-            InputBufferNames.Add(content, name);
-            InputBuffers.Add(name, content);
+            // the description is needed only when qpdf fails to read the content: it tells the user which input that was
+            inputBuffer = new QpdfInputBuffer(content, $"in-memory file passed to {methodName} ({content.Length} bytes)");
+            InputBuffers.Add(inputBuffer);
         }
 
-        return QpdfAPI.BufferReferencePrefix + registeredName;
+        return inputBuffer.Reference;
     }
 
     private static void ValidateInputSource(string? filePath, byte[]? fileContent)
@@ -314,12 +307,12 @@ public sealed class DocumentOperation
             throw new ArgumentException("Please specify either the FilePath or the FileContent property.");
     }
 
-    private string GetInputFile(string? filePath, byte[]? fileContent, string bufferName)
+    private string GetInputFile(string? filePath, byte[]? fileContent, string methodName)
     {
         ValidateInputSource(filePath, fileContent);
 
         return fileContent != null
-            ? RegisterInputBuffer(fileContent, bufferName)
+            ? RegisterInputBuffer(fileContent, methodName)
             : PathHelpers.ResolveResourceFilePath(filePath!);
     }
 
@@ -350,7 +343,6 @@ public sealed class DocumentOperation
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public DocumentOperation MergeFile(string filePath, string? pageSelector = null, string? password = null)
     {
-        MergedFileCount++;
         return MergeInputFile(PathHelpers.ResolveResourceFilePath(filePath), pageSelector, password);
     }
 
@@ -374,8 +366,7 @@ public sealed class DocumentOperation
         if (fileContent == null)
             throw new ArgumentNullException(nameof(fileContent));
 
-        MergedFileCount++;
-        return MergeInputFile(RegisterInputBuffer(fileContent, $"merged-file-{MergedFileCount}"), pageSelector, password);
+        return MergeInputFile(RegisterInputBuffer(fileContent, nameof(MergeFile)), pageSelector, password);
     }
 
     private DocumentOperation MergeInputFile(string inputFile, string? pageSelector, string? password)
@@ -403,8 +394,7 @@ public sealed class DocumentOperation
     {
         Configuration.Underlay ??= new List<JobConfiguration.LayerConfiguration>();
 
-        UnderlayCount++;
-        Configuration.Underlay.Add(CreateLayer(configuration, $"underlay-{UnderlayCount}"));
+        Configuration.Underlay.Add(CreateLayer(configuration, nameof(UnderlayFile)));
 
         return this;
     }
@@ -419,13 +409,12 @@ public sealed class DocumentOperation
     {
         Configuration.Overlay ??= new List<JobConfiguration.LayerConfiguration>();
 
-        OverlayCount++;
-        Configuration.Overlay.Add(CreateLayer(configuration, $"overlay-{OverlayCount}"));
+        Configuration.Overlay.Add(CreateLayer(configuration, nameof(OverlayFile)));
 
         return this;
     }
 
-    private JobConfiguration.LayerConfiguration CreateLayer(LayerConfiguration configuration, string bufferName)
+    private JobConfiguration.LayerConfiguration CreateLayer(LayerConfiguration configuration, string methodName)
     {
         // qpdf applies each layer page once and then stops,
         // so without selected layer pages, the last one repeats on the remaining target pages
@@ -436,7 +425,7 @@ public sealed class DocumentOperation
 
         return new JobConfiguration.LayerConfiguration
         {
-            File = GetInputFile(configuration.FilePath, configuration.FileContent, bufferName),
+            File = GetInputFile(configuration.FilePath, configuration.FileContent, methodName),
             Password = configuration.Password,
             To = configuration.TargetPages,
             From = repeatedPagesOnly ? string.Empty : configuration.SourcePages,
@@ -472,8 +461,7 @@ public sealed class DocumentOperation
         if (attachment.FileContent != null && attachment.AttachmentName == null)
             throw new ArgumentException("The AttachmentName property is required when the attachment is provided with the FileContent property.");
 
-        AttachmentCount++;
-        var inputFile = GetInputFile(attachment.FilePath, attachment.FileContent, $"attachment-{AttachmentCount}");
+        var inputFile = GetInputFile(attachment.FilePath, attachment.FileContent, nameof(AddAttachment));
 
         // an in-memory attachment has no file to take the name, dates and MIME type from
         var fileInfo = attachment.FileContent == null ? new FileInfo(inputFile) : null;
