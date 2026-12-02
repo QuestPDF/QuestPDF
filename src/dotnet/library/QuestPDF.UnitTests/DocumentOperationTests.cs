@@ -713,6 +713,33 @@ public class DocumentOperationTests
         Assert.That(inspector.Pages.Count(), Is.EqualTo(3 + 5 + 7 + 1));
     }
 
+    /// <summary>
+    /// The same array passed again is read by qpdf only once, so its fonts and other shared content are stored once in the output.
+    /// </summary>
+    [Test]
+    public void SameArrayMergedTwiceSharesItsContentTest()
+    {
+        var first = GenerateSampleDocument(Colors.Red.Medium, 1);
+        var second = GenerateSampleDocument(Colors.Green.Medium, 5);
+        var secondCopy = (byte[])second.Clone();
+
+        var reused = DocumentOperation
+            .LoadFile(first)
+            .MergeFile(second, "1-2")
+            .MergeFile(second, "3-5")
+            .Save();
+
+        var copied = DocumentOperation
+            .LoadFile(first)
+            .MergeFile(second, "1-2")
+            .MergeFile(secondCopy, "3-5")
+            .Save();
+
+        using var inspector = PdfInspector.Load(reused);
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(1 + 2 + 3));
+        Assert.That(reused.Length, Is.LessThan(copied.Length));
+    }
+
     [Test]
     public void LargeOutputToMemoryTest()
     {
@@ -860,22 +887,23 @@ public class DocumentOperationTests
         var operation = DocumentOperation.LoadFile("not a PDF file"u8.ToArray());
 
         var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
-        Assert.That(exception!.Message, Does.Contain("qpdf-buffer://loaded-file:"));
+        Assert.That(exception!.Message, Does.Contain("in-memory file passed to LoadFile (14 bytes)"));
+
+        // the internal buffer reference is replaced, not shown next to the description
+        Assert.That(exception.Message, Does.Not.Contain("qpdf-buffer"));
     }
 
     [Test]
     public void ErrorNamesBrokenMergedFileTest()
     {
-        GenerateSampleDocument("error-name-merged.pdf", Colors.Green.Medium, 2);
-
-        // the number counts every merged file, also the ones from a path
+        // the size tells the broken file apart from the other merged one
         var operation = DocumentOperation
             .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .MergeFile("error-name-merged.pdf")
+            .MergeFile(GenerateSampleDocument(Colors.Green.Medium, 2))
             .MergeFile("not a PDF file"u8.ToArray());
 
         var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
-        Assert.That(exception!.Message, Does.Contain("qpdf-buffer://merged-file-2:"));
+        Assert.That(exception!.Message, Does.Contain("in-memory file passed to MergeFile (14 bytes)"));
     }
 
     [Test]
@@ -883,11 +911,10 @@ public class DocumentOperationTests
     {
         var operation = DocumentOperation
             .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .OverlayFile(new DocumentOperation.LayerConfiguration { FileContent = GenerateSampleDocument(Colors.Green.Medium, 1) })
             .OverlayFile(new DocumentOperation.LayerConfiguration { FileContent = "not a PDF file"u8.ToArray() });
 
         var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
-        Assert.That(exception!.Message, Does.Contain("qpdf-buffer://overlay-2:"));
+        Assert.That(exception!.Message, Does.Contain("in-memory file passed to OverlayFile (14 bytes)"));
     }
 
     [Test]
@@ -898,7 +925,7 @@ public class DocumentOperationTests
             .UnderlayFile(new DocumentOperation.LayerConfiguration { FileContent = "not a PDF file"u8.ToArray() });
 
         var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
-        Assert.That(exception!.Message, Does.Contain("qpdf-buffer://underlay-1:"));
+        Assert.That(exception!.Message, Does.Contain("in-memory file passed to UnderlayFile (14 bytes)"));
     }
 
     [Test]
