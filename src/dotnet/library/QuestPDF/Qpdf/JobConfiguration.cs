@@ -33,12 +33,14 @@ sealed class JobConfiguration
     internal sealed class PageConfiguration
     {
         [Name("file")] public string File { get; set; }
+        [Name("password")] public string? Password { get; set; }
         [Name("range")] public string Range { get; set; }
     }
     
     internal sealed class LayerConfiguration
     {
         [Name("file")] public string File { get; set; }
+        [Name("password")] public string? Password { get; set; }
         [Name("to")] public string? To { get; set; }
         [Name("from")] public string? From { get; set; }
         [Name("repeat")] public string? Repeat { get; set; }

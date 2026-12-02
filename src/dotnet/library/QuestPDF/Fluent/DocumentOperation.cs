@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
+using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Helpers;
 using QuestPDF.Qpdf;
 
@@ -21,7 +23,7 @@ public sealed class DocumentOperation
         /// To pass the file from memory, use <see cref="FileContent"/> instead.
         /// </summary>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
-        public string FilePath { get; set; }
+        public string? FilePath { get; set; }
 
         /// <summary>
         /// The overlay or underlay PDF file, passed from memory instead of <see cref="FilePath"/>.
@@ -37,8 +39,10 @@ public sealed class DocumentOperation
         public string? TargetPages { get; set; }
 
         /// <summary>
-        /// Specifies the range of pages in the overlay or underlay file to be used initially.
-        /// If not specified, all pages in the overlay or underlay file will be used in sequence.
+        /// Specifies the range of pages in the overlay or underlay file to be used initially, each page once.
+        /// When neither this property nor <see cref="RepeatSourcePages"/> is set, all pages of the overlay or underlay file are used in sequence,
+        /// and the last one repeats on the remaining target pages, so for example a one-page watermark covers every page.
+        /// When only <see cref="RepeatSourcePages"/> is set, no pages are used initially.
         /// </summary>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
         public string? SourcePages { get; set; }
@@ -46,9 +50,15 @@ public sealed class DocumentOperation
         /// <summary>
         /// Specifies an optional range of pages in the overlay or underlay file that will repeat after the initial source pages are exhausted.
         /// Useful for repeating certain pages of the overlay or underlay file across multiple pages of the output.
+        /// When <see cref="SourcePages"/> is not set, only these pages are used, for example to draw a single page of the overlay or underlay file on every target page.
         /// </summary>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
         public string? RepeatSourcePages { get; set; }
+
+        /// <summary>
+        /// The password for the overlay or underlay PDF file, if it is password-protected. Optional.
+        /// </summary>
+        public string? Password { get; set; }
     }
 
     public enum DocumentAttachmentRelationship
@@ -92,7 +102,7 @@ public sealed class DocumentOperation
         /// To pass the file from memory, use <see cref="FileContent"/> instead.
         /// </summary>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
-        public string FilePath { get; set; }
+        public string? FilePath { get; set; }
 
         /// <summary>
         /// The attachment, passed from memory instead of <see cref="FilePath"/>.
@@ -122,6 +132,7 @@ public sealed class DocumentOperation
     
         /// <summary>
         /// Specifies the MIME type of the attachment, such as "text/plain", "application/pdf", "image/png", etc.
+        /// Defaults to the type matching the file extension, or to "application/octet-stream" when the extension is unknown.
         /// </summary>
         public string? MimeType { get; set; }
     
@@ -222,7 +233,16 @@ public sealed class DocumentOperation
     
     internal JobConfiguration Configuration { get; private set; }
     private List<string> MetadataExtensions { get; } = new();
+
+    // in-memory input files, keyed by buffer name, and the names already given to each array
     private Dictionary<string, byte[]> InputBuffers { get; } = new();
+    private Dictionary<byte[], string> InputBufferNames { get; } = new();
+
+    // the buffer names count the calls of each method, so that error messages point at the call that failed
+    private int MergedFileCount { get; set; }
+    private int OverlayCount { get; set; }
+    private int UnderlayCount { get; set; }
+    private int AttachmentCount { get; set; }
 
     private DocumentOperation()
     {
@@ -261,7 +281,7 @@ public sealed class DocumentOperation
 
         operation.Configuration = new JobConfiguration
         {
-            InputFile = operation.RegisterInputBuffer(fileContent),
+            InputFile = operation.RegisterInputBuffer(fileContent, "loaded-file"),
             Password = password
         };
 
@@ -269,27 +289,38 @@ public sealed class DocumentOperation
     }
 
     /// <summary>
-    /// Registers the content under a unique buffer name, and returns the reference to use in place of a file path.
+    /// Registers the content under the buffer name, and returns the reference to use in place of a file path.
+    /// qpdf error messages quote the name, so it should say which input it is, e.g. "merged-file-2".
+    /// The same array passed again keeps its first name, so it is registered only once.
     /// </summary>
-    private string RegisterInputBuffer(byte[] content)
+    private string RegisterInputBuffer(byte[] content, string name)
     {
-        var name = $"input-{InputBuffers.Count}";
-        InputBuffers.Add(name, content);
-        return QpdfAPI.BufferReferencePrefix + name;
+        if (!InputBufferNames.TryGetValue(content, out var registeredName))
+        {
+            registeredName = name;
+            InputBufferNames.Add(content, name);
+            InputBuffers.Add(name, content);
+        }
+
+        return QpdfAPI.BufferReferencePrefix + registeredName;
     }
 
-    private string GetInputFile(string? filePath, byte[]? fileContent)
+    private static void ValidateInputSource(string? filePath, byte[]? fileContent)
     {
         if (filePath != null && fileContent != null)
             throw new ArgumentException("Please specify either the FilePath or the FileContent property, not both.");
 
-        if (fileContent != null)
-            return RegisterInputBuffer(fileContent);
+        if (filePath == null && fileContent == null)
+            throw new ArgumentException("Please specify either the FilePath or the FileContent property.");
+    }
 
-        if (filePath != null)
-            return PathHelpers.ResolveResourceFilePath(filePath);
+    private string GetInputFile(string? filePath, byte[]? fileContent, string bufferName)
+    {
+        ValidateInputSource(filePath, fileContent);
 
-        throw new ArgumentException("Please specify either the FilePath or the FileContent property.");
+        return fileContent != null
+            ? RegisterInputBuffer(fileContent, bufferName)
+            : PathHelpers.ResolveResourceFilePath(filePath!);
     }
 
     /// <summary>
@@ -313,29 +344,41 @@ public sealed class DocumentOperation
     /// Merges pages from the specified PDF file into the current document, according to the provided page selection.
     /// </summary>
     /// <param name="filePath">The path to the PDF file to be merged.</param>
-    /// <param name="pageSelector">An optional <see cref="DocumentPageSelector"/> to specify the range of pages to merge. If not provided, all pages will be merged.</param>
+    /// <param name="pageSelector">An optional page selector to specify the range of pages to merge. If not provided, all pages will be merged.</param>
+    /// <param name="password">The password for the PDF file, if it is password-protected. Optional.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
-    public DocumentOperation MergeFile(string filePath, string? pageSelector = null)
+    public DocumentOperation MergeFile(string filePath, string? pageSelector = null, string? password = null)
     {
-        return MergeInputFile(PathHelpers.ResolveResourceFilePath(filePath), pageSelector);
+        MergedFileCount++;
+        return MergeInputFile(PathHelpers.ResolveResourceFilePath(filePath), pageSelector, password);
+    }
+
+    // keeps binary compatibility with code compiled against versions without the password parameter
+    /// <inheritdoc cref="MergeFile(string, string?, string?)"/>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public DocumentOperation MergeFile(string filePath, string? pageSelector)
+    {
+        return MergeFile(filePath, pageSelector, password: null);
     }
 
     /// <summary>
     /// Merges pages from a PDF file in memory into the current document, according to the provided page selection.
     /// </summary>
     /// <param name="fileContent">The PDF file. The array is read only when the operation is saved, so don't change it before then.</param>
-    /// <param name="pageSelector">An optional <see cref="DocumentPageSelector"/> to specify the range of pages to merge. If not provided, all pages will be merged.</param>
+    /// <param name="pageSelector">An optional page selector to specify the range of pages to merge. If not provided, all pages will be merged.</param>
+    /// <param name="password">The password for the PDF file, if it is password-protected. Optional.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
-    public DocumentOperation MergeFile(byte[] fileContent, string? pageSelector = null)
+    public DocumentOperation MergeFile(byte[] fileContent, string? pageSelector = null, string? password = null)
     {
         if (fileContent == null)
             throw new ArgumentNullException(nameof(fileContent));
 
-        return MergeInputFile(RegisterInputBuffer(fileContent), pageSelector);
+        MergedFileCount++;
+        return MergeInputFile(RegisterInputBuffer(fileContent, $"merged-file-{MergedFileCount}"), pageSelector, password);
     }
 
-    private DocumentOperation MergeInputFile(string inputFile, string? pageSelector)
+    private DocumentOperation MergeInputFile(string inputFile, string? pageSelector, string? password)
     {
         if (Configuration.Pages == null)
             TakePages("1-z");
@@ -343,6 +386,7 @@ public sealed class DocumentOperation
         Configuration.Pages.Add(new JobConfiguration.PageConfiguration
         {
             File = inputFile,
+            Password = password,
             Range = pageSelector ?? "1-z"
         });
 
@@ -352,41 +396,52 @@ public sealed class DocumentOperation
     /// <summary>
     /// Applies an underlay to the document using the specified configuration.
     /// The underlay pages are drawn beneath the target pages in the output file, potentially obscured by the original content.
+    /// Unless the underlay pages are selected, they are applied in order and the last one repeats, so for example a one-page underlay covers every page.
     /// </summary>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public DocumentOperation UnderlayFile(LayerConfiguration configuration)
     {
         Configuration.Underlay ??= new List<JobConfiguration.LayerConfiguration>();
-        
-        Configuration.Underlay.Add(new JobConfiguration.LayerConfiguration
-        {
-            File = GetInputFile(configuration.FilePath, configuration.FileContent),
-            To = configuration.TargetPages,
-            From = configuration.SourcePages,
-            Repeat = configuration.RepeatSourcePages
-        });
-        
+
+        UnderlayCount++;
+        Configuration.Underlay.Add(CreateLayer(configuration, $"underlay-{UnderlayCount}"));
+
         return this;
     }
-    
+
     /// <summary>
     /// Applies an overlay to the document using the specified configuration.
     /// The overlay pages are drawn on top of the target pages in the output file, potentially obscuring the original content.
+    /// Unless the overlay pages are selected, they are applied in order and the last one repeats, so for example a one-page watermark covers every page.
     /// </summary>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public DocumentOperation OverlayFile(LayerConfiguration configuration)
     {
         Configuration.Overlay ??= new List<JobConfiguration.LayerConfiguration>();
-        
-        Configuration.Overlay.Add(new JobConfiguration.LayerConfiguration
-        {
-            File = GetInputFile(configuration.FilePath, configuration.FileContent),
-            To = configuration.TargetPages,
-            From = configuration.SourcePages,
-            Repeat = configuration.RepeatSourcePages
-        });
-        
+
+        OverlayCount++;
+        Configuration.Overlay.Add(CreateLayer(configuration, $"overlay-{OverlayCount}"));
+
         return this;
+    }
+
+    private JobConfiguration.LayerConfiguration CreateLayer(LayerConfiguration configuration, string bufferName)
+    {
+        // qpdf applies each layer page once and then stops,
+        // so without selected layer pages, the last one repeats on the remaining target pages
+        var repeatLastPage = configuration.SourcePages == null && configuration.RepeatSourcePages == null;
+
+        // qpdf uses all layer pages once before the repeated ones, unless the initial pages are explicitly empty
+        var repeatedPagesOnly = configuration.SourcePages == null && configuration.RepeatSourcePages != null;
+
+        return new JobConfiguration.LayerConfiguration
+        {
+            File = GetInputFile(configuration.FilePath, configuration.FileContent, bufferName),
+            Password = configuration.Password,
+            To = configuration.TargetPages,
+            From = repeatedPagesOnly ? string.Empty : configuration.SourcePages,
+            Repeat = repeatLastPage ? "z" : configuration.RepeatSourcePages
+        };
     }
 
     /// <summary>
@@ -412,10 +467,13 @@ public sealed class DocumentOperation
     {
         Configuration.AddAttachment ??= new List<JobConfiguration.AddDocumentAttachment>();
 
+        ValidateInputSource(attachment.FilePath, attachment.FileContent);
+
         if (attachment.FileContent != null && attachment.AttachmentName == null)
             throw new ArgumentException("The AttachmentName property is required when the attachment is provided with the FileContent property.");
 
-        var inputFile = GetInputFile(attachment.FilePath, attachment.FileContent);
+        AttachmentCount++;
+        var inputFile = GetInputFile(attachment.FilePath, attachment.FileContent, $"attachment-{AttachmentCount}");
 
         // an in-memory attachment has no file to take the name, dates and MIME type from
         var fileInfo = attachment.FileContent == null ? new FileInfo(inputFile) : null;
@@ -441,7 +499,7 @@ public sealed class DocumentOperation
         {
             var fileExtension = Path.GetExtension(fileName);
             fileExtension = fileExtension.TrimStart('.').ToLowerInvariant();
-            return MimeHelper.FileExtensionToMimeConversionTable.TryGetValue(fileExtension, out var value) ? value : "text/plain";
+            return MimeHelper.FileExtensionToMimeConversionTable.TryGetValue(fileExtension, out var value) ? value : "application/octet-stream";
         }
         
         string GetFormattedDate(DateTime? value, DateTime defaultValue)
@@ -474,8 +532,8 @@ public sealed class DocumentOperation
     }
     
     /// <summary>
-    /// Remove security restrictions associated with digitally signed PDF files.
-    /// This may be combined with Decrypt() operation to allow free editing of previously signed/encrypted files.
+    /// Removes security restrictions associated with digitally signed PDF files, to allow free editing of previously signed or encrypted files.
+    /// It also removes any encryption, the same way as <see cref="Decrypt"/>, so calling both is not needed.
     /// This option invalidates and disables any digital signatures but leaves their visual appearances intact.
     /// </summary>
     public DocumentOperation RemoveRestrictions()
@@ -587,6 +645,7 @@ public sealed class DocumentOperation
     /// An existing file is replaced only once the operation succeeds.
     /// </remarks>
     /// <param name="filePath">The path where the output file will be saved.</param>
+    /// <exception cref="DocumentOperationException">Thrown when the operation cannot be performed, e.g. when an input file is not a valid PDF document or its password is incorrect.</exception>
     public void Save(string filePath)
     {
         if (filePath == null)
@@ -625,11 +684,19 @@ public sealed class DocumentOperation
     /// Executes the configured operations on the document and writes the resulting file to the stream.
     /// The stream is not rewound or closed. If the operation fails, the stream may already contain part of the output.
     /// </summary>
+    /// <remarks>
+    /// The output is written synchronously. ASP.NET Core doesn't allow synchronous writes to the response body by default,
+    /// so to return the document from a web endpoint, call <see cref="Save()"/> and write the resulting byte array asynchronously, or return it as a file result.
+    /// </remarks>
     /// <param name="stream">The stream to write the output file to.</param>
+    /// <exception cref="DocumentOperationException">Thrown when the operation cannot be performed, e.g. when an input file is not a valid PDF document or its password is incorrect.</exception>
     public void Save(Stream stream)
     {
         if (stream == null)
             throw new ArgumentNullException(nameof(stream));
+
+        if (!stream.CanWrite)
+            throw new ArgumentException("The stream must be writable.", nameof(stream));
 
         Execute(QpdfAPI.OutputBufferReference, stream);
     }
@@ -637,6 +704,7 @@ public sealed class DocumentOperation
     /// <summary>
     /// Executes the configured operations on the document and returns the resulting file as a byte array.
     /// </summary>
+    /// <exception cref="DocumentOperationException">Thrown when the operation cannot be performed, e.g. when an input file is not a valid PDF document or its password is incorrect.</exception>
     public byte[] Save()
     {
         using var memoryStream = new MemoryStream();
