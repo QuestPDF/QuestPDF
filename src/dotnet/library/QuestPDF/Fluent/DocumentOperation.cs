@@ -582,13 +582,43 @@ public sealed class DocumentOperation
     /// <summary>
     /// Executes the configured operations on the document and saves the resulting file to the specified path.
     /// </summary>
+    /// <remarks>
+    /// The output file may be one of the input files, e.g. to modify a document in place.
+    /// An existing file is replaced only once the operation succeeds.
+    /// </remarks>
     /// <param name="filePath">The path where the output file will be saved.</param>
     public void Save(string filePath)
     {
-        if (File.Exists(filePath))
-            File.Delete(filePath);
+        if (filePath == null)
+            throw new ArgumentNullException(nameof(filePath));
 
-        Execute(filePath, outputStream: null);
+        // the output is written next to the target first:
+        // the target may be one of the inputs, and a failed operation must not remove an existing file
+        var fullPath = Path.GetFullPath(filePath);
+        var temporaryFilePath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
+
+        try
+        {
+            Execute(temporaryFilePath, outputStream: null);
+            ReplaceFile(temporaryFilePath, fullPath);
+        }
+        finally
+        {
+            if (File.Exists(temporaryFilePath))
+                File.Delete(temporaryFilePath);
+        }
+
+        static void ReplaceFile(string sourcePath, string targetPath)
+        {
+            #if NETCOREAPP3_0_OR_GREATER
+            File.Move(sourcePath, targetPath, overwrite: true);
+            #else
+            if (File.Exists(targetPath))
+                File.Delete(targetPath);
+
+            File.Move(sourcePath, targetPath);
+            #endif
+        }
     }
 
     /// <summary>
