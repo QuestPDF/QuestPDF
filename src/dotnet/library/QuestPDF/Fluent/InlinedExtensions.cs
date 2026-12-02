@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Elements;
 using QuestPDF.Infrastructure;
 
@@ -18,32 +19,66 @@ namespace QuestPDF.Fluent
         /// <summary>
         /// Sets the vertical and horizontal gaps between items.
         /// </summary>
-        public void Spacing(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void Spacing(float value)
         {
-            VerticalSpacing(value, unit);
-            HorizontalSpacing(value, unit);
+            VerticalSpacing(value);
+            HorizontalSpacing(value);
         }
         
         /// <summary>
         /// Sets the vertical gaps between items.
         /// </summary>
-        public void VerticalSpacing(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void VerticalSpacing(float value)
         {
             if (value < 0)
                 throw new ArgumentOutOfRangeException(nameof(value), "The Inlined vertical spacing cannot be negative.");
             
-            Inlined.VerticalSpacing = value.ToPoints(unit);
+            Inlined.VerticalSpacing = value;
         }
 
         /// <summary>
         /// Sets the horizontal gaps between items.
         /// </summary>
-        public void HorizontalSpacing(float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void HorizontalSpacing(float value)
         {
             if (value < 0)
                 throw new ArgumentOutOfRangeException(nameof(value), "The Inlined horizontal spacing cannot be negative.");
             
-            Inlined.HorizontalSpacing = value.ToPoints(unit);
+            Inlined.HorizontalSpacing = value;
+        }
+        
+        #endregion
+        
+        #region Obsolete
+        
+        /// <inheritdoc cref="Spacing(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "Spacing(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void Spacing(float value, Unit unit)
+        {
+            Spacing(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="VerticalSpacing(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "VerticalSpacing(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void VerticalSpacing(float value, Unit unit)
+        {
+            VerticalSpacing(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="HorizontalSpacing(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "HorizontalSpacing(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void HorizontalSpacing(float value, Unit unit)
+        {
+            HorizontalSpacing(value.ToPoints(unit));
         }
         
         #endregion

@@ -16,7 +16,7 @@ public class PageExamples
                 document.Page(page =>
                 {
                     page.Size(PageSizes.A5);
-                    page.Margin(2, Unit.Centimetre);
+                    page.Margin(2.Cm());
                     page.DefaultTextStyle(x => x.FontSize(24));
 
                     page.Header()
@@ -50,7 +50,7 @@ public class PageExamples
                 document.Page(page =>
                 {
                     page.Size(PageSizes.A4);
-                    page.Margin(2, Unit.Centimetre);
+                    page.Margin(2.Cm());
                     page.DefaultTextStyle(x => x.FontSize(24));
 
                     page.Header()
@@ -86,18 +86,18 @@ public class PageExamples
                 document.Page(page =>
                 {
                     page.Size(PageSizes.A4);
-                    page.Margin(2, Unit.Centimetre);
+                    page.Margin(2.Cm());
                     page.DefaultTextStyle(x => x.FontSize(20));
 
                     page.Header()
-                        .PaddingBottom(1, Unit.Centimetre)
+                        .PaddingBottom(1.Cm())
                         .Text("Report")
                         .FontSize(30)
                         .Bold();
                     
                     page.Content()
                         .Text(Placeholders.Paragraphs())
-                        .ParagraphSpacing(1, Unit.Centimetre)
+                        .ParagraphSpacing(1.Cm())
                         .Justify();
  
                     page.Foreground().Svg("Resources/draft-foreground.svg").FitArea();
@@ -119,8 +119,8 @@ public class PageExamples
                     page.Background().Svg("Resources/certificate-background.svg").FitArea();
 
                     page.Content() 
-                        .PaddingLeft(10, Unit.Centimetre)
-                        .PaddingRight(5 , Unit.Centimetre)
+                        .PaddingLeft(10.Cm())
+                        .PaddingRight(5.Cm())
                         .AlignMiddle()
                         .Column(column =>
                         {

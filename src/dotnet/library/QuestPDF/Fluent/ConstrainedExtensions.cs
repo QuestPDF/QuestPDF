@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Elements;
 using QuestPDF.Infrastructure;
 
@@ -35,9 +36,9 @@ namespace QuestPDF.Fluent
         /// <a href="https://www.questpdf.com/api-reference/width.html">Learn more</a>
         /// </summary>
         /// <returns>The container with the specified exact width.</returns>
-        public static IContainer Width(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer Width(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.ConstrainedWidth(min: value, max: value);
         }
         
@@ -46,9 +47,9 @@ namespace QuestPDF.Fluent
         /// <a href="https://www.questpdf.com/api-reference/width.html">Learn more</a>
         /// </summary>
         /// <returns>The container with the specified minimum width.</returns>
-        public static IContainer MinWidth(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer MinWidth(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.ConstrainedWidth(min: value);
         }
         
@@ -57,9 +58,9 @@ namespace QuestPDF.Fluent
         /// <a href="https://www.questpdf.com/api-reference/width.html">Learn more</a>
         /// </summary>
         /// <returns>The container with the specified maximum width.</returns>
-        public static IContainer MaxWidth(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer MaxWidth(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.ConstrainedWidth(max: value);
         }
         
@@ -94,9 +95,9 @@ namespace QuestPDF.Fluent
         /// <a href="https://www.questpdf.com/api-reference/height.html">Learn more</a>
         /// </summary>
         /// <returns>The container with the specified exact height.</returns>
-        public static IContainer Height(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer Height(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.ConstrainedHeight(min: value, max: value);
         }
         
@@ -105,9 +106,9 @@ namespace QuestPDF.Fluent
         /// <a href="https://www.questpdf.com/api-reference/height.html">Learn more</a>
         /// </summary>
         /// <returns>The container with the specified minimum height.</returns>
-        public static IContainer MinHeight(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer MinHeight(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.ConstrainedHeight(min: value);
         }
         
@@ -116,10 +117,68 @@ namespace QuestPDF.Fluent
         /// <a href="https://www.questpdf.com/api-reference/height.html">Learn more</a>
         /// </summary>
         /// <returns>The container with the specified maximum height.</returns>
-        public static IContainer MaxHeight(this IContainer element, float value, Unit unit = Unit.Point)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
+        public static IContainer MaxHeight(this IContainer element, float value)
         {
-            value = value.ToPoints(unit);
             return element.ConstrainedHeight(max: value);
+        }
+        
+        #endregion
+        
+        #region Obsolete
+        
+        /// <inheritdoc cref="Width(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "Width(5.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer Width(this IContainer element, float value, Unit unit)
+        {
+            return element.Width(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="MinWidth(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "MinWidth(5.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer MinWidth(this IContainer element, float value, Unit unit)
+        {
+            return element.MinWidth(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="MaxWidth(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "MaxWidth(5.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer MaxWidth(this IContainer element, float value, Unit unit)
+        {
+            return element.MaxWidth(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="Height(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "Height(5.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer Height(this IContainer element, float value, Unit unit)
+        {
+            return element.Height(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="MinHeight(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "MinHeight(5.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer MinHeight(this IContainer element, float value, Unit unit)
+        {
+            return element.MinHeight(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="MaxHeight(IContainer, float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "MaxHeight(5.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static IContainer MaxHeight(this IContainer element, float value, Unit unit)
+        {
+            return element.MaxHeight(value.ToPoints(unit));
         }
         
         #endregion

@@ -55,7 +55,7 @@ public class RowTests
         
         container.Row(row =>
         {
-            row.Spacing(5, Unit.Inch);
+            row.Spacing(5.Inch());
         });
         
         var rowContainer = container.Child as Row;
@@ -151,7 +151,7 @@ public class RowTests
         
         container.Row(row =>
         {
-            row.ConstantItem(2, Unit.Inch);
+            row.ConstantItem(2.Inch());
         });
         
         var rowContainer = container.Child as Row;
@@ -172,7 +172,7 @@ public class RowTests
         container.Row(row =>
         {
             row.RelativeItem(3);
-            row.ConstantItem(2, Unit.Inch);
+            row.ConstantItem(2.Inch());
             row.AutoItem();
         });
         

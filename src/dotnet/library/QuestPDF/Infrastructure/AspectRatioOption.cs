@@ -16,7 +16,7 @@ namespace QuestPDF.Infrastructure
         /// Adjusts content to fill the available height.
         /// </summary>
         /// <remarks>
-        /// Often used with height-constraining elements such as: <see cref="ConstrainedExtensions.Height">Height</see>, <see cref="ConstrainedExtensions.MaxHeight">MaxHeight</see>, etc.
+        /// Often used with height-constraining elements such as: <see cref="ConstrainedExtensions.Height(IContainer, float)">Height</see>, <see cref="ConstrainedExtensions.MaxHeight(IContainer, float)">MaxHeight</see>, etc.
         /// </remarks>
         FitHeight,
         
@@ -24,7 +24,7 @@ namespace QuestPDF.Infrastructure
         /// Adjusts content to fill the available area while maintaining its aspect ratio. This may result in the content fully occupying either the width or height, depending on its dimensions.
         /// </summary>
         /// <remarks>
-        /// Often used with constraining elements such as: <see cref="ConstrainedExtensions.Width">Width</see>, <see cref="ConstrainedExtensions.MaxWidth">MaxWidth</see>, <see cref="ConstrainedExtensions.Height">Height</see>, <see cref="ConstrainedExtensions.MaxHeight">MaxHeight</see>, etc.
+        /// Often used with constraining elements such as: <see cref="ConstrainedExtensions.Width(IContainer, float)">Width</see>, <see cref="ConstrainedExtensions.MaxWidth(IContainer, float)">MaxWidth</see>, <see cref="ConstrainedExtensions.Height(IContainer, float)">Height</see>, <see cref="ConstrainedExtensions.MaxHeight(IContainer, float)">MaxHeight</see>, etc.
         /// </remarks>
         FitArea
     }

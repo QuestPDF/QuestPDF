@@ -88,7 +88,7 @@ public class StyledBoxTests
     {
         var container = EmptyContainer.Create();
         
-        container.Border(0.25f, Unit.Inch);
+        container.Border(0.25.Inch());
         
         var styledBox = container.Child as StyledBox;
         Assert.That(styledBox?.BorderLeft, Is.EqualTo(18));
@@ -116,7 +116,7 @@ public class StyledBoxTests
     {
         var container = EmptyContainer.Create();
         
-        container.BorderVertical(0.5f, Unit.Inch);
+        container.BorderVertical(0.5.Inch());
         
         var styledBox = container.Child as StyledBox;
         Assert.That(styledBox?.BorderLeft, Is.EqualTo(36));
@@ -144,7 +144,7 @@ public class StyledBoxTests
     {
         var container = EmptyContainer.Create();
         
-        container.BorderHorizontal(0.75f, Unit.Inch);
+        container.BorderHorizontal(0.75.Inch());
         
         var styledBox = container.Child as StyledBox;
         Assert.That(styledBox?.BorderLeft, Is.Zero);
@@ -172,7 +172,7 @@ public class StyledBoxTests
     {
         var container = EmptyContainer.Create();
         
-        container.BorderLeft(0.25f, Unit.Inch);
+        container.BorderLeft(0.25.Inch());
         
         var styledBox = container.Child as StyledBox;
         Assert.That(styledBox?.BorderLeft, Is.EqualTo(18));
@@ -212,7 +212,7 @@ public class StyledBoxTests
     {
         var container = EmptyContainer.Create();
         
-        container.BorderRight(0.5f, Unit.Inch);
+        container.BorderRight(0.5.Inch());
         
         var styledBox = container.Child as StyledBox;
         Assert.That(styledBox?.BorderLeft, Is.Zero);
@@ -252,7 +252,7 @@ public class StyledBoxTests
     {
         var container = EmptyContainer.Create();
         
-        container.BorderTop(0.75f, Unit.Inch);
+        container.BorderTop(0.75.Inch());
         
         var styledBox = container.Child as StyledBox;
         Assert.That(styledBox?.BorderLeft, Is.Zero);
@@ -292,7 +292,7 @@ public class StyledBoxTests
     {
         var container = EmptyContainer.Create();
         
-        container.BorderBottom(1f, Unit.Inch);
+        container.BorderBottom(1.Inch());
         
         var styledBox = container.Child as StyledBox;
         Assert.That(styledBox?.BorderLeft, Is.Zero);
@@ -383,7 +383,7 @@ public class StyledBoxTests
     {
         var container = EmptyContainer.Create();
         
-        container.CornerRadius(1.5f, Unit.Inch);
+        container.CornerRadius(1.5.Inch());
         
         var styledBox = container.Child as StyledBox;
         Assert.That(styledBox?.ExtendedConfiguration?.BorderRadiusTopLeft, Is.EqualTo(108));
@@ -423,7 +423,7 @@ public class StyledBoxTests
     {
         var container = EmptyContainer.Create();
         
-        container.CornerRadiusTopLeft(0.25f, Unit.Inch);
+        container.CornerRadiusTopLeft(0.25.Inch());
         
         var styledBox = container.Child as StyledBox;
         Assert.That(styledBox?.ExtendedConfiguration?.BorderRadiusTopLeft, Is.EqualTo(18));
@@ -463,7 +463,7 @@ public class StyledBoxTests
     {
         var container = EmptyContainer.Create();
         
-        container.CornerRadiusTopRight(0.5f, Unit.Inch);
+        container.CornerRadiusTopRight(0.5.Inch());
         
         var styledBox = container.Child as StyledBox;
         Assert.That(styledBox?.ExtendedConfiguration?.BorderRadiusTopLeft, Is.Zero);
@@ -503,7 +503,7 @@ public class StyledBoxTests
     {
         var container = EmptyContainer.Create();
         
-        container.CornerRadiusBottomLeft(0.75f, Unit.Inch);
+        container.CornerRadiusBottomLeft(0.75.Inch());
         
         var styledBox = container.Child as StyledBox;
         Assert.That(styledBox?.ExtendedConfiguration?.BorderRadiusTopLeft, Is.Zero);
@@ -543,7 +543,7 @@ public class StyledBoxTests
     {
         var container = EmptyContainer.Create();
         
-        container.CornerRadiusBottomRight(1f, Unit.Inch);
+        container.CornerRadiusBottomRight(1.Inch());
         
         var styledBox = container.Child as StyledBox;
         Assert.That(styledBox?.ExtendedConfiguration?.BorderRadiusTopLeft, Is.Zero);

@@ -20,6 +20,31 @@
         </remarks>
     </doc>
 
+    <doc for="length.remarks">
+        <remarks>
+            The value is expressed in points, where 72 points equal 1 inch. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>. The same conversions are available in the <see cref="QuestPDF.Infrastructure.Length" /> class, for example <c>Length.Cm(2)</c>.
+        </remarks>
+    </doc>
+
+    <doc for="length.remarks.para">
+        <para>The value is expressed in points, where 72 points equal 1 inch. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>. The same conversions are available in the <see cref="QuestPDF.Infrastructure.Length" /> class, for example <c>Length.Cm(2)</c>.</para>
+    </doc>
+
+    <doc for="length.value">
+        <param name="value">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
+        <remarks>
+            The value is expressed in points, where 72 points equal 1 inch. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>. The same conversions are available in the <see cref="QuestPDF.Infrastructure.Length" /> class, for example <c>Length.Cm(2)</c>.
+        </remarks>
+    </doc>
+
+    <doc for="length.value.container">
+        <param name="element">The container that the setting is applied to.</param>
+        <param name="value">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
+        <remarks>
+            The value is expressed in points, where 72 points equal 1 inch. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>. The same conversions are available in the <see cref="QuestPDF.Infrastructure.Length" /> class, for example <c>Length.Cm(2)</c>.
+        </remarks>
+    </doc>
+
     <!-- SCALE -->
     
     <doc for="scale.remarks">

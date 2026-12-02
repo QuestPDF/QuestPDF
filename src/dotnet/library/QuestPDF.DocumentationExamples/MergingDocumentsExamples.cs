@@ -40,7 +40,7 @@ public class MergingDocumentsExamples
             document.Page(page =>
             {
                 page.Size(PageSizes.A5);
-                page.Margin(0.5f, Unit.Inch);
+                page.Margin(0.5.Inch());
             
                 page.Header()
                     .Text(title)

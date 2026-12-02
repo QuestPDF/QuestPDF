@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Elements;
 using QuestPDF.Infrastructure;
@@ -19,13 +20,30 @@ public sealed class MultiColumnDescriptor
     /// Configures the horizontal spacing between adjacent columns in the layout.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// This method affects the visual presentation of the column arrangement.
     /// Positive values increase separation, while negative values may cause overlap.
+    /// </para>
+    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks.para"]/*' />
     /// </remarks>
-    public void Spacing(float value, Unit unit = Unit.Point)
+    /// <param name="value">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
+    public void Spacing(float value)
     {
-        MultiColumn.Spacing = value.ToPoints(unit);
+        MultiColumn.Spacing = value;
     }
+    
+    #region Obsolete
+    
+    /// <inheritdoc cref="Spacing(float)" />
+    [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "Spacing(5.Mm()).")]
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    [ExcludeFromCodeCoverage]
+    public void Spacing(float value, Unit unit)
+    {
+        Spacing(value.ToPoints(unit));
+    }
+    
+    #endregion
     
     /// <summary>
     /// Defines the number of vertical columns in the layout.

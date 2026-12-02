@@ -56,7 +56,7 @@ public class TextBenchmarks
             document.Page(page =>
             {
                 page.Size(PageSizes.A4);
-                page.Margin(2, Unit.Centimetre);
+                page.Margin(2.Cm());
 
                 page.Content().Column(column =>
                 {

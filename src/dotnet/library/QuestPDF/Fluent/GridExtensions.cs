@@ -14,26 +14,38 @@ namespace QuestPDF.Fluent
             
         }
         
-        public void Spacing(float value, Unit unit = Unit.Point)
+        /// <summary>
+        /// Sets the vertical and horizontal gaps between items.
+        /// </summary>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void Spacing(float value)
         {
-            VerticalSpacing(value, unit);
-            HorizontalSpacing(value, unit);
+            VerticalSpacing(value);
+            HorizontalSpacing(value);
         }
         
-        public void VerticalSpacing(float value, Unit unit = Unit.Point)
+        /// <summary>
+        /// Sets the vertical gaps between items.
+        /// </summary>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void VerticalSpacing(float value)
         {
             if (value < 0)
                 throw new ArgumentOutOfRangeException(nameof(value), "The Grid vertical spacing cannot be negative.");
             
-            Grid.VerticalSpacing = value.ToPoints(unit);
+            Grid.VerticalSpacing = value;
         }
          
-        public void HorizontalSpacing(float value, Unit unit = Unit.Point)
+        /// <summary>
+        /// Sets the horizontal gaps between items.
+        /// </summary>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
+        public void HorizontalSpacing(float value)
         {
             if (value < 0)
                 throw new ArgumentOutOfRangeException(nameof(value), "The Grid horizontal spacing cannot be negative.");
             
-            Grid.HorizontalSpacing = value.ToPoints(unit);
+            Grid.HorizontalSpacing = value;
         }
         
         public void Columns(int value = Grid.DefaultColumnsCount)
@@ -69,6 +81,37 @@ namespace QuestPDF.Fluent
             Grid.Children.Add(element);
             return container;
         }
+        
+        #region Obsolete
+        
+        /// <inheritdoc cref="Spacing(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "Spacing(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void Spacing(float value, Unit unit)
+        {
+            Spacing(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="VerticalSpacing(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "VerticalSpacing(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void VerticalSpacing(float value, Unit unit)
+        {
+            VerticalSpacing(value.ToPoints(unit));
+        }
+        
+        /// <inheritdoc cref="HorizontalSpacing(float)" />
+        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "HorizontalSpacing(5.Mm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void HorizontalSpacing(float value, Unit unit)
+        {
+            HorizontalSpacing(value.ToPoints(unit));
+        }
+        
+        #endregion
     }
     
     public static class GridExtensions

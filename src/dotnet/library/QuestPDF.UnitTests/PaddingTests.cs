@@ -138,7 +138,7 @@ namespace QuestPDF.UnitTests
         {
             var container = EmptyContainer.Create();
 
-            container.PaddingLeft(2, Unit.Inch);
+            container.PaddingLeft(2.Inch());
         
             var rowContainer = container.Child as Padding;
             Assert.That(rowContainer?.Left, Is.EqualTo(144));
@@ -149,7 +149,7 @@ namespace QuestPDF.UnitTests
         {
             var container = EmptyContainer.Create();
 
-            container.PaddingTop(3, Unit.Inch);
+            container.PaddingTop(3.Inch());
         
             var rowContainer = container.Child as Padding;
             Assert.That(rowContainer?.Top, Is.EqualTo(216));
@@ -160,7 +160,7 @@ namespace QuestPDF.UnitTests
         {
             var container = EmptyContainer.Create();
 
-            container.PaddingRight(4, Unit.Inch);
+            container.PaddingRight(4.Inch());
         
             var rowContainer = container.Child as Padding;
             Assert.That(rowContainer?.Right, Is.EqualTo(288));
@@ -171,7 +171,7 @@ namespace QuestPDF.UnitTests
         {
             var container = EmptyContainer.Create();
 
-            container.PaddingBottom(5, Unit.Inch);
+            container.PaddingBottom(5.Inch());
         
             var rowContainer = container.Child as Padding;
             Assert.That(rowContainer?.Bottom, Is.EqualTo(360));
@@ -182,7 +182,7 @@ namespace QuestPDF.UnitTests
         {
             var container = EmptyContainer.Create();
 
-            container.PaddingVertical(6, Unit.Inch);
+            container.PaddingVertical(6.Inch());
         
             var rowContainer = container.Child as Padding;
             Assert.That(rowContainer?.Top, Is.EqualTo(432));
@@ -194,7 +194,7 @@ namespace QuestPDF.UnitTests
         {
             var container = EmptyContainer.Create();
 
-            container.PaddingHorizontal(7, Unit.Inch);
+            container.PaddingHorizontal(7.Inch());
         
             var rowContainer = container.Child as Padding;
             Assert.That(rowContainer?.Left, Is.EqualTo(504));
@@ -206,7 +206,7 @@ namespace QuestPDF.UnitTests
         {
             var container = EmptyContainer.Create();
 
-            container.Padding(8, Unit.Inch);
+            container.Padding(8.Inch());
         
             var rowContainer = container.Child as Padding;
             Assert.That(rowContainer?.Left, Is.EqualTo(576));

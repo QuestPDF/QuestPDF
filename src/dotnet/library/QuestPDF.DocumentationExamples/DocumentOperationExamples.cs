@@ -86,7 +86,7 @@ public class DocumentOperationExamples
             {
                 document.Page(page =>
                 {
-                    page.Margin(1, Unit.Centimetre);
+                    page.Margin(1.Cm());
                     page.PageColor(Colors.Transparent);
                     
                     page.Content().Column(column =>
@@ -123,7 +123,7 @@ public class DocumentOperationExamples
             {
                 container.Page(page =>
                 {
-                    page.Margin(1, Unit.Centimetre);
+                    page.Margin(1.Cm());
                     page.PageColor(pageColor);
                     
                     page.Content().Column(column =>
