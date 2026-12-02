@@ -19,9 +19,9 @@ public class DocumentOperationExamples
         GenerateSampleDocument($"{prefix}-source-blue.pdf", Colors.Blue.Lighten3, 5);
         
         DocumentOperation
-            .LoadFile($"{prefix}-source-red.pdf")
-            .MergeFile($"{prefix}-source-green.pdf")
-            .MergeFile($"{prefix}-source-blue.pdf")
+            .Load($"{prefix}-source-red.pdf")
+            .Merge($"{prefix}-source-green.pdf")
+            .Merge($"{prefix}-source-blue.pdf")
             .Save($"{prefix}-result.pdf");
     }
     
@@ -33,8 +33,7 @@ public class DocumentOperationExamples
         GenerateSampleDocument($"{prefix}-source.pdf", Colors.Indigo.Lighten3, 11);
         
         DocumentOperation
-            .LoadFile($"{prefix}-source.pdf")
-            .TakePages("1-z:even")
+            .Load($"{prefix}-source.pdf", "1-z:even")
             .Save($"{prefix}-result.pdf");
     }
 
@@ -46,7 +45,7 @@ public class DocumentOperationExamples
         GenerateSampleDocument($"{prefix}-source.pdf", Colors.Orange.Lighten3, 7);
         
         DocumentOperation
-            .LoadFile($"{prefix}-source.pdf")
+            .Load($"{prefix}-source.pdf")
             .Encrypt(new DocumentOperation.Encryption256Bit()
             {
                 UserPassword = "user-password",
@@ -66,7 +65,7 @@ public class DocumentOperationExamples
         File.WriteAllText($"{prefix}-content.txt", "Hello, World!");
         
         DocumentOperation
-            .LoadFile($"{prefix}-source.pdf")
+            .Load($"{prefix}-source.pdf")
             .AddAttachment(new DocumentOperation.DocumentAttachment
             {
                 FilePath = $"{prefix}-content.txt",
@@ -109,11 +108,8 @@ public class DocumentOperationExamples
             .GeneratePdf($"{prefix}-content.pdf");
         
         DocumentOperation
-            .LoadFile($"{prefix}-source.pdf")
-            .OverlayFile(new DocumentOperation.LayerConfiguration
-            {
-                FilePath = $"{prefix}-content.pdf"
-            })
+            .Load($"{prefix}-source.pdf")
+            .Overlay($"{prefix}-content.pdf")
             .Save($"{prefix}-result.pdf");
     }
 
@@ -124,9 +120,9 @@ public class DocumentOperationExamples
 
         // the documents are generated in memory, with no intermediate files
         var result = DocumentOperation
-            .LoadFile(CreateSampleDocument(Colors.Red.Lighten3, 2).GeneratePdf())
-            .MergeFile(CreateSampleDocument(Colors.Green.Lighten3, 3).GeneratePdf())
-            .MergeFile(CreateSampleDocument(Colors.Blue.Lighten3, 5).GeneratePdf())
+            .Load(CreateSampleDocument(Colors.Red.Lighten3, 2).GeneratePdf())
+            .Merge(CreateSampleDocument(Colors.Green.Lighten3, 3).GeneratePdf())
+            .Merge(CreateSampleDocument(Colors.Blue.Lighten3, 5).GeneratePdf())
             .Save();
 
         File.WriteAllBytes($"{prefix}-result.pdf", result);
@@ -146,7 +142,7 @@ public class DocumentOperationExamples
         using var resultStream = File.Create($"{prefix}-result.pdf");
 
         DocumentOperation
-            .LoadFile(sourceDocument)
+            .Load(sourceDocument)
             .AddAttachment(new DocumentOperation.DocumentAttachment
             {
                 FileContent = attachmentContent,

@@ -18,17 +18,32 @@ namespace QuestPDF.UnitTests;
 public class DocumentOperationTests
 {
     [Test]
-    public void TakePages()
+    public void LoadSelectedPagesTest()
     {
-        GenerateSampleDocument("take-input.pdf", Colors.Red.Medium, 10);
-        
-        DocumentOperation
-            .LoadFile("take-input.pdf")
-            .TakePages("2-5")
-            .Save("operation-take.pdf");
+        GenerateSampleDocument("load-pages-input.pdf", Colors.Red.Medium, 10);
 
-        using var inspector = PdfInspector.Load(File.ReadAllBytes("operation-take.pdf"));
+        DocumentOperation
+            .Load("load-pages-input.pdf", "2-5")
+            .Save("operation-load-pages.pdf");
+
+        using var inspector = PdfInspector.Load(File.ReadAllBytes("operation-load-pages.pdf"));
         Assert.That(inspector.Pages.Count(), Is.EqualTo(4));
+    }
+
+    [Test]
+    public void MergeAfterLoadingSelectedPagesTest()
+    {
+        GenerateSampleDocument("load-pages-merge-first.pdf", Colors.Red.Medium, 10);
+        GenerateSampleDocument("load-pages-merge-second.pdf", Colors.Green.Medium, 5);
+
+        // only the selected pages of the loaded file are followed by the merged file
+        DocumentOperation
+            .Load("load-pages-merge-first.pdf", "1-2")
+            .Merge("load-pages-merge-second.pdf")
+            .Save("operation-load-pages-merge.pdf");
+
+        using var inspector = PdfInspector.Load(File.ReadAllBytes("operation-load-pages-merge.pdf"));
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(2 + 5));
     }
     
     [Test]
@@ -39,9 +54,9 @@ public class DocumentOperationTests
         GenerateSampleDocument("merge-third.pdf", Colors.Blue.Medium, 7);
         
         DocumentOperation
-            .LoadFile("merge-first.pdf")
-            .MergeFile("merge-second.pdf")
-            .MergeFile("merge-third.pdf")
+            .Load("merge-first.pdf")
+            .Merge("merge-second.pdf")
+            .Merge("merge-third.pdf")
             .Save("operation-merged.pdf");
 
         using var inspector = PdfInspector.Load(File.ReadAllBytes("operation-merged.pdf"));
@@ -55,8 +70,8 @@ public class DocumentOperationTests
         GenerateSampleDocument("merge-pages-second.pdf", Colors.Green.Medium, 5);
 
         DocumentOperation
-            .LoadFile("merge-pages-first.pdf")
-            .MergeFile("merge-pages-second.pdf", "2-3")
+            .Load("merge-pages-first.pdf")
+            .Merge("merge-pages-second.pdf", "2-3")
             .Save("operation-merged-pages.pdf");
 
         using var inspector = PdfInspector.Load(File.ReadAllBytes("operation-merged-pages.pdf"));
@@ -70,7 +85,7 @@ public class DocumentOperationTests
         GenerateSampleDocument("merge-encrypted-second-input.pdf", Colors.Green.Medium, 5);
 
         DocumentOperation
-            .LoadFile("merge-encrypted-second-input.pdf")
+            .Load("merge-encrypted-second-input.pdf")
             .Encrypt(new DocumentOperation.Encryption256Bit
             {
                 UserPassword = "user_password",
@@ -79,8 +94,8 @@ public class DocumentOperationTests
             .Save("merge-encrypted-second.pdf");
 
         DocumentOperation
-            .LoadFile("merge-encrypted-first.pdf")
-            .MergeFile("merge-encrypted-second.pdf", password: "user_password")
+            .Load("merge-encrypted-first.pdf")
+            .Merge("merge-encrypted-second.pdf", password: "user_password")
             .Save("operation-merged-encrypted.pdf");
 
         using var inspector = PdfInspector.Load(File.ReadAllBytes("operation-merged-encrypted.pdf"));
@@ -94,14 +109,12 @@ public class DocumentOperationTests
         GenerateSampleDocument("overlay-watermark.pdf", Colors.Green.Medium, 5);
         
         DocumentOperation
-            .LoadFile("overlay-main.pdf")
-            .OverlayFile(new DocumentOperation.LayerConfiguration
-            {
-                FilePath = "overlay-watermark.pdf"
-            })
+            .Load("overlay-main.pdf")
+            .Overlay("overlay-watermark.pdf")
             .Save("operation-overlay.pdf");
 
         AssertPagesContainWatermark("operation-overlay.pdf", expectedPageCount: 10, watermarkedPageCount: 10);
+        Assert.That(IsLayerDrawnAbovePageContent(File.ReadAllBytes("operation-overlay.pdf")), Is.True);
     }
     
     [Test]
@@ -111,14 +124,12 @@ public class DocumentOperationTests
         GenerateSampleDocument("underlay-watermark.pdf", Colors.Green.Medium, 5);
         
         DocumentOperation
-            .LoadFile("underlay-main.pdf")
-            .UnderlayFile(new DocumentOperation.LayerConfiguration
-            {
-                FilePath = "underlay-watermark.pdf",
-            })
+            .Load("underlay-main.pdf")
+            .Underlay("underlay-watermark.pdf")
             .Save("operation-underlay.pdf");
 
         AssertPagesContainWatermark("operation-underlay.pdf", expectedPageCount: 10, watermarkedPageCount: 10);
+        Assert.That(IsLayerDrawnAbovePageContent(File.ReadAllBytes("operation-underlay.pdf")), Is.False);
     }
 
     /// <summary>
@@ -152,13 +163,13 @@ public class DocumentOperationTests
     public void LastLayerPageRepeatsByDefaultTest()
     {
         var watermark = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Green.Medium, 2, PageSizes.A4))
-            .MergeFile(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5))
+            .Load(GenerateSampleDocument(Colors.Green.Medium, 2, PageSizes.A4))
+            .Merge(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5))
             .Save();
 
         var output = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 5))
-            .OverlayFile(new DocumentOperation.LayerConfiguration
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 5))
+            .Overlay(new DocumentOperation.LayerConfiguration
             {
                 FileContent = watermark
             })
@@ -175,13 +186,13 @@ public class DocumentOperationTests
     public void RepeatedLayerPagesAreUsedAloneTest()
     {
         var watermark = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Green.Medium, 2, PageSizes.A4))
-            .MergeFile(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5))
+            .Load(GenerateSampleDocument(Colors.Green.Medium, 2, PageSizes.A4))
+            .Merge(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5))
             .Save();
 
         var output = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 4))
-            .OverlayFile(new DocumentOperation.LayerConfiguration
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 4))
+            .Overlay(new DocumentOperation.LayerConfiguration
             {
                 FileContent = watermark,
                 RepeatSourcePages = "3"
@@ -198,13 +209,13 @@ public class DocumentOperationTests
     public void SourceAndRepeatedLayerPagesTest()
     {
         var letterhead = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A4))
-            .MergeFile(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5))
+            .Load(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A4))
+            .Merge(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5))
             .Save();
 
         var output = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 4))
-            .UnderlayFile(new DocumentOperation.LayerConfiguration
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 4))
+            .Underlay(new DocumentOperation.LayerConfiguration
             {
                 FileContent = letterhead,
                 SourcePages = "1",
@@ -219,8 +230,8 @@ public class DocumentOperationTests
     public void SelectedLayerPagesAreAppliedOnceTest()
     {
         var output = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .UnderlayFile(new DocumentOperation.LayerConfiguration
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Underlay(new DocumentOperation.LayerConfiguration
             {
                 FileContent = GenerateSampleDocument(Colors.Green.Medium, 1),
                 SourcePages = "1"
@@ -234,8 +245,8 @@ public class DocumentOperationTests
     public void OverlayEncryptedFileTest()
     {
         var output = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .OverlayFile(new DocumentOperation.LayerConfiguration
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Overlay(new DocumentOperation.LayerConfiguration
             {
                 FileContent = EncryptSampleDocument(GenerateSampleDocument(Colors.Green.Medium, 1)),
                 Password = "user_password"
@@ -249,8 +260,8 @@ public class DocumentOperationTests
     public void UnderlayEncryptedFileTest()
     {
         var output = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .UnderlayFile(new DocumentOperation.LayerConfiguration
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Underlay(new DocumentOperation.LayerConfiguration
             {
                 FileContent = EncryptSampleDocument(GenerateSampleDocument(Colors.Green.Medium, 1)),
                 Password = "user_password"
@@ -258,6 +269,18 @@ public class DocumentOperationTests
             .Save();
 
         AssertPagesContainWatermark(output, expectedPageCount: 3, watermarkedPageCount: 3);
+    }
+
+    /// <summary>
+    /// qpdf wraps the original page content as /Fx0 and the layer page as /Fx1, and draws them in order:
+    /// an overlay after the original content, an underlay before it.
+    /// </summary>
+    private static bool IsLayerDrawnAbovePageContent(byte[] document)
+    {
+        using var inspector = PdfInspector.Load(document);
+
+        var pageContent = inspector.GetStreamText(inspector.Pages.First().GetProperty("/Contents"));
+        return pageContent.IndexOf("/Fx1", StringComparison.Ordinal) > pageContent.IndexOf("/Fx0", StringComparison.Ordinal);
     }
 
     private static readonly int A4Width = (int)Math.Round(PageSizes.A4.Width);
@@ -291,7 +314,7 @@ public class DocumentOperationTests
         GenerateSampleDocument("attachment-file.pdf", Colors.Green.Medium, 5);
         
         DocumentOperation
-            .LoadFile("attachment-main.pdf")
+            .Load("attachment-main.pdf")
             .AddAttachment(new DocumentOperation.DocumentAttachment
             {
                 FilePath = "attachment-file.pdf"
@@ -316,8 +339,7 @@ public class DocumentOperationTests
         GenerateSampleDocument(attachmentFileName, Colors.Red.Medium, 10);
 
         DocumentOperation
-            .LoadFile(inputFileName)
-            .TakePages("2-5")
+            .Load(inputFileName, "2-5")
             .Encrypt(new DocumentOperation.Encryption128Bit()
             {
                 UserPassword = userPassword,
@@ -344,7 +366,7 @@ public class DocumentOperationTests
         GenerateSampleDocument("encrypt40-input.pdf", Colors.Red.Medium, 10);
         
         DocumentOperation
-            .LoadFile("encrypt40-input.pdf")
+            .Load("encrypt40-input.pdf")
             .Encrypt(new DocumentOperation.Encryption40Bit()
             {
                 UserPassword = "user_password",
@@ -361,7 +383,7 @@ public class DocumentOperationTests
         GenerateSampleDocument("encrypt128-input.pdf", Colors.Red.Medium, 10);
         
         DocumentOperation
-            .LoadFile("encrypt128-input.pdf")
+            .Load("encrypt128-input.pdf")
             .Encrypt(new DocumentOperation.Encryption128Bit()
             {
                 UserPassword = "user_password",
@@ -378,7 +400,7 @@ public class DocumentOperationTests
         GenerateSampleDocument("encrypt256-input.pdf", Colors.Red.Medium, 10);
         
         DocumentOperation
-            .LoadFile("encrypt256-input.pdf")
+            .Load("encrypt256-input.pdf")
             .Encrypt(new DocumentOperation.Encryption256Bit()
             {
                 UserPassword = "user_password",
@@ -411,7 +433,7 @@ public class DocumentOperationTests
         var outputPath = $"operation-encrypt40-modify-{allowModification}.pdf";
 
         DocumentOperation
-            .LoadFile("encrypt40-modify-input.pdf")
+            .Load("encrypt40-modify-input.pdf")
             .Encrypt(new DocumentOperation.Encryption40Bit()
             {
                 UserPassword = "",
@@ -432,7 +454,7 @@ public class DocumentOperationTests
         var outputPath = $"operation-encrypt40-print-{allowPrinting}.pdf";
 
         DocumentOperation
-            .LoadFile("encrypt40-print-input.pdf")
+            .Load("encrypt40-print-input.pdf")
             .Encrypt(new DocumentOperation.Encryption40Bit()
             {
                 UserPassword = "",
@@ -453,7 +475,7 @@ public class DocumentOperationTests
         var outputPath = $"operation-encrypt128-modify-{allowModification}.pdf";
 
         DocumentOperation
-            .LoadFile("encrypt128-modify-input.pdf")
+            .Load("encrypt128-modify-input.pdf")
             .Encrypt(new DocumentOperation.Encryption128Bit()
             {
                 UserPassword = "",
@@ -474,7 +496,7 @@ public class DocumentOperationTests
         var outputPath = $"operation-encrypt256-modify-{allowModification}.pdf";
 
         DocumentOperation
-            .LoadFile("encrypt256-modify-input.pdf")
+            .Load("encrypt256-modify-input.pdf")
             .Encrypt(new DocumentOperation.Encryption256Bit()
             {
                 UserPassword = "",
@@ -495,7 +517,7 @@ public class DocumentOperationTests
 
         var outputPath = $"operation-encrypt{encryptionLevel}-no-user-password.pdf";
 
-        var operation = DocumentOperation.LoadFile("encrypt-no-user-password-input.pdf");
+        var operation = DocumentOperation.Load("encrypt-no-user-password-input.pdf");
 
         operation = encryptionLevel switch
         {
@@ -533,7 +555,7 @@ public class DocumentOperationTests
         GenerateSampleDocument("linearize-input.pdf", Colors.Red.Medium, 10);
         
         DocumentOperation
-            .LoadFile("linearize-input.pdf")
+            .Load("linearize-input.pdf")
             .Linearize()
             .Save("operation-linearize.pdf");
 
@@ -548,7 +570,7 @@ public class DocumentOperationTests
         GenerateSampleDocument("decrypt-input-not-encrypted.pdf", Colors.Red.Medium, 10);
         
         DocumentOperation
-            .LoadFile("decrypt-input-not-encrypted.pdf")
+            .Load("decrypt-input-not-encrypted.pdf")
             .Encrypt(new DocumentOperation.Encryption256Bit()
             {
                 UserPassword = "user_password",
@@ -557,7 +579,7 @@ public class DocumentOperationTests
             .Save("decrypt-input-encrypted.pdf");
         
         DocumentOperation
-            .LoadFile("decrypt-input-encrypted.pdf", "owner_password")
+            .Load("decrypt-input-encrypted.pdf", password: "owner_password")
             .Decrypt()
             .Save("operation-decrypt.pdf");
 
@@ -571,7 +593,7 @@ public class DocumentOperationTests
         GenerateSampleDocument("remove-restrictions-input-not-encrypted.pdf", Colors.Red.Medium, 10);
         
         DocumentOperation
-            .LoadFile("remove-restrictions-input-not-encrypted.pdf")
+            .Load("remove-restrictions-input-not-encrypted.pdf")
             .Encrypt(new DocumentOperation.Encryption256Bit()
             {
                 UserPassword = string.Empty,
@@ -582,7 +604,7 @@ public class DocumentOperationTests
             .Save("remove-restrictions-input-encrypted.pdf");
         
         DocumentOperation
-            .LoadFile("remove-restrictions-input-encrypted.pdf", "owner_password")
+            .Load("remove-restrictions-input-encrypted.pdf", password: "owner_password")
             .RemoveRestrictions()
             .Save("operation-remove-restrictions.pdf");
 
@@ -594,7 +616,7 @@ public class DocumentOperationTests
     public void DecryptAfterEncryptRemovesEncryptionTest()
     {
         var output = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
             .Encrypt(new DocumentOperation.Encryption256Bit
             {
                 UserPassword = "user_password",
@@ -616,7 +638,7 @@ public class DocumentOperationTests
         var encrypted = EncryptSampleDocument(GenerateSampleDocument(Colors.Red.Medium, 3));
 
         var output = DocumentOperation
-            .LoadFile(encrypted, "owner_password")
+            .Load(encrypted, password: "owner_password")
             .Decrypt()
             .Encrypt(new DocumentOperation.Encryption256Bit
             {
@@ -636,7 +658,7 @@ public class DocumentOperationTests
     public void RemoveRestrictionsKeepsConfiguredEncryptionTest()
     {
         var output = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
             .Encrypt(new DocumentOperation.Encryption256Bit
             {
                 UserPassword = "user_password",
@@ -652,7 +674,7 @@ public class DocumentOperationTests
     [Test]
     public void EncryptRequiresOwnerPasswordTest()
     {
-        var operation = DocumentOperation.LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1));
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
         Assert.Multiple(() =>
         {
@@ -665,17 +687,20 @@ public class DocumentOperationTests
     [Test]
     public void NullArgumentsAreRejectedTest()
     {
-        var operation = DocumentOperation.LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1));
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
         Assert.Multiple(() =>
         {
-            Assert.That(() => DocumentOperation.LoadFile((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
-            Assert.That(() => DocumentOperation.LoadFile((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
-            Assert.That(() => operation.TakePages(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("pageSelector"));
-            Assert.That(() => operation.MergeFile((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
-            Assert.That(() => operation.MergeFile((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
-            Assert.That(() => operation.OverlayFile(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("configuration"));
-            Assert.That(() => operation.UnderlayFile(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("configuration"));
+            Assert.That(() => DocumentOperation.Load((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
+            Assert.That(() => DocumentOperation.Load((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.Merge((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
+            Assert.That(() => operation.Merge((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.Overlay((DocumentOperation.LayerConfiguration)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("configuration"));
+            Assert.That(() => operation.Overlay((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
+            Assert.That(() => operation.Overlay((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.Underlay((DocumentOperation.LayerConfiguration)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("configuration"));
+            Assert.That(() => operation.Underlay((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
+            Assert.That(() => operation.Underlay((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
             Assert.That(() => operation.AddAttachment(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("attachment"));
             Assert.That(() => operation.ExtendMetadata(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("metadata"));
             Assert.That(() => operation.Encrypt((DocumentOperation.Encryption40Bit)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("encryption"));
@@ -686,13 +711,85 @@ public class DocumentOperationTests
         });
     }
     
+    [TestCase("", 10)]
+    [TestCase("5", 1)]
+    [TestCase("05", 1)]
+    [TestCase("2-5", 4)]
+    [TestCase("5-2", 4)]
+    [TestCase("z", 1)]
+    [TestCase("r3-z", 3)]
+    [TestCase("1,3,5", 3)]
+    [TestCase("1-10,x3-4", 8)]
+    [TestCase("1-z:odd", 5)]
+    [TestCase("1-z:even", 5)]
+    public void PageSelectorSyntaxTest(string pageSelector, int expectedPageCount)
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 10), pageSelector)
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(expectedPageCount));
+    }
+
+    /// <summary>
+    /// qpdf rejects these as well, but only when the document is saved.
+    /// </summary>
+    [TestCase("0")]
+    [TestCase("r0")]
+    [TestCase("Z")]
+    [TestCase("x1")]
+    [TestCase("1,")]
+    [TestCase("1-")]
+    [TestCase("1 - 3")]
+    [TestCase("1-z:all")]
+    [TestCase("1-5:odd,7")]
+    [TestCase("first")]
+    public void InvalidPageSelectorIsRejectedImmediatelyTest(string pageSelector)
+    {
+        var content = GenerateSampleDocument(Colors.Red.Medium, 10);
+
+        Assert.That(() => DocumentOperation.Load(content, pageSelector), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector"));
+    }
+
+    [Test]
+    public void InvalidPageSelectorIsRejectedByEveryMethodTest()
+    {
+        GenerateSampleDocument("invalid-page-selector.pdf", Colors.Red.Medium, 1);
+        var content = File.ReadAllBytes("invalid-page-selector.pdf");
+        var operation = DocumentOperation.Load(content);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => DocumentOperation.Load("invalid-page-selector.pdf", "0"), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector"));
+            Assert.That(() => DocumentOperation.Load(content, "0"), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector"));
+            Assert.That(() => operation.Merge("invalid-page-selector.pdf", "0"), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector"));
+            Assert.That(() => operation.Merge(content, "0"), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector"));
+            Assert.That(() => operation.Overlay(new DocumentOperation.LayerConfiguration { FileContent = content, TargetPages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("TargetPages"));
+            Assert.That(() => operation.Overlay(new DocumentOperation.LayerConfiguration { FileContent = content, SourcePages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("SourcePages"));
+            Assert.That(() => operation.Underlay(new DocumentOperation.LayerConfiguration { FileContent = content, RepeatSourcePages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("RepeatSourcePages"));
+        });
+    }
+
+    /// <summary>
+    /// A password passed in place of the page selector by mistake must not end up in logs.
+    /// </summary>
+    [Test]
+    public void InvalidPageSelectorErrorDoesNotShowItsValueTest()
+    {
+        var content = GenerateSampleDocument(Colors.Red.Medium, 1);
+
+        var exception = Assert.Throws<ArgumentException>(() => DocumentOperation.Load(content, "secret_password"));
+        Assert.That(exception!.Message, Does.Not.Contain("secret_password"));
+    }
+
     [Test]
     public void LoadEncryptedWithIncorrectPasswordTest()
     {
         GenerateSampleDocument("load-encrypted-input-not-encrypted.pdf", Colors.Red.Medium, 10);
         
         DocumentOperation
-            .LoadFile("load-encrypted-input-not-encrypted.pdf")
+            .Load("load-encrypted-input-not-encrypted.pdf")
             .Encrypt(new DocumentOperation.Encryption256Bit()
             {
                 UserPassword = "user_password",
@@ -703,7 +800,7 @@ public class DocumentOperationTests
         Assert.Throws<DocumentOperationException>(() =>
         {
             DocumentOperation
-                .LoadFile("load-encrypted-input-encrypted.pdf", "wrong_password")
+                .Load("load-encrypted-input-encrypted.pdf", password: "wrong_password")
                 .Save("operation-load-encrypted.pdf");
         });
     }
@@ -715,7 +812,7 @@ public class DocumentOperationTests
         
         // requires PDF/A-3b
         DocumentOperation
-            .LoadFile("extend-metadata-input.pdf")
+            .Load("extend-metadata-input.pdf")
             .ExtendMetadata("<rdf:Description xmlns:dc=\"http://purl.org/dc/elements/1.1/\" rdf:about=\"\"></rdf:Description>")
             .Save("operation-extend-metadata.pdf");
 
@@ -734,8 +831,7 @@ public class DocumentOperationTests
         GenerateSampleDocument(filePath, Colors.Red.Medium, 10);
 
         DocumentOperation
-            .LoadFile(filePath)
-            .TakePages("2-5")
+            .Load(filePath, "2-5")
             .Save(filePath);
 
         using var inspector = PdfInspector.Load(File.ReadAllBytes(filePath));
@@ -752,8 +848,8 @@ public class DocumentOperationTests
         File.WriteAllBytes(filePath, existingContent);
 
         var operation = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Green.Medium, 5))
-            .MergeFile("this is not a PDF file"u8.ToArray());
+            .Load(GenerateSampleDocument(Colors.Green.Medium, 5))
+            .Merge("this is not a PDF file"u8.ToArray());
 
         Assert.Catch(() => operation.Save(filePath));
         Assert.That(File.ReadAllBytes(filePath), Is.EqualTo(existingContent));
@@ -766,7 +862,7 @@ public class DocumentOperationTests
         var directory = CreateEmptyDirectory("save-missing-directory");
         var filePath = Path.Combine(directory, "missing", "document.pdf");
 
-        var operation = DocumentOperation.LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1));
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
         // the error names the path passed to the method, not the temporary file used while saving
         var exception = Assert.Throws<DirectoryNotFoundException>(() => operation.Save(filePath));
@@ -792,8 +888,7 @@ public class DocumentOperationTests
         var input = GenerateSampleDocument(Colors.Red.Medium, 10);
 
         var operation = DocumentOperation
-            .LoadFile(input)
-            .TakePages("2-5");
+            .Load(input, "2-5");
 
         // the operation can be saved more than once
         foreach (var output in new[] { operation.Save(), operation.Save() })
@@ -812,14 +907,40 @@ public class DocumentOperationTests
 
         // memory and file inputs can be mixed, and the same content can be used twice
         var output = DocumentOperation
-            .LoadFile(first)
-            .MergeFile(second)
-            .MergeFile("merge-memory-third.pdf")
-            .MergeFile(first, "1")
+            .Load(first)
+            .Merge(second)
+            .Merge("merge-memory-third.pdf")
+            .Merge(first, "1")
             .Save();
 
         using var inspector = PdfInspector.Load(output);
         Assert.That(inspector.Pages.Count(), Is.EqualTo(3 + 5 + 7 + 1));
+    }
+
+    [Test]
+    public void LoadSelectedPagesFromMemoryTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 10), "2-5")
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(4));
+    }
+
+    [Test]
+    public void LoadSelectedPagesOfEncryptedFileTest()
+    {
+        var encrypted = EncryptSampleDocument(GenerateSampleDocument(Colors.Red.Medium, 10));
+
+        // the page selector comes second and the password third, as in the Merge method
+        var output = DocumentOperation
+            .Load(encrypted, "2-5", "owner_password")
+            .Decrypt()
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(4));
     }
 
     /// <summary>
@@ -833,15 +954,15 @@ public class DocumentOperationTests
         var secondCopy = (byte[])second.Clone();
 
         var reused = DocumentOperation
-            .LoadFile(first)
-            .MergeFile(second, "1-2")
-            .MergeFile(second, "3-5")
+            .Load(first)
+            .Merge(second, "1-2")
+            .Merge(second, "3-5")
             .Save();
 
         var copied = DocumentOperation
-            .LoadFile(first)
-            .MergeFile(second, "1-2")
-            .MergeFile(secondCopy, "3-5")
+            .Load(first)
+            .Merge(second, "1-2")
+            .Merge(secondCopy, "3-5")
             .Save();
 
         using var inspector = PdfInspector.Load(reused);
@@ -854,10 +975,10 @@ public class DocumentOperationTests
     {
         // the output spans many of the 64 KiB chunks that qpdf passes on
         var input = GenerateSampleDocument(Colors.Red.Medium, 50);
-        var operation = DocumentOperation.LoadFile(input);
+        var operation = DocumentOperation.Load(input);
 
         foreach (var _ in Enumerable.Range(0, 20))
-            operation.MergeFile(input);
+            operation.Merge(input);
 
         var output = operation.Save();
         Assert.That(output.Length, Is.GreaterThan(4 * 64 * 1024));
@@ -873,14 +994,12 @@ public class DocumentOperationTests
         var watermark = GenerateSampleDocument(Colors.Green.Medium, 5);
 
         var output = DocumentOperation
-            .LoadFile(main)
-            .OverlayFile(new DocumentOperation.LayerConfiguration
-            {
-                FileContent = watermark
-            })
+            .Load(main)
+            .Overlay(watermark)
             .Save();
 
         AssertPagesContainWatermark(output, expectedPageCount: 10, watermarkedPageCount: 10);
+        Assert.That(IsLayerDrawnAbovePageContent(output), Is.True);
     }
 
     [Test]
@@ -890,24 +1009,22 @@ public class DocumentOperationTests
         var watermark = GenerateSampleDocument(Colors.Green.Medium, 5);
 
         var output = DocumentOperation
-            .LoadFile(main)
-            .UnderlayFile(new DocumentOperation.LayerConfiguration
-            {
-                FileContent = watermark
-            })
+            .Load(main)
+            .Underlay(watermark)
             .Save();
 
         AssertPagesContainWatermark(output, expectedPageCount: 10, watermarkedPageCount: 10);
+        Assert.That(IsLayerDrawnAbovePageContent(output), Is.False);
     }
 
     [Test]
     public void LayerRequiresEitherFilePathOrFileContentTest()
     {
-        var operation = DocumentOperation.LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1));
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
-        Assert.Throws<ArgumentException>(() => operation.OverlayFile(new DocumentOperation.LayerConfiguration()));
+        Assert.Throws<ArgumentException>(() => operation.Overlay(new DocumentOperation.LayerConfiguration()));
 
-        Assert.Throws<ArgumentException>(() => operation.OverlayFile(new DocumentOperation.LayerConfiguration
+        Assert.Throws<ArgumentException>(() => operation.Overlay(new DocumentOperation.LayerConfiguration
         {
             FilePath = "overlay.pdf",
             FileContent = [1, 2, 3]
@@ -921,7 +1038,7 @@ public class DocumentOperationTests
         var content = Encoding.UTF8.GetBytes("<invoice>created in memory</invoice>");
 
         var output = DocumentOperation
-            .LoadFile(main)
+            .Load(main)
             .AddAttachment(new DocumentOperation.DocumentAttachment
             {
                 FileContent = content,
@@ -941,7 +1058,7 @@ public class DocumentOperationTests
     [Test]
     public void AttachmentFromMemoryRequiresNameTest()
     {
-        var operation = DocumentOperation.LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1));
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
         Assert.Throws<ArgumentException>(() => operation.AddAttachment(new DocumentOperation.DocumentAttachment
         {
@@ -959,7 +1076,7 @@ public class DocumentOperationTests
     [Test]
     public void AttachmentWithBothSourcesTest()
     {
-        var operation = DocumentOperation.LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1));
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
         // both sources are reported first, even though the name required for the in-memory content is missing as well
         var exception = Assert.Throws<ArgumentException>(() => operation.AddAttachment(new DocumentOperation.DocumentAttachment
@@ -975,7 +1092,7 @@ public class DocumentOperationTests
     public void AttachmentWithUnknownFileTypeTest()
     {
         var output = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
             .AddAttachment(new DocumentOperation.DocumentAttachment
             {
                 FileContent = [1, 2, 3],
@@ -993,10 +1110,10 @@ public class DocumentOperationTests
     [Test]
     public void ErrorNamesBrokenLoadedFileTest()
     {
-        var operation = DocumentOperation.LoadFile("not a PDF file"u8.ToArray());
+        var operation = DocumentOperation.Load("not a PDF file"u8.ToArray());
 
         var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
-        Assert.That(exception!.Message, Does.Contain("in-memory file passed to LoadFile (14 bytes)"));
+        Assert.That(exception!.Message, Does.Contain("in-memory file passed to Load (14 bytes)"));
 
         // the internal buffer reference is replaced, not shown next to the description
         Assert.That(exception.Message, Does.Not.Contain("qpdf-buffer"));
@@ -1007,40 +1124,40 @@ public class DocumentOperationTests
     {
         // the size tells the broken file apart from the other merged one
         var operation = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .MergeFile(GenerateSampleDocument(Colors.Green.Medium, 2))
-            .MergeFile("not a PDF file"u8.ToArray());
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Merge(GenerateSampleDocument(Colors.Green.Medium, 2))
+            .Merge("not a PDF file"u8.ToArray());
 
         var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
-        Assert.That(exception!.Message, Does.Contain("in-memory file passed to MergeFile (14 bytes)"));
+        Assert.That(exception!.Message, Does.Contain("in-memory file passed to Merge (14 bytes)"));
     }
 
     [Test]
     public void ErrorNamesBrokenOverlayFileTest()
     {
         var operation = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .OverlayFile(new DocumentOperation.LayerConfiguration { FileContent = "not a PDF file"u8.ToArray() });
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Overlay(new DocumentOperation.LayerConfiguration { FileContent = "not a PDF file"u8.ToArray() });
 
         var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
-        Assert.That(exception!.Message, Does.Contain("in-memory file passed to OverlayFile (14 bytes)"));
+        Assert.That(exception!.Message, Does.Contain("in-memory file passed to Overlay (14 bytes)"));
     }
 
     [Test]
     public void ErrorNamesBrokenUnderlayFileTest()
     {
         var operation = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .UnderlayFile(new DocumentOperation.LayerConfiguration { FileContent = "not a PDF file"u8.ToArray() });
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Underlay(new DocumentOperation.LayerConfiguration { FileContent = "not a PDF file"u8.ToArray() });
 
         var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
-        Assert.That(exception!.Message, Does.Contain("in-memory file passed to UnderlayFile (14 bytes)"));
+        Assert.That(exception!.Message, Does.Contain("in-memory file passed to Underlay (14 bytes)"));
     }
 
     [Test]
     public void SaveToReadOnlyStreamTest()
     {
-        var operation = DocumentOperation.LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1));
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
         using var stream = new MemoryStream(new byte[100], writable: false);
 
         Assert.Throws<ArgumentException>(() => operation.Save(stream));
@@ -1056,8 +1173,7 @@ public class DocumentOperationTests
         stream.Write(prefix);
 
         DocumentOperation
-            .LoadFile(input)
-            .TakePages("1-3")
+            .Load(input, "1-3")
             .Save(stream);
 
         // the output is written at the current position, and the stream stays open
@@ -1074,7 +1190,7 @@ public class DocumentOperationTests
     public void SaveToFailingStreamTest()
     {
         var input = GenerateSampleDocument(Colors.Red.Medium, 10);
-        var operation = DocumentOperation.LoadFile(input);
+        var operation = DocumentOperation.Load(input);
 
         // the stream's exception reaches the caller instead of crashing the native code
         var exception = Assert.Throws<IOException>(() => operation.Save(new FailingStream()));
@@ -1108,7 +1224,7 @@ public class DocumentOperationTests
         var input = GenerateSampleDocument(Colors.Red.Medium, 10);
 
         var encrypted = DocumentOperation
-            .LoadFile(input)
+            .Load(input)
             .Encrypt(new DocumentOperation.Encryption256Bit
             {
                 UserPassword = "user_password",
@@ -1117,21 +1233,21 @@ public class DocumentOperationTests
             .Save();
 
         var decrypted = DocumentOperation
-            .LoadFile(encrypted, "owner_password")
+            .Load(encrypted, password: "owner_password")
             .Decrypt()
             .Save();
 
         using var inspector = PdfInspector.Load(decrypted);
         Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.False);
 
-        Assert.Catch(() => DocumentOperation.LoadFile(encrypted, "wrong_password").Save());
+        Assert.Catch(() => DocumentOperation.Load(encrypted, password: "wrong_password").Save());
     }
 
     [Test]
     public void MergeEncryptedFileFromMemoryTest()
     {
         var encrypted = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Green.Medium, 5))
+            .Load(GenerateSampleDocument(Colors.Green.Medium, 5))
             .Encrypt(new DocumentOperation.Encryption256Bit
             {
                 UserPassword = "user_password",
@@ -1140,8 +1256,8 @@ public class DocumentOperationTests
             .Save();
 
         var output = DocumentOperation
-            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .MergeFile(encrypted, password: "user_password")
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Merge(encrypted, password: "user_password")
             .Save();
 
         using var inspector = PdfInspector.Load(output);
@@ -1154,7 +1270,7 @@ public class DocumentOperationTests
         var input = GenerateSampleDocument(Colors.Red.Medium, 10);
 
         var output = DocumentOperation
-            .LoadFile(input)
+            .Load(input)
             .Linearize()
             .Save();
 
@@ -1170,7 +1286,7 @@ public class DocumentOperationTests
 
         // requires PDF/A-3b
         var output = DocumentOperation
-            .LoadFile(input)
+            .Load(input)
             .ExtendMetadata("<rdf:Description xmlns:dc=\"http://purl.org/dc/elements/1.1/\" rdf:about=\"\"></rdf:Description>")
             .Save();
 
@@ -1183,6 +1299,107 @@ public class DocumentOperationTests
 
     #endregion
 
+    #region Obsolete Methods
+
+#pragma warning disable CS0618 // the obsolete methods are called on purpose
+
+    [Test]
+    public void ObsoleteLoadFileTakesPasswordAsSecondArgumentTest()
+    {
+        File.WriteAllBytes("obsolete-load-encrypted.pdf", EncryptSampleDocument(GenerateSampleDocument(Colors.Red.Medium, 3)));
+
+        var output = DocumentOperation
+            .LoadFile("obsolete-load-encrypted.pdf", "owner_password")
+            .Decrypt()
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(3));
+    }
+
+    [Test]
+    public void ObsoleteMergeFileTakesPageSelectorAsSecondArgumentTest()
+    {
+        GenerateSampleDocument("obsolete-merge-first.pdf", Colors.Red.Medium, 3);
+        GenerateSampleDocument("obsolete-merge-second.pdf", Colors.Green.Medium, 5);
+
+        var output = DocumentOperation
+            .Load("obsolete-merge-first.pdf")
+            .MergeFile("obsolete-merge-second.pdf", "2-3")
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(3 + 2));
+    }
+
+    [Test]
+    public void ObsoleteOverlayFileDrawsLayerAbovePageContentTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .OverlayFile(new DocumentOperation.LayerConfiguration
+            {
+                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1)
+            })
+            .Save();
+
+        AssertPagesContainWatermark(output, expectedPageCount: 3, watermarkedPageCount: 3);
+        Assert.That(IsLayerDrawnAbovePageContent(output), Is.True);
+    }
+
+    [Test]
+    public void ObsoleteUnderlayFileDrawsLayerBelowPageContentTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .UnderlayFile(new DocumentOperation.LayerConfiguration
+            {
+                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1)
+            })
+            .Save();
+
+        AssertPagesContainWatermark(output, expectedPageCount: 3, watermarkedPageCount: 3);
+        Assert.That(IsLayerDrawnAbovePageContent(output), Is.False);
+    }
+
+    /// <summary>
+    /// The loaded file has A4 pages and the merged one A5 pages, so the page widths show where each page comes from.
+    /// </summary>
+    [Test]
+    public void ObsoleteTakePagesAddsPagesOfLoadedFileTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3, PageSizes.A4))
+            .Merge(GenerateSampleDocument(Colors.Green.Medium, 2, PageSizes.A5))
+            .TakePages("1")
+            .Save();
+
+        // the selected page is added after the merged pages, rather than selecting pages of the result
+        Assert.That(GetPageWidths(output), Is.EqualTo(new[] { A4Width, A4Width, A4Width, A5Width, A5Width, A4Width }));
+    }
+
+    [Test]
+    public void ObsoleteTakePagesRejectsNullTest()
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        Assert.That(() => operation.TakePages(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("pageSelector"));
+    }
+
+    private static List<int> GetPageWidths(byte[] document)
+    {
+        using var inspector = PdfInspector.Load(document);
+
+        return inspector.Pages
+            .Select(page => inspector.Resolve(page.GetProperty("/MediaBox")))
+            .Select(mediaBox => (int)Math.Round(mediaBox[2].GetDouble() - mediaBox[0].GetDouble()))
+            .ToList();
+    }
+
+#pragma warning restore CS0618
+
+    #endregion
+
     private void GenerateSampleDocument(string filePath, Color color, int length)
     {
         File.WriteAllBytes(filePath, GenerateSampleDocument(color, length));
@@ -1191,7 +1408,7 @@ public class DocumentOperationTests
     private static byte[] EncryptSampleDocument(byte[] document)
     {
         return DocumentOperation
-            .LoadFile(document)
+            .Load(document)
             .Encrypt(new DocumentOperation.Encryption256Bit
             {
                 UserPassword = "user_password",

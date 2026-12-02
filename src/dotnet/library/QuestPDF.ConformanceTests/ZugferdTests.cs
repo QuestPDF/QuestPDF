@@ -51,7 +51,7 @@ internal class ZugferdTests
         var metadataPath = Path.Combine("Resources", "zugferd-xmp-metadata.xml");
 
         DocumentOperation
-            .LoadFile(invoicePath)
+            .Load(invoicePath)
             .AddAttachment(new DocumentOperation.DocumentAttachment
             {
                 Key = "factur-zugferd",
@@ -107,7 +107,7 @@ internal class ZugferdTests
 
         // the document, the attachment and the result stay in memory
         var zugferdInvoice = DocumentOperation
-            .LoadFile(invoice.GeneratePdf())
+            .Load(invoice.GeneratePdf())
             .AddAttachment(new DocumentOperation.DocumentAttachment
             {
                 Key = "factur-zugferd",
