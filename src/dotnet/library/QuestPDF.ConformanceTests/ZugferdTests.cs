@@ -107,7 +107,7 @@ internal class ZugferdTests
 
         // the document, the attachment and the result stay in memory
         var zugferdInvoice = DocumentOperation
-            .LoadDocument(invoice)
+            .LoadFile(invoice.GeneratePdf())
             .AddAttachment(new DocumentOperation.DocumentAttachment
             {
                 Key = "factur-zugferd",

@@ -710,19 +710,6 @@ public class DocumentOperationTests
         Assert.That(metadata, Does.Contain("http://purl.org/dc/elements/1.1/"));
     }
 
-    [Test]
-    public void LoadAndMergeGeneratedDocumentsTest()
-    {
-        var output = DocumentOperation
-            .LoadDocument(CreateSampleDocument(Colors.Red.Medium, 3))
-            .MergeDocument(CreateSampleDocument(Colors.Green.Medium, 5))
-            .MergeDocument(CreateSampleDocument(Colors.Blue.Medium, 7), "2-4")
-            .Save();
-
-        using var inspector = PdfInspector.Load(output);
-        Assert.That(inspector.Pages.Count(), Is.EqualTo(3 + 5 + 3));
-    }
-
     #endregion
 
     private void GenerateSampleDocument(string filePath, Color color, int length)
@@ -731,11 +718,6 @@ public class DocumentOperationTests
     }
 
     private static byte[] GenerateSampleDocument(Color color, int length)
-    {
-        return CreateSampleDocument(color, length).GeneratePdf();
-    }
-
-    private static IDocument CreateSampleDocument(Color color, int length)
     {
         return Document
             .Create(document =>
@@ -777,6 +759,7 @@ public class DocumentOperationTests
             .WithSettings(new DocumentSettings
             {
                 PDFA_Conformance = PDFA_Conformance.PDFA_3B
-            });
+            })
+            .GeneratePdf();
     }
 } 

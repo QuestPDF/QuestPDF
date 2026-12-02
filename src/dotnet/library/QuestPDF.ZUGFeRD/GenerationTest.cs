@@ -35,7 +35,7 @@ public class Tests
 
         // the invoice is generated in memory, with no intermediate file
         DocumentOperation
-            .LoadDocument(invoice)
+            .LoadFile(invoice.GeneratePdf())
             .AddAttachment(new DocumentOperation.DocumentAttachment
             {
                 Key = "factur-zugferd",
