@@ -302,17 +302,23 @@ DocumentOperation
     .LoadFile("input.pdf")
     .TakePages("1-10")
     .MergeFile("appendix.pdf", "1-z") // all pages
-    .AddAttachment(new DocumentAttachment
+    .AddAttachment(new DocumentOperation.DocumentAttachment
     {
         FilePath = "metadata.xml"
     })
-    .Encrypt(new Encryption256Bit
+    .Encrypt(new DocumentOperation.Encryption256Bit
     {
         OwnerPassword = "mypassword",
         AllowPrinting = true,
         AllowContentExtraction = false
     })
     .Save("final-document.pdf");
+
+// or in memory, without temporary files
+byte[] result = DocumentOperation
+    .LoadFile(document.GeneratePdf())
+    .MergeFile(appendixContent)
+    .Save();
 ```
 
 [![Learn Document Operation API](https://img.shields.io/badge/learn%20more-0288D1?style=for-the-badge)](https://www.questpdf.com/concepts/document-operations.html)
