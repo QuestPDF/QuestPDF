@@ -451,6 +451,51 @@ public class DocumentOperationTests
         Assert.That(metadata, Does.Contain("http://purl.org/dc/elements/1.1/"));
     }
 
+    [Test]
+    public void SaveOverInputFileTest()
+    {
+        var directory = CreateEmptyDirectory("save-over-input");
+        var filePath = Path.Combine(directory, "document.pdf");
+        GenerateSampleDocument(filePath, Colors.Red.Medium, 10);
+
+        DocumentOperation
+            .LoadFile(filePath)
+            .TakePages("2-5")
+            .Save(filePath);
+
+        using var inspector = PdfInspector.Load(File.ReadAllBytes(filePath));
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(4));
+        Assert.That(Directory.GetFiles(directory), Is.EqualTo(new[] { filePath }));
+    }
+
+    [Test]
+    public void FailedSaveKeepsExistingFileTest()
+    {
+        var directory = CreateEmptyDirectory("failed-save");
+        var filePath = Path.Combine(directory, "document.pdf");
+        var existingContent = GenerateSampleDocument(Colors.Red.Medium, 10);
+        File.WriteAllBytes(filePath, existingContent);
+
+        var operation = DocumentOperation
+            .LoadFile(GenerateSampleDocument(Colors.Green.Medium, 5))
+            .MergeFile("this is not a PDF file"u8.ToArray());
+
+        Assert.Catch(() => operation.Save(filePath));
+        Assert.That(File.ReadAllBytes(filePath), Is.EqualTo(existingContent));
+        Assert.That(Directory.GetFiles(directory), Is.EqualTo(new[] { filePath }));
+    }
+
+    private static string CreateEmptyDirectory(string name)
+    {
+        var path = Path.GetFullPath(name);
+
+        if (Directory.Exists(path))
+            Directory.Delete(path, recursive: true);
+
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
     #region In-Memory Processing
 
     [Test]
