@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
 using QuestPDF.Qpdf;
 
 namespace QuestPDF.Fluent;
@@ -270,19 +269,6 @@ public sealed class DocumentOperation
     }
 
     /// <summary>
-    /// Generates the document in memory, without temporary files, and loads it for processing.
-    /// Supports the same operations as <see cref="LoadFile(string, string?)"/>.
-    /// </summary>
-    /// <param name="document">The document to generate and load.</param>
-    public static DocumentOperation LoadDocument(IDocument document)
-    {
-        if (document == null)
-            throw new ArgumentNullException(nameof(document));
-
-        return LoadFile(document.GeneratePdf());
-    }
-
-    /// <summary>
     /// Registers the content under a unique buffer name, and returns the reference to use in place of a file path.
     /// </summary>
     private string RegisterInputBuffer(byte[] content)
@@ -347,20 +333,6 @@ public sealed class DocumentOperation
             throw new ArgumentNullException(nameof(fileContent));
 
         return MergeInputFile(RegisterInputBuffer(fileContent), pageSelector);
-    }
-
-    /// <summary>
-    /// Generates the document in memory, without temporary files, and merges its pages into the current document, according to the provided page selection.
-    /// </summary>
-    /// <param name="document">The document to generate and merge.</param>
-    /// <param name="pageSelector">An optional <see cref="DocumentPageSelector"/> to specify the range of pages to merge. If not provided, all pages will be merged.</param>
-    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
-    public DocumentOperation MergeDocument(IDocument document, string? pageSelector = null)
-    {
-        if (document == null)
-            throw new ArgumentNullException(nameof(document));
-
-        return MergeFile(document.GeneratePdf(), pageSelector);
     }
 
     private DocumentOperation MergeInputFile(string inputFile, string? pageSelector)

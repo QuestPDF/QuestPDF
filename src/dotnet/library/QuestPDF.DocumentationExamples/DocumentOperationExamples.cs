@@ -124,9 +124,9 @@ public class DocumentOperationExamples
 
         // the documents are generated in memory, with no intermediate files
         var result = DocumentOperation
-            .LoadDocument(CreateSampleDocument(Colors.Red.Lighten3, 2))
-            .MergeDocument(CreateSampleDocument(Colors.Green.Lighten3, 3))
-            .MergeDocument(CreateSampleDocument(Colors.Blue.Lighten3, 5))
+            .LoadFile(CreateSampleDocument(Colors.Red.Lighten3, 2).GeneratePdf())
+            .MergeFile(CreateSampleDocument(Colors.Green.Lighten3, 3).GeneratePdf())
+            .MergeFile(CreateSampleDocument(Colors.Blue.Lighten3, 5).GeneratePdf())
             .Save();
 
         File.WriteAllBytes($"{prefix}-result.pdf", result);
