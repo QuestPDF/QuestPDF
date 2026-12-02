@@ -589,6 +589,102 @@ public class DocumentOperationTests
         using var inspector = PdfInspector.Load(File.ReadAllBytes("operation-remove-restrictions.pdf"));
         Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.False);
     }
+
+    [Test]
+    public void DecryptAfterEncryptRemovesEncryptionTest()
+    {
+        var output = DocumentOperation
+            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Encrypt(new DocumentOperation.Encryption256Bit
+            {
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password"
+            })
+            .Decrypt()
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.False);
+    }
+
+    /// <summary>
+    /// Changes the passwords of an encrypted file.
+    /// </summary>
+    [Test]
+    public void EncryptAfterDecryptEncryptsTest()
+    {
+        var encrypted = EncryptSampleDocument(GenerateSampleDocument(Colors.Red.Medium, 3));
+
+        var output = DocumentOperation
+            .LoadFile(encrypted, "owner_password")
+            .Decrypt()
+            .Encrypt(new DocumentOperation.Encryption256Bit
+            {
+                UserPassword = "new_user_password",
+                OwnerPassword = "new_owner_password"
+            })
+            .Save();
+
+        using var inspector = PdfInspector.Load(output, "new_user_password");
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.True);
+    }
+
+    /// <summary>
+    /// Removing the restrictions concerns the loaded file, so the output is still encrypted as configured.
+    /// </summary>
+    [Test]
+    public void RemoveRestrictionsKeepsConfiguredEncryptionTest()
+    {
+        var output = DocumentOperation
+            .LoadFile(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Encrypt(new DocumentOperation.Encryption256Bit
+            {
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password"
+            })
+            .RemoveRestrictions()
+            .Save();
+
+        using var inspector = PdfInspector.Load(output, "user_password");
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.True);
+    }
+
+    [Test]
+    public void EncryptRequiresOwnerPasswordTest()
+    {
+        var operation = DocumentOperation.LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => operation.Encrypt(new DocumentOperation.Encryption40Bit { UserPassword = "user_password" }), Throws.ArgumentException.With.Message.Contains("OwnerPassword"));
+            Assert.That(() => operation.Encrypt(new DocumentOperation.Encryption128Bit { UserPassword = "user_password" }), Throws.ArgumentException.With.Message.Contains("OwnerPassword"));
+            Assert.That(() => operation.Encrypt(new DocumentOperation.Encryption256Bit { UserPassword = "user_password" }), Throws.ArgumentException.With.Message.Contains("OwnerPassword"));
+        });
+    }
+
+    [Test]
+    public void NullArgumentsAreRejectedTest()
+    {
+        var operation = DocumentOperation.LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => DocumentOperation.LoadFile((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
+            Assert.That(() => DocumentOperation.LoadFile((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.TakePages(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("pageSelector"));
+            Assert.That(() => operation.MergeFile((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
+            Assert.That(() => operation.MergeFile((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.OverlayFile(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("configuration"));
+            Assert.That(() => operation.UnderlayFile(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("configuration"));
+            Assert.That(() => operation.AddAttachment(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("attachment"));
+            Assert.That(() => operation.ExtendMetadata(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("metadata"));
+            Assert.That(() => operation.Encrypt((DocumentOperation.Encryption40Bit)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("encryption"));
+            Assert.That(() => operation.Encrypt((DocumentOperation.Encryption128Bit)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("encryption"));
+            Assert.That(() => operation.Encrypt((DocumentOperation.Encryption256Bit)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("encryption"));
+            Assert.That(() => operation.Save((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
+            Assert.That(() => operation.Save((Stream)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("stream"));
+        });
+    }
     
     [Test]
     public void LoadEncryptedWithIncorrectPasswordTest()
@@ -662,6 +758,19 @@ public class DocumentOperationTests
         Assert.Catch(() => operation.Save(filePath));
         Assert.That(File.ReadAllBytes(filePath), Is.EqualTo(existingContent));
         Assert.That(Directory.GetFiles(directory), Is.EqualTo(new[] { filePath }));
+    }
+
+    [Test]
+    public void SaveToMissingDirectoryTest()
+    {
+        var directory = CreateEmptyDirectory("save-missing-directory");
+        var filePath = Path.Combine(directory, "missing", "document.pdf");
+
+        var operation = DocumentOperation.LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        // the error names the path passed to the method, not the temporary file used while saving
+        var exception = Assert.Throws<DirectoryNotFoundException>(() => operation.Save(filePath));
+        Assert.That(exception!.Message, Does.Contain(filePath));
     }
 
     private static string CreateEmptyDirectory(string name)
