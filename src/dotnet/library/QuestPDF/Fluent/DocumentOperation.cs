@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
 using QuestPDF.Qpdf;
 
 namespace QuestPDF.Fluent;
@@ -18,9 +19,16 @@ public sealed class DocumentOperation
     {
         /// <summary>
         /// The file path of the overlay or underlay PDF file to be used.
+        /// To pass the file from memory, use <see cref="FileContent"/> instead.
         /// </summary>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
         public string FilePath { get; set; }
+
+        /// <summary>
+        /// The overlay or underlay PDF file, passed from memory instead of <see cref="FilePath"/>.
+        /// The array is read only when the operation is saved, so don't change it before then.
+        /// </summary>
+        public byte[]? FileContent { get; set; }
 
         /// <summary>
         /// Specifies the range of pages in the output document where the overlay or underlay will be applied.
@@ -76,20 +84,28 @@ public sealed class DocumentOperation
     {
         /// <summary>
         /// Sets the key for the attachment, specific to the PDF format.
-        /// Defaults to the file name without its path.
+        /// Defaults to the file name without its path, or to <see cref="AttachmentName"/> when <see cref="FileContent"/> is used.
         /// </summary>
         public string? Key { get; set; }
     
         /// <summary>
         /// The file path of the attachment. Ensure that the specified file exists.
+        /// To pass the file from memory, use <see cref="FileContent"/> instead.
         /// </summary>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
         public string FilePath { get; set; }
-    
+
+        /// <summary>
+        /// The attachment, passed from memory instead of <see cref="FilePath"/>.
+        /// Requires <see cref="AttachmentName"/>. The creation and modification dates default to the current time.
+        /// The array is read only when the operation is saved, so don't change it before then.
+        /// </summary>
+        public byte[]? FileContent { get; set; }
+
         /// <summary>
         /// Specifies the display name for the attachment.
         /// This name is typically shown to the user and used by most graphical PDF viewers when saving the file.
-        /// Defaults to the file name without its path.
+        /// Defaults to the file name without its path. Required when <see cref="FileContent"/> is used.
         /// </summary>
         public string? AttachmentName { get; set; }
     
@@ -207,10 +223,11 @@ public sealed class DocumentOperation
     
     internal JobConfiguration Configuration { get; private set; }
     private List<string> MetadataExtensions { get; } = new();
+    private Dictionary<string, byte[]> InputBuffers { get; } = new();
 
     private DocumentOperation()
     {
-            
+
     }
 
     /// <summary>
@@ -230,7 +247,65 @@ public sealed class DocumentOperation
             }
         };
     }
-    
+
+    /// <summary>
+    /// Loads a PDF file from memory for processing, enabling operations such as merging, overlaying or underlaying content, selecting pages, adding attachments, and encrypting.
+    /// </summary>
+    /// <param name="fileContent">The PDF file. The array is read only when the operation is saved, so don't change it before then.</param>
+    /// <param name="password">The password for the PDF file, if it is password-protected. Optional.</param>
+    public static DocumentOperation LoadFile(byte[] fileContent, string? password = null)
+    {
+        if (fileContent == null)
+            throw new ArgumentNullException(nameof(fileContent));
+
+        var operation = new DocumentOperation();
+
+        operation.Configuration = new JobConfiguration
+        {
+            InputFile = operation.RegisterInputBuffer(fileContent),
+            Password = password
+        };
+
+        return operation;
+    }
+
+    /// <summary>
+    /// Generates the document in memory, without temporary files, and loads it for processing.
+    /// Supports the same operations as <see cref="LoadFile(string, string?)"/>.
+    /// </summary>
+    /// <param name="document">The document to generate and load.</param>
+    public static DocumentOperation LoadDocument(IDocument document)
+    {
+        if (document == null)
+            throw new ArgumentNullException(nameof(document));
+
+        return LoadFile(document.GeneratePdf());
+    }
+
+    /// <summary>
+    /// Registers the content under a unique buffer name, and returns the reference to use in place of a file path.
+    /// </summary>
+    private string RegisterInputBuffer(byte[] content)
+    {
+        var name = $"input-{InputBuffers.Count}";
+        InputBuffers.Add(name, content);
+        return QpdfAPI.BufferReferencePrefix + name;
+    }
+
+    private string GetInputFile(string? filePath, byte[]? fileContent)
+    {
+        if (filePath != null && fileContent != null)
+            throw new ArgumentException("Please specify either the FilePath or the FileContent property, not both.");
+
+        if (fileContent != null)
+            return RegisterInputBuffer(fileContent);
+
+        if (filePath != null)
+            return PathHelpers.ResolveResourceFilePath(filePath);
+
+        throw new ArgumentException("Please specify either the FilePath or the FileContent property.");
+    }
+
     /// <summary>
     /// Selects specific pages from the current document based on the provided page selector, marking them for further operations.
     /// </summary>
@@ -257,15 +332,48 @@ public sealed class DocumentOperation
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public DocumentOperation MergeFile(string filePath, string? pageSelector = null)
     {
+        return MergeInputFile(PathHelpers.ResolveResourceFilePath(filePath), pageSelector);
+    }
+
+    /// <summary>
+    /// Merges pages from a PDF file in memory into the current document, according to the provided page selection.
+    /// </summary>
+    /// <param name="fileContent">The PDF file. The array is read only when the operation is saved, so don't change it before then.</param>
+    /// <param name="pageSelector">An optional <see cref="DocumentPageSelector"/> to specify the range of pages to merge. If not provided, all pages will be merged.</param>
+    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
+    public DocumentOperation MergeFile(byte[] fileContent, string? pageSelector = null)
+    {
+        if (fileContent == null)
+            throw new ArgumentNullException(nameof(fileContent));
+
+        return MergeInputFile(RegisterInputBuffer(fileContent), pageSelector);
+    }
+
+    /// <summary>
+    /// Generates the document in memory, without temporary files, and merges its pages into the current document, according to the provided page selection.
+    /// </summary>
+    /// <param name="document">The document to generate and merge.</param>
+    /// <param name="pageSelector">An optional <see cref="DocumentPageSelector"/> to specify the range of pages to merge. If not provided, all pages will be merged.</param>
+    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
+    public DocumentOperation MergeDocument(IDocument document, string? pageSelector = null)
+    {
+        if (document == null)
+            throw new ArgumentNullException(nameof(document));
+
+        return MergeFile(document.GeneratePdf(), pageSelector);
+    }
+
+    private DocumentOperation MergeInputFile(string inputFile, string? pageSelector)
+    {
         if (Configuration.Pages == null)
             TakePages("1-z");
 
         Configuration.Pages.Add(new JobConfiguration.PageConfiguration
         {
-            File = PathHelpers.ResolveResourceFilePath(filePath),
+            File = inputFile,
             Range = pageSelector ?? "1-z"
         });
-        
+
         return this;
     }
 
@@ -280,7 +388,7 @@ public sealed class DocumentOperation
         
         Configuration.Underlay.Add(new JobConfiguration.LayerConfiguration
         {
-            File = PathHelpers.ResolveResourceFilePath(configuration.FilePath),
+            File = GetInputFile(configuration.FilePath, configuration.FileContent),
             To = configuration.TargetPages,
             From = configuration.SourcePages,
             Repeat = configuration.RepeatSourcePages
@@ -300,7 +408,7 @@ public sealed class DocumentOperation
         
         Configuration.Overlay.Add(new JobConfiguration.LayerConfiguration
         {
-            File = PathHelpers.ResolveResourceFilePath(configuration.FilePath),
+            File = GetInputFile(configuration.FilePath, configuration.FileContent),
             To = configuration.TargetPages,
             From = configuration.SourcePages,
             Repeat = configuration.RepeatSourcePages
@@ -332,27 +440,34 @@ public sealed class DocumentOperation
     {
         Configuration.AddAttachment ??= new List<JobConfiguration.AddDocumentAttachment>();
 
-        var filePath = PathHelpers.ResolveResourceFilePath(attachment.FilePath);
-        var file = new FileInfo(filePath);
-        
+        if (attachment.FileContent != null && attachment.AttachmentName == null)
+            throw new ArgumentException("The AttachmentName property is required when the attachment is provided with the FileContent property.");
+
+        var inputFile = GetInputFile(attachment.FilePath, attachment.FileContent);
+
+        // an in-memory attachment has no file to take the name, dates and MIME type from
+        var fileInfo = attachment.FileContent == null ? new FileInfo(inputFile) : null;
+        var fileName = fileInfo?.Name ?? attachment.AttachmentName!;
+        var currentTime = DateTime.UtcNow;
+
         Configuration.AddAttachment.Add(new JobConfiguration.AddDocumentAttachment
         {
-            Key = attachment.Key ?? file.Name,
-            File = filePath,
-            FileName = attachment.AttachmentName ?? file.Name,
-            CreationDate = GetFormattedDate(attachment.CreationDate, file.CreationTimeUtc),
-            ModificationDate = GetFormattedDate(attachment.ModificationDate, file.LastWriteTime),
-            MimeType = attachment.MimeType ?? GetDefaultMimeType(),
+            Key = attachment.Key ?? fileName,
+            File = inputFile,
+            FileName = attachment.AttachmentName ?? fileName,
+            CreationDate = GetFormattedDate(attachment.CreationDate, fileInfo?.CreationTimeUtc ?? currentTime),
+            ModificationDate = GetFormattedDate(attachment.ModificationDate, fileInfo?.LastWriteTime ?? currentTime),
+            MimeType = attachment.MimeType ?? GetDefaultMimeType(attachment.FilePath ?? attachment.AttachmentName!),
             Description = attachment.Description,
             Replace = attachment.Replace ? string.Empty : null,
             Relationship = GetRelationship(attachment.Relationship)
         });
-        
+
         return this;
 
-        string GetDefaultMimeType()
+        string GetDefaultMimeType(string fileName)
         {
-            var fileExtension = Path.GetExtension(attachment.FilePath);
+            var fileExtension = Path.GetExtension(fileName);
             fileExtension = fileExtension.TrimStart('.').ToLowerInvariant();
             return MimeHelper.FileExtensionToMimeConversionTable.TryGetValue(fileExtension, out var value) ? value : "text/plain";
         }
@@ -500,14 +615,42 @@ public sealed class DocumentOperation
     {
         if (File.Exists(filePath))
             File.Delete(filePath);
-        
-        Configuration.OutputFile = filePath;
+
+        Execute(filePath, outputStream: null);
+    }
+
+    /// <summary>
+    /// Executes the configured operations on the document and writes the resulting file to the stream.
+    /// The stream is not rewound or closed. If the operation fails, the stream may already contain part of the output.
+    /// </summary>
+    /// <param name="stream">The stream to write the output file to.</param>
+    public void Save(Stream stream)
+    {
+        if (stream == null)
+            throw new ArgumentNullException(nameof(stream));
+
+        Execute(QpdfAPI.OutputBufferReference, stream);
+    }
+
+    /// <summary>
+    /// Executes the configured operations on the document and returns the resulting file as a byte array.
+    /// </summary>
+    public byte[] Save()
+    {
+        using var memoryStream = new MemoryStream();
+        Save(memoryStream);
+        return memoryStream.ToArray();
+    }
+
+    private void Execute(string outputFile, Stream? outputStream)
+    {
+        Configuration.OutputFile = outputFile;
         var json = QpdfJobSerializer.Serialize(Configuration);
 
         Func<byte[], byte[]>? transformMetadata = MetadataExtensions.Count > 0
             ? xmp => XmpMetadataExtension.Extend(xmp, MetadataExtensions)
             : null;
 
-        QpdfAPI.ExecuteJob(json, transformMetadata);
+        QpdfAPI.ExecuteJob(json, transformMetadata, InputBuffers, outputStream);
     }
 }

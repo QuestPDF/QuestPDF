@@ -12,8 +12,8 @@ public class Tests
         // To learn more about the QuestPDF licensing, please visit:
         // https://www.questpdf.com/pricing.html
         QuestPDF.Settings.License = LicenseType.Community;
-        
-        Document
+
+        var invoice = Document
             .Create(document =>
             {
                 document.Page(page =>
@@ -31,11 +31,11 @@ public class Tests
             .WithSettings(new DocumentSettings
             {
                 PDFA_Conformance = PDFA_Conformance.PDFA_3B
-            })
-            .GeneratePdf("invoice.pdf");
-        
+            });
+
+        // the invoice is generated in memory, with no intermediate file
         DocumentOperation
-            .LoadFile("invoice.pdf")
+            .LoadDocument(invoice)
             .AddAttachment(new DocumentOperation.DocumentAttachment
             {
                 Key = "factur-zugferd",
