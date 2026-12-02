@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text;
 using NUnit.Framework;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -87,7 +88,12 @@ public class DocumentOperationTests
     /// </summary>
     private static void AssertPagesContainWatermark(string filePath, int expectedPageCount, int watermarkedPageCount)
     {
-        using var inspector = PdfInspector.Load(File.ReadAllBytes(filePath));
+        AssertPagesContainWatermark(File.ReadAllBytes(filePath), expectedPageCount, watermarkedPageCount);
+    }
+
+    private static void AssertPagesContainWatermark(byte[] document, int expectedPageCount, int watermarkedPageCount)
+    {
+        using var inspector = PdfInspector.Load(document);
 
         var pages = inspector.Pages.ToList();
         Assert.That(pages, Has.Count.EqualTo(expectedPageCount));
@@ -444,10 +450,294 @@ public class DocumentOperationTests
         var metadata = inspector.GetStreamText(catalog.GetProperty("/Metadata"));
         Assert.That(metadata, Does.Contain("http://purl.org/dc/elements/1.1/"));
     }
-    
+
+    #region In-Memory Processing
+
+    [Test]
+    public void LoadFromMemoryAndSaveToMemoryTest()
+    {
+        var input = GenerateSampleDocument(Colors.Red.Medium, 10);
+
+        var operation = DocumentOperation
+            .LoadFile(input)
+            .TakePages("2-5");
+
+        // the operation can be saved more than once
+        foreach (var output in new[] { operation.Save(), operation.Save() })
+        {
+            using var inspector = PdfInspector.Load(output);
+            Assert.That(inspector.Pages.Count(), Is.EqualTo(4));
+        }
+    }
+
+    [Test]
+    public void MergeFromMemoryTest()
+    {
+        var first = GenerateSampleDocument(Colors.Red.Medium, 3);
+        var second = GenerateSampleDocument(Colors.Green.Medium, 5);
+        GenerateSampleDocument("merge-memory-third.pdf", Colors.Blue.Medium, 7);
+
+        // memory and file inputs can be mixed, and the same content can be used twice
+        var output = DocumentOperation
+            .LoadFile(first)
+            .MergeFile(second)
+            .MergeFile("merge-memory-third.pdf")
+            .MergeFile(first, "1")
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(3 + 5 + 7 + 1));
+    }
+
+    [Test]
+    public void LargeOutputToMemoryTest()
+    {
+        // the output spans many of the 64 KiB chunks that qpdf passes on
+        var input = GenerateSampleDocument(Colors.Red.Medium, 50);
+        var operation = DocumentOperation.LoadFile(input);
+
+        foreach (var _ in Enumerable.Range(0, 20))
+            operation.MergeFile(input);
+
+        var output = operation.Save();
+        Assert.That(output.Length, Is.GreaterThan(4 * 64 * 1024));
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(50 * 21));
+    }
+
+    [Test]
+    public void OverlayFromMemoryTest()
+    {
+        var main = GenerateSampleDocument(Colors.Red.Medium, 10);
+        var watermark = GenerateSampleDocument(Colors.Green.Medium, 5);
+
+        var output = DocumentOperation
+            .LoadFile(main)
+            .OverlayFile(new DocumentOperation.LayerConfiguration
+            {
+                FileContent = watermark
+            })
+            .Save();
+
+        AssertPagesContainWatermark(output, expectedPageCount: 10, watermarkedPageCount: 5);
+    }
+
+    [Test]
+    public void UnderlayFromMemoryTest()
+    {
+        var main = GenerateSampleDocument(Colors.Red.Medium, 10);
+        var watermark = GenerateSampleDocument(Colors.Green.Medium, 5);
+
+        var output = DocumentOperation
+            .LoadFile(main)
+            .UnderlayFile(new DocumentOperation.LayerConfiguration
+            {
+                FileContent = watermark
+            })
+            .Save();
+
+        AssertPagesContainWatermark(output, expectedPageCount: 10, watermarkedPageCount: 5);
+    }
+
+    [Test]
+    public void LayerRequiresEitherFilePathOrFileContentTest()
+    {
+        var operation = DocumentOperation.LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        Assert.Throws<ArgumentException>(() => operation.OverlayFile(new DocumentOperation.LayerConfiguration()));
+
+        Assert.Throws<ArgumentException>(() => operation.OverlayFile(new DocumentOperation.LayerConfiguration
+        {
+            FilePath = "overlay.pdf",
+            FileContent = [1, 2, 3]
+        }));
+    }
+
+    [Test]
+    public void AttachmentFromMemoryTest()
+    {
+        var main = GenerateSampleDocument(Colors.Red.Medium, 10);
+        var content = Encoding.UTF8.GetBytes("<invoice>created in memory</invoice>");
+
+        var output = DocumentOperation
+            .LoadFile(main)
+            .AddAttachment(new DocumentOperation.DocumentAttachment
+            {
+                FileContent = content,
+                AttachmentName = "invoice.xml",
+                Relationship = DocumentOperation.DocumentAttachmentRelationship.Data
+            })
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+
+        // the key defaults to the attachment name, not the internal buffer name
+        var attachment = inspector.Root.GetProperty("attachments").GetProperty("invoice.xml");
+        Assert.That(attachment.GetProperty("preferredname").GetString(), Is.EqualTo("invoice.xml"));
+        Assert.That(inspector.GetStreamData(attachment.GetProperty("preferredcontents")), Is.EqualTo(content));
+    }
+
+    [Test]
+    public void AttachmentFromMemoryRequiresNameTest()
+    {
+        var operation = DocumentOperation.LoadFile(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        Assert.Throws<ArgumentException>(() => operation.AddAttachment(new DocumentOperation.DocumentAttachment
+        {
+            FileContent = [1, 2, 3]
+        }));
+
+        Assert.Throws<ArgumentException>(() => operation.AddAttachment(new DocumentOperation.DocumentAttachment
+        {
+            FilePath = "attachment.pdf",
+            FileContent = [1, 2, 3],
+            AttachmentName = "attachment.pdf"
+        }));
+    }
+
+    [Test]
+    public void SaveToStreamTest()
+    {
+        var input = GenerateSampleDocument(Colors.Red.Medium, 10);
+        byte[] prefix = [1, 2, 3];
+
+        using var stream = new MemoryStream();
+        stream.Write(prefix);
+
+        DocumentOperation
+            .LoadFile(input)
+            .TakePages("1-3")
+            .Save(stream);
+
+        // the output is written at the current position, and the stream stays open
+        Assert.That(stream.CanWrite, Is.True);
+
+        var written = stream.ToArray();
+        Assert.That(written.Take(prefix.Length), Is.EqualTo(prefix));
+
+        using var inspector = PdfInspector.Load(written.Skip(prefix.Length).ToArray());
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(3));
+    }
+
+    [Test]
+    public void SaveToFailingStreamTest()
+    {
+        var input = GenerateSampleDocument(Colors.Red.Medium, 10);
+        var operation = DocumentOperation.LoadFile(input);
+
+        // the stream's exception reaches the caller instead of crashing the native code
+        var exception = Assert.Throws<IOException>(() => operation.Save(new FailingStream()));
+        Assert.That(exception!.Message, Is.EqualTo(FailingStream.ErrorMessage));
+
+        // the operation remains usable
+        using var inspector = PdfInspector.Load(operation.Save());
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(10));
+    }
+
+    private sealed class FailingStream : Stream
+    {
+        public const string ErrorMessage = "The stream refused the data.";
+
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new IOException(ErrorMessage);
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+    }
+
+    [Test]
+    public void EncryptedInputFromMemoryTest()
+    {
+        var input = GenerateSampleDocument(Colors.Red.Medium, 10);
+
+        var encrypted = DocumentOperation
+            .LoadFile(input)
+            .Encrypt(new DocumentOperation.Encryption256Bit
+            {
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password"
+            })
+            .Save();
+
+        var decrypted = DocumentOperation
+            .LoadFile(encrypted, "owner_password")
+            .Decrypt()
+            .Save();
+
+        using var inspector = PdfInspector.Load(decrypted);
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.False);
+
+        Assert.Catch(() => DocumentOperation.LoadFile(encrypted, "wrong_password").Save());
+    }
+
+    [Test]
+    public void LinearizeToMemoryTest()
+    {
+        var input = GenerateSampleDocument(Colors.Red.Medium, 10);
+
+        var output = DocumentOperation
+            .LoadFile(input)
+            .Linearize()
+            .Save();
+
+        // the linearization dictionary is always located at the beginning of the file
+        var fileHeader = Encoding.Latin1.GetString(output, 0, 1024);
+        Assert.That(fileHeader, Does.Contain("/Linearized"));
+    }
+
+    [Test]
+    public void ExtendMetadataInMemoryTest()
+    {
+        var input = GenerateSampleDocument(Colors.Red.Medium, 10);
+
+        // requires PDF/A-3b
+        var output = DocumentOperation
+            .LoadFile(input)
+            .ExtendMetadata("<rdf:Description xmlns:dc=\"http://purl.org/dc/elements/1.1/\" rdf:about=\"\"></rdf:Description>")
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+
+        var catalog = inspector.Resolve(inspector.Trailer.GetProperty("/Root"));
+        var metadata = inspector.GetStreamText(catalog.GetProperty("/Metadata"));
+        Assert.That(metadata, Does.Contain("http://purl.org/dc/elements/1.1/"));
+    }
+
+    [Test]
+    public void LoadAndMergeGeneratedDocumentsTest()
+    {
+        var output = DocumentOperation
+            .LoadDocument(CreateSampleDocument(Colors.Red.Medium, 3))
+            .MergeDocument(CreateSampleDocument(Colors.Green.Medium, 5))
+            .MergeDocument(CreateSampleDocument(Colors.Blue.Medium, 7), "2-4")
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(3 + 5 + 3));
+    }
+
+    #endregion
+
     private void GenerateSampleDocument(string filePath, Color color, int length)
     {
-        Document
+        File.WriteAllBytes(filePath, GenerateSampleDocument(color, length));
+    }
+
+    private static byte[] GenerateSampleDocument(Color color, int length)
+    {
+        return CreateSampleDocument(color, length).GeneratePdf();
+    }
+
+    private static IDocument CreateSampleDocument(Color color, int length)
+    {
+        return Document
             .Create(document =>
             {
                 document.Page(page =>
@@ -487,7 +777,6 @@ public class DocumentOperationTests
             .WithSettings(new DocumentSettings
             {
                 PDFA_Conformance = PDFA_Conformance.PDFA_3B
-            })
-            .GeneratePdf(filePath);
+            });
     }
 } 
