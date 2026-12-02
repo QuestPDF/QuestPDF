@@ -141,7 +141,8 @@ public class DocumentOperationExamples
         var sourceDocument = CreateSampleDocument(Colors.Cyan.Lighten3, 7).GeneratePdf();
         var attachmentContent = Encoding.UTF8.GetBytes("Hello, World!");
 
-        // any writable stream works, such as a web response
+        // the output is written synchronously to any writable stream, here a file;
+        // to return it from an ASP.NET Core endpoint, call Save() and return the byte array as a file result
         using var resultStream = File.Create($"{prefix}-result.pdf");
 
         DocumentOperation

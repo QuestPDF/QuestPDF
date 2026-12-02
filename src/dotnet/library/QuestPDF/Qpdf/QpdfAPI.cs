@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text;
+using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Skia;
 
 namespace QuestPDF.Qpdf;
@@ -114,7 +115,7 @@ static class QpdfAPI
 
             if (buffer == IntPtr.Zero)
             {
-                throw new Exception(
+                throw new DocumentOperationException(
                     "QuestPDF could not extend the document metadata because the document does not contain any XMP metadata. " +
                     "If the document is generated with QuestPDF, please enable the PDF/A or PDF/UA conformance in the DocumentSettings.");
             }
@@ -146,7 +147,7 @@ static class QpdfAPI
             // if writing to the output stream failed, that exception is the real cause
             output?.WriteException?.Throw();
 
-            throw new Exception($"QuestPDF could not perform document operation:\n\n{error}");
+            throw new DocumentOperationException($"QuestPDF could not perform document operation:\n\n{error}");
         }
     }
 
