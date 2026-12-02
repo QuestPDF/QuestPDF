@@ -24,15 +24,17 @@ static class QpdfAPI
         return API.questpdf_get_compatibility_version();
     }
 
-    // inputBuffers: input files, keyed by buffer name (without the prefix)
+    // inputBuffers: input files that the job refers to by QpdfInputBuffer.Reference
     // outputStream: receives the output when the job's output file is OutputBufferReference
     public static void ExecuteJob(
         string jobJson,
         Func<byte[], byte[]>? transformMetadata = null,
-        IReadOnlyDictionary<string, byte[]>? inputBuffers = null,
+        IReadOnlyList<QpdfInputBuffer>? inputBuffers = null,
         Stream? outputStream = null)
     {
         QpdfNativeDependencyCompatibilityChecker.Test();
+
+        inputBuffers ??= [];
 
         // create StringBuilder that will store the error message
         var error = new StringBuilder();
@@ -94,12 +96,12 @@ static class QpdfAPI
 
         void RegisterBuffers()
         {
-            foreach (var inputBuffer in inputBuffers ?? new Dictionary<string, byte[]>())
+            foreach (var inputBuffer in inputBuffers)
             {
-                var inputHandle = GCHandle.Alloc(inputBuffer.Value, GCHandleType.Pinned);
+                var inputHandle = GCHandle.Alloc(inputBuffer.Content, GCHandleType.Pinned);
                 inputHandles.Add(inputHandle);
 
-                ThrowOnJobError(API.qpdfjob_register_buffer_input(jobHandle, inputBuffer.Key, inputHandle.AddrOfPinnedObject(), (UIntPtr)inputBuffer.Value.Length));
+                ThrowOnJobError(API.qpdfjob_register_buffer_input(jobHandle, inputBuffer.Name, inputHandle.AddrOfPinnedObject(), (UIntPtr)inputBuffer.Content.Length));
             }
 
             if (output == null)
@@ -147,7 +149,13 @@ static class QpdfAPI
             // if writing to the output stream failed, that exception is the real cause
             output?.WriteException?.Throw();
 
-            throw new DocumentOperationException($"QuestPDF could not perform document operation:\n\n{error}");
+            // qpdf refers to in-memory inputs by their buffer references, which mean nothing to the user
+            var message = error.ToString();
+
+            foreach (var inputBuffer in inputBuffers)
+                message = message.Replace(inputBuffer.Reference, inputBuffer.Description);
+
+            throw new DocumentOperationException($"QuestPDF could not perform document operation:\n\n{message}");
         }
     }
 
