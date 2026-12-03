@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using QuestPDF.Infrastructure;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
@@ -29,14 +30,23 @@ namespace QuestPDF.Helpers
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
         public PageSize(float width, float height)
         {
-            if (width < 0)
-                throw new ArgumentOutOfRangeException(nameof(width), "Page width must be greater than 0.");
-            
-            if (height < 0)
-                throw new ArgumentOutOfRangeException(nameof(height), "Page height must be greater than 0.");
+            ValidatePageSize(width);
+            ValidatePageSize(height);
             
             Width = width;
             Height = height;
+        }
+        
+        private static void ValidatePageSize(float value, [CallerArgumentExpression("value")] string parameterName = "")
+        {
+            if (float.IsNaN(value))
+                throw new ArgumentOutOfRangeException(parameterName, value, "The page size must be a number.");
+            
+            if (value < 0)
+                throw new ArgumentOutOfRangeException(parameterName, value, "The page size must be greater than or equal to 0.");
+            
+            if (value > Size.Max.Width)
+                throw new ArgumentOutOfRangeException(parameterName, value, "The page size cannot be larger than 14,400 points (200 inches), the maximum page size of the PDF format.");
         }
 
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "new PageSize(21.Cm(), 29.7.Cm()).")]
