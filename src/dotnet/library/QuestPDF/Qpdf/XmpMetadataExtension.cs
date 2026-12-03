@@ -46,6 +46,22 @@ static class XmpMetadataExtension
         return SaveMetadata(document);
     }
 
+    /// <summary>
+    /// Checks that the content is well-formed XML where it is passed, instead of when the document is saved.
+    /// It is parsed the same way as in <see cref="Extend"/>, so content accepted here is also accepted there.
+    /// </summary>
+    public static void ValidateContent(string content, string parameterName)
+    {
+        try
+        {
+            ParseContent(content);
+        }
+        catch (XmlException exception)
+        {
+            throw new ArgumentException($"The metadata is not well-formed XML. {exception.Message}", parameterName, exception);
+        }
+    }
+
     private static bool TryMoveExtensionSchemas(XElement rdf, XElement description)
     {
         var existingBag = rdf.Descendants(ExtensionSchemasElementName).Elements(BagElementName).FirstOrDefault();

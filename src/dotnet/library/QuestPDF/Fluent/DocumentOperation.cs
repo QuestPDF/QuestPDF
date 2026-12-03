@@ -274,6 +274,7 @@ public sealed class DocumentOperation
         if (fileContent == null)
             throw new ArgumentNullException(nameof(fileContent));
 
+        ValidatePdfFileContent(fileContent, nameof(fileContent));
         PageSelectorValidator.Validate(pageSelector, nameof(pageSelector));
 
         var operation = new DocumentOperation();
@@ -323,6 +324,13 @@ public sealed class DocumentOperation
         return inputBuffer.Reference;
     }
 
+    private static void ValidatePdfFileContent(byte[] fileContent, string parameterName)
+    {
+        // unlike a damaged file, which qpdf may still repair, an empty one can never be read
+        if (fileContent.Length == 0)
+            throw new ArgumentException("The file content is empty. Please provide a PDF file.", parameterName);
+    }
+
     private static void ValidateInputSource(string? filePath, byte[]? fileContent)
     {
         if (filePath != null && fileContent != null)
@@ -332,10 +340,11 @@ public sealed class DocumentOperation
             throw new ArgumentException("Please specify either the FilePath or the FileContent property.");
     }
 
+    /// <summary>
+    /// Expects exactly one source, as checked by <see cref="ValidateInputSource"/>.
+    /// </summary>
     private string GetInputFile(string? filePath, byte[]? fileContent, string methodName)
     {
-        ValidateInputSource(filePath, fileContent);
-
         return fileContent != null
             ? RegisterInputBuffer(fileContent, methodName)
             : PathHelpers.ResolveResourceFilePath(filePath!);
@@ -371,6 +380,7 @@ public sealed class DocumentOperation
         if (fileContent == null)
             throw new ArgumentNullException(nameof(fileContent));
 
+        ValidatePdfFileContent(fileContent, nameof(fileContent));
         PageSelectorValidator.Validate(pageSelector, nameof(pageSelector));
 
         return MergeInputFile(RegisterInputBuffer(fileContent, nameof(Merge)), pageSelector, password);
@@ -435,6 +445,8 @@ public sealed class DocumentOperation
         if (fileContent == null)
             throw new ArgumentNullException(nameof(fileContent));
 
+        ValidatePdfFileContent(fileContent, nameof(fileContent));
+
         return Underlay(new LayerConfiguration { FileContent = fileContent });
     }
 
@@ -482,11 +494,18 @@ public sealed class DocumentOperation
         if (fileContent == null)
             throw new ArgumentNullException(nameof(fileContent));
 
+        ValidatePdfFileContent(fileContent, nameof(fileContent));
+
         return Overlay(new LayerConfiguration { FileContent = fileContent });
     }
 
     private JobConfiguration.LayerConfiguration CreateLayer(LayerConfiguration configuration, string methodName)
     {
+        ValidateInputSource(configuration.FilePath, configuration.FileContent);
+
+        if (configuration.FileContent != null)
+            ValidatePdfFileContent(configuration.FileContent, nameof(LayerConfiguration.FileContent));
+
         PageSelectorValidator.Validate(configuration.TargetPages, nameof(LayerConfiguration.TargetPages));
         PageSelectorValidator.Validate(configuration.SourcePages, nameof(LayerConfiguration.SourcePages));
         PageSelectorValidator.Validate(configuration.RepeatSourcePages, nameof(LayerConfiguration.RepeatSourcePages));
@@ -522,6 +541,7 @@ public sealed class DocumentOperation
         if (metadata == null)
             throw new ArgumentNullException(nameof(metadata));
 
+        XmpMetadataExtension.ValidateContent(metadata, nameof(metadata));
         MetadataExtensions.Add(metadata);
         return this;
     }
@@ -535,8 +555,6 @@ public sealed class DocumentOperation
         if (attachment == null)
             throw new ArgumentNullException(nameof(attachment));
 
-        Configuration.AddAttachment ??= new List<JobConfiguration.AddDocumentAttachment>();
-
         ValidateInputSource(attachment.FilePath, attachment.FileContent);
 
         if (attachment.FileContent != null && attachment.AttachmentName == null)
@@ -549,6 +567,7 @@ public sealed class DocumentOperation
         var fileName = fileInfo?.Name ?? attachment.AttachmentName!;
         var currentTime = DateTime.UtcNow;
 
+        Configuration.AddAttachment ??= new List<JobConfiguration.AddDocumentAttachment>();
         Configuration.AddAttachment.Add(new JobConfiguration.AddDocumentAttachment
         {
             Key = attachment.Key ?? fileName,
@@ -573,7 +592,7 @@ public sealed class DocumentOperation
         
         string GetFormattedDate(DateTime? value, DateTime defaultValue)
         {
-            return $"D:{(value ?? defaultValue).ToUniversalTime():yyyyMMddHHmmsss}Z";
+            return $"D:{(value ?? defaultValue).ToUniversalTime():yyyyMMddHHmmss}Z";
         }
         
         string? GetRelationship(DocumentAttachmentRelationship? relationship)
@@ -675,6 +694,16 @@ public sealed class DocumentOperation
     {
         ValidateEncryption(encryption);
 
+        // unlike the older methods, 256-bit encryption doesn't use the user password in place of an empty owner password,
+        // so the document would open with full rights without any password (qpdf rejects it only when the document is saved)
+        if (encryption.OwnerPassword.Length == 0 && !string.IsNullOrEmpty(encryption.UserPassword))
+        {
+            throw new ArgumentException(
+                "The OwnerPassword property must not be empty when the UserPassword property is set. " +
+                "With 256-bit encryption, an empty owner password would let anyone open the document with full rights, without any password.",
+                nameof(encryption));
+        }
+
         Configuration.Encrypt = new JobConfiguration.EncryptionSettings
         {
             UserPassword = encryption.UserPassword ?? string.Empty,
@@ -703,7 +732,7 @@ public sealed class DocumentOperation
             throw new ArgumentException("The OwnerPassword property is required to encrypt the document.", nameof(encryption));
     }
 
-    private string FormatBooleanFlag(bool value)
+    private static string FormatBooleanFlag(bool value)
     {
         return value ? "y" : "n";
     }
