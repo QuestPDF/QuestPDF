@@ -707,6 +707,35 @@ public class DocumentOperationTests
     }
 
     [Test]
+    public void Encrypt256WithUserPasswordRequiresNonEmptyOwnerPasswordTest()
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        var encryption = new DocumentOperation.Encryption256Bit
+        {
+            UserPassword = "user_password",
+            OwnerPassword = ""
+        };
+
+        Assert.That(() => operation.Encrypt(encryption), Throws.ArgumentException.With.Property("ParamName").EqualTo("encryption"));
+    }
+
+    /// <summary>
+    /// Without a user password, an empty owner password gives no false sense of protection, and qpdf accepts it.
+    /// </summary>
+    [Test]
+    public void Encrypt256WithEmptyOwnerPasswordAndNoUserPasswordTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Encrypt(new DocumentOperation.Encryption256Bit { OwnerPassword = "" })
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.True);
+    }
+
+    [Test]
     public void NullArgumentsAreRejectedTest()
     {
         var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
@@ -732,7 +761,26 @@ public class DocumentOperationTests
             Assert.That(() => operation.Save((Stream)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("stream"));
         });
     }
-    
+
+    /// <summary>
+    /// qpdf rejects an empty file as well, but only when the document is saved, after several lines of repair warnings.
+    /// </summary>
+    [Test]
+    public void EmptyFileContentIsRejectedImmediatelyTest()
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => DocumentOperation.Load(Array.Empty<byte>()), Throws.ArgumentException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.Merge(Array.Empty<byte>()), Throws.ArgumentException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.Overlay(Array.Empty<byte>()), Throws.ArgumentException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.Underlay(Array.Empty<byte>()), Throws.ArgumentException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.Overlay(new DocumentOperation.LayerConfiguration { FileContent = [] }), Throws.ArgumentException.With.Property("ParamName").EqualTo("FileContent"));
+            Assert.That(() => operation.Underlay(new DocumentOperation.LayerConfiguration { FileContent = [] }), Throws.ArgumentException.With.Property("ParamName").EqualTo("FileContent"));
+        });
+    }
+
     [TestCase("", 10)]
     [TestCase("5", 1)]
     [TestCase("05", 1)]
@@ -843,6 +891,15 @@ public class DocumentOperationTests
         var catalog = inspector.Resolve(inspector.Trailer.GetProperty("/Root"));
         var metadata = inspector.GetStreamText(catalog.GetProperty("/Metadata"));
         Assert.That(metadata, Does.Contain("http://purl.org/dc/elements/1.1/"));
+    }
+
+    [Test]
+    public void ExtendMetadataWithInvalidXmlIsRejectedImmediatelyTest()
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        // the closing rdf:Description tag is missing
+        Assert.That(() => operation.ExtendMetadata("<rdf:Description rdf:about=\"\">"), Throws.ArgumentException.With.Property("ParamName").EqualTo("metadata"));
     }
 
     [Test]
@@ -1078,6 +1135,50 @@ public class DocumentOperationTests
     }
 
     [Test]
+    public void AttachmentDatesTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .AddAttachment(new DocumentOperation.DocumentAttachment
+            {
+                FileContent = [1, 2, 3],
+                AttachmentName = "data.bin",
+                CreationDate = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc),
+                ModificationDate = new DateTime(2026, 11, 12, 13, 14, 15, DateTimeKind.Utc)
+            })
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+
+        // read from the file itself: the qpdf attachment summary reports the creation date as the modification date
+        var attachment = inspector.Root.GetProperty("attachments").GetProperty("data.bin");
+        var parameters = inspector.Resolve(attachment.GetProperty("preferredcontents")).GetProperty("dict").GetProperty("/Params");
+        Assert.That(parameters.GetProperty("/CreationDate").GetString(), Is.EqualTo("u:D:20260102030405Z"));
+        Assert.That(parameters.GetProperty("/ModDate").GetString(), Is.EqualTo("u:D:20261112131415Z"));
+    }
+
+    /// <summary>
+    /// Unlike a PDF input, an attachment may be an empty file.
+    /// </summary>
+    [Test]
+    public void EmptyAttachmentFromMemoryIsAllowedTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .AddAttachment(new DocumentOperation.DocumentAttachment
+            {
+                FileContent = [],
+                AttachmentName = "notes.txt"
+            })
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+
+        var attachment = inspector.Root.GetProperty("attachments").GetProperty("notes.txt");
+        Assert.That(inspector.GetStreamData(attachment.GetProperty("preferredcontents")), Is.Empty);
+    }
+
+    [Test]
     public void AttachmentFromMemoryRequiresNameTest()
     {
         var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
@@ -1139,6 +1240,15 @@ public class DocumentOperationTests
 
         // the internal buffer reference is replaced, not shown next to the description
         Assert.That(exception.Message, Does.Not.Contain("qpdf-buffer"));
+    }
+
+    [Test]
+    public void ErrorDoesNotShowQpdfMessagePrefixTest()
+    {
+        var operation = DocumentOperation.Load("not a PDF file"u8.ToArray());
+
+        var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
+        Assert.That(exception!.Message, Does.Not.Contain("qpdfjob json"));
     }
 
     [Test]
