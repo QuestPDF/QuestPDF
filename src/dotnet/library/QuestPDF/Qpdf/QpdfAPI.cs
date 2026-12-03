@@ -149,8 +149,8 @@ static class QpdfAPI
             // if writing to the output stream failed, that exception is the real cause
             output?.WriteException?.Throw();
 
-            // qpdf refers to in-memory inputs by their buffer references, which mean nothing to the user
-            var message = error.ToString();
+            // the qpdf prefix and the buffer references of in-memory inputs mean nothing to the user
+            var message = error.Replace(JobMessagePrefix, string.Empty).ToString();
 
             foreach (var inputBuffer in inputBuffers)
                 message = message.Replace(inputBuffer.Reference, inputBuffer.Description);
@@ -160,6 +160,9 @@ static class QpdfAPI
     }
 
     private const int JobResultError = 2;
+
+    // qpdf starts its messages with this prefix when the job is configured from JSON
+    private const string JobMessagePrefix = "qpdfjob json: ";
 
     #region Output Stream
 
