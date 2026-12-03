@@ -349,8 +349,8 @@ public class TableExamples
                             {
                                 ("Letter (ANSI A)", 8.5m, 11),
                                 ("Legal", 8.5m, 14),
-                                ("Ledger (ANSI B)", 11, 17),
-                                ("Tabloid (ANSI B)", 17, 11),
+                                ("Tabloid (ANSI B)", 11, 17),
+                                ("Ledger (ANSI B)", 17, 11),
                                 ("ANSI C", 22, 17),
                                 ("ANSI D", 34, 22),
                                 ("ANSI E", 44, 34)

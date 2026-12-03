@@ -101,8 +101,8 @@ namespace QuestPDF.Helpers
         public static PageSize Executive { get; } = new(522, 756);
         public static PageSize Letter { get; } = new(612, 792);
         public static PageSize Legal { get; } = new(612, 1008);
-        public static PageSize Ledger { get; } = new(792, 1224);
-        public static PageSize Tabloid { get; } = new(1224, 792);
+        public static PageSize Ledger { get; } = new(1224, 792);
+        public static PageSize Tabloid { get; } = new(792, 1224);
 
         public static PageSize ARCH_A { get; } = new(648, 864);
         public static PageSize ARCH_B { get; } = new(864, 1296);
