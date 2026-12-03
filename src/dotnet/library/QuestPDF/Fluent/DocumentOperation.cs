@@ -618,14 +618,12 @@ public sealed class DocumentOperation
     
     /// <summary>
     /// Encrypts the document using 40-bit encryption, applying specified owner and user passwords along with defined permissions.
+    /// When encryption is set more than once, the last call decides how the output is encrypted.
     /// </summary>
     public DocumentOperation Encrypt(Encryption40Bit encryption)
     {
         ValidateEncryption(encryption);
 
-        if (Configuration.Encrypt != null)
-            throw new InvalidOperationException("Encryption process can be set only once");
-        
         Configuration.Encrypt = new JobConfiguration.EncryptionSettings
         {
             UserPassword = encryption.UserPassword ?? string.Empty,
@@ -644,14 +642,12 @@ public sealed class DocumentOperation
     
     /// <summary>
     /// Encrypts the document using 128-bit encryption, applying specified owner and user passwords along with defined permissions.
+    /// When encryption is set more than once, the last call decides how the output is encrypted.
     /// </summary>
     public DocumentOperation Encrypt(Encryption128Bit encryption)
     {
         ValidateEncryption(encryption);
 
-        if (Configuration.Encrypt != null)
-            throw new InvalidOperationException("Encryption process can be set only once");
-        
         Configuration.Encrypt = new JobConfiguration.EncryptionSettings
         {
             UserPassword = encryption.UserPassword ?? string.Empty,
@@ -673,14 +669,12 @@ public sealed class DocumentOperation
     
     /// <summary>
     /// Encrypts the document using 256-bit encryption, applying specified owner and user passwords along with defined permissions.
+    /// When encryption is set more than once, the last call decides how the output is encrypted.
     /// </summary>
     public DocumentOperation Encrypt(Encryption256Bit encryption)
     {
         ValidateEncryption(encryption);
 
-        if (Configuration.Encrypt != null)
-            throw new InvalidOperationException("Encryption process can be set only once");
-        
         Configuration.Encrypt = new JobConfiguration.EncryptionSettings
         {
             UserPassword = encryption.UserPassword ?? string.Empty,

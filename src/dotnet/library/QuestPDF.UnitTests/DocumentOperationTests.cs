@@ -651,6 +651,28 @@ public class DocumentOperationTests
         Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.True);
     }
 
+    [Test]
+    public void EncryptCalledTwiceUsesLastSettingsTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Encrypt(new DocumentOperation.Encryption128Bit
+            {
+                UserPassword = "first_user_password",
+                OwnerPassword = "first_owner_password"
+            })
+            .Encrypt(new DocumentOperation.Encryption256Bit
+            {
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password"
+            })
+            .Save();
+
+        // revision 6 is 256-bit AES, revision 4 would be the first 128-bit settings
+        using var inspector = PdfInspector.Load(output, "user_password");
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("parameters").GetProperty("R").GetInt32(), Is.EqualTo(6));
+    }
+
     /// <summary>
     /// Removing the restrictions concerns the loaded file, so the output is still encrypted as configured.
     /// </summary>
