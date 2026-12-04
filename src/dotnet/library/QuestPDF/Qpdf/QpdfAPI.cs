@@ -142,12 +142,12 @@ static class QpdfAPI
 
         void ThrowOnJobError(int jobResultId)
         {
+            // if writing to the output stream failed, that exception is the real cause
+            output?.WriteException?.Throw();
+            
             // 0 = success, 1 = undefined, 2 = error, 3 = warning
             if (jobResultId != JobResultError)
                 return;
-
-            // if writing to the output stream failed, that exception is the real cause
-            output?.WriteException?.Throw();
 
             // the qpdf prefix and the buffer references of in-memory inputs mean nothing to the user
             var message = error.Replace(JobMessagePrefix, string.Empty).ToString();
@@ -168,7 +168,7 @@ static class QpdfAPI
 
     /// <summary>
     /// Writes the output that qpdf passes in chunks to the target stream.
-    /// Exceptions can't pass through native code, so they are stored and rethrown after the job fails.
+    /// Exceptions can't pass through native code, so they are stored and rethrown once qpdf has written the output.
     /// </summary>
     private sealed class OutputStreamWriter(Stream targetStream)
     {
