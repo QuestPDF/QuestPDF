@@ -12,5 +12,10 @@ namespace QuestPDF.Drawing.Exceptions
         {
 
         }
+
+        internal DocumentOperationException(string message, Exception innerException) : base(message, innerException)
+        {
+
+        }
     }
 }

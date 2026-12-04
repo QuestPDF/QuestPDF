@@ -903,6 +903,46 @@ public class DocumentOperationTests
     }
 
     [Test]
+    public void ExtendMetadataOfDocumentWithoutRdfElementTest()
+    {
+        // the XMP stays well-formed, but its rdf:RDF element is renamed
+        var document = ReplaceSameLengthText(GenerateSampleDocument(Colors.Red.Medium, 1), "rdf:RDF", "rdf:Rdf");
+
+        var operation = DocumentOperation
+            .Load(document)
+            .ExtendMetadata("<rdf:Description rdf:about=\"\"></rdf:Description>");
+
+        var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
+        Assert.That(exception!.Message, Does.Contain("rdf:RDF"));
+    }
+
+    [Test]
+    public void ExtendMetadataOfDocumentWithMalformedXmpTest()
+    {
+        // the closing tag no longer matches the opening one
+        var document = ReplaceSameLengthText(GenerateSampleDocument(Colors.Red.Medium, 1), "</rdf:RDF>", "</rdf:Rdf>");
+
+        var operation = DocumentOperation
+            .Load(document)
+            .ExtendMetadata("<rdf:Description rdf:about=\"\"></rdf:Description>");
+
+        var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
+        Assert.That(exception!.InnerException, Is.TypeOf<System.Xml.XmlException>());
+    }
+
+    // a replacement of the same length keeps the stream lengths and the cross-reference offsets valid
+    private static byte[] ReplaceSameLengthText(byte[] document, string oldValue, string newValue)
+    {
+        Assert.That(newValue.Length, Is.EqualTo(oldValue.Length));
+
+        // Latin1 maps every byte to one character and back, so binary content survives
+        var text = Encoding.Latin1.GetString(document);
+        Assert.That(text, Does.Contain(oldValue));
+
+        return Encoding.Latin1.GetBytes(text.Replace(oldValue, newValue));
+    }
+
+    [Test]
     public void SaveOverInputFileTest()
     {
         var directory = CreateEmptyDirectory("save-over-input");
