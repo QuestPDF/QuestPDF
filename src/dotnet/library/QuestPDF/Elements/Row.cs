@@ -9,8 +9,8 @@ namespace QuestPDF.Elements
     internal enum RowItemType
     {
         Auto,
-        Constant,
-        Relative
+        Fixed,
+        Flex
     }
 
     internal sealed class RowItem : ContainerElement
@@ -61,7 +61,7 @@ namespace QuestPDF.Elements
             UpdateItemsWidth(availableSpace.Width);
             
             if (AnyItemHasNegativeWidth())
-                return SpacePlan.Wrap("One of the items has a negative size, indicating insufficient horizontal space. Usually, constant items require more space than is available, potentially causing other content to overflow.");
+                return SpacePlan.Wrap("One of the items has a negative size, indicating insufficient horizontal space. Usually, fixed items require more space than is available, potentially causing other content to overflow.");
             
             using var renderingCommands = PlanLayout(availableSpace);
 
@@ -174,7 +174,7 @@ namespace QuestPDF.Elements
 
             foreach (var item in Items)
             {
-                if (item.Type == RowItemType.Relative)
+                if (item.Type == RowItemType.Flex)
                     item.Width = item.Size * widthPerRelativeUnit;
                 
                 else
@@ -191,7 +191,7 @@ namespace QuestPDF.Elements
                     if (item.Type == RowItemType.Auto && item.Size == 0)
                         item.Size = item.Measure(Size.Max).Width;
 
-                    if (item.Type == RowItemType.Relative)
+                    if (item.Type == RowItemType.Flex)
                         relativeWidth += item.Size;
                     
                     else

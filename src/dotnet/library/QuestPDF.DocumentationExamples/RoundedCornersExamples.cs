@@ -78,11 +78,11 @@ public class RoundedCornersExamples
                         .CornerRadius(15)
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.ConstantColumn(100);
-                                columns.RelativeColumn();
-                                columns.ConstantColumn(150);
+                                columns.Fixed(100);
+                                columns.Flex();
+                                columns.Fixed(150);
                             });
                             
                             table.Header(header =>

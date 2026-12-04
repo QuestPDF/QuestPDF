@@ -175,11 +175,11 @@ public class PageExamples
 
                         column.Item().Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.RelativeColumn();
-                                columns.ConstantColumn(75);
-                                columns.ConstantColumn(125);
+                                columns.Flex();
+                                columns.Fixed(75);
+                                columns.Fixed(125);
                             });
 
                             table.Cell().Style(HeaderCell).Text("وصف السلعة"); // item description

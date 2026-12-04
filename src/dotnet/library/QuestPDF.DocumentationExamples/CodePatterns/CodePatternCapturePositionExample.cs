@@ -25,9 +25,9 @@ public class CodePatternCapturePositionExample
                         {
                             row.Spacing(25);
 
-                            row.ConstantItem(0).Dynamic(new DynamicTextSpanPositionCapture());
+                            row.FixedItem(0).Dynamic(new DynamicTextSpanPositionCapture());
 
-                            row.RelativeItem().CaptureContentPosition("container").Text(text =>
+                            row.FlexItem().CaptureContentPosition("container").Text(text =>
                             {
                                 text.Justify();
                                 

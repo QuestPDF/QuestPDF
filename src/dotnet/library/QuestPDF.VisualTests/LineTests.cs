@@ -124,8 +124,8 @@ public class LineTests
                 .Width(400)
                 .Row(row =>
                 {
-                    row.RelativeItem().LineHorizontal(10);
-                    row.RelativeItem().Column(column =>
+                    row.FlexItem().LineHorizontal(10);
+                    row.FlexItem().Column(column =>
                     {
                         column.Item().Height(300).Background(Colors.Blue.Lighten1);
                         column.Item().Height(200).Background(Colors.Blue.Lighten3);
@@ -144,8 +144,8 @@ public class LineTests
                 .Width(400)
                 .Row(row =>
                 {
-                    row.RelativeItem().Repeat().LineHorizontal(10);
-                    row.RelativeItem().Column(column =>
+                    row.FlexItem().Repeat().LineHorizontal(10);
+                    row.FlexItem().Column(column =>
                     {
                         column.Item().Height(300).Background(Colors.Blue.Lighten1);
                         column.Item().Height(200).Background(Colors.Blue.Lighten3);

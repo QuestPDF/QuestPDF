@@ -688,7 +688,7 @@ public class ColumnTests
             {
                 content.Row(row =>
                 {
-                    row.RelativeItem().Column(column =>
+                    row.FlexItem().Column(column =>
                     {
                         column.Item().PaddingLeft(10).KeepTogether().Mock("a").ContinuousBlock(50, 150);
                     });
@@ -924,8 +924,8 @@ public class ColumnTests
             {
                 content.Row(row =>
                 {
-                    row.RelativeItem().Column(column => column.Item().Mock("a").SolidBlock(50, 30));
-                    row.RelativeItem().Column(column => column.Item().Mock("b").ContinuousBlock(50, 150));
+                    row.FlexItem().Column(column => column.Item().Mock("a").SolidBlock(50, 30));
+                    row.FlexItem().Column(column => column.Item().Mock("b").ContinuousBlock(50, 150));
                 });
             })
             .ExpectDrawResult(document =>

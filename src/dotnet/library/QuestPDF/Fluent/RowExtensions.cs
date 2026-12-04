@@ -40,50 +40,51 @@ namespace QuestPDF.Fluent
             return item;
         }
         
-        [Obsolete("This element has been renamed since version 2022.2. Please use the RelativeItem method.")]
+        [Obsolete("This element has been renamed since version 2022.2. Please use the FlexItem method.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public IContainer RelativeColumn(float size = 1)
         {
-            return Item(RowItemType.Relative, size);
+            return Item(RowItemType.Flex, size);
         }
         
-        [Obsolete("This element has been renamed since version 2022.2. Please use the ConstantItem method.")]
+        [Obsolete("This element has been renamed since version 2022.2. Please use the FixedItem method.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public IContainer ConstantColumn(float size)
         {
-            return Item(RowItemType.Constant, size);
+            return Item(RowItemType.Fixed, size);
         }
 
         /// <summary>
-        /// Adds a new item to the row element. This item occupies space proportionally to other relative items.
+        /// Adds a new item to the row element. This item takes a share of the width left by other items, in proportion to its weight.
         /// </summary>
         /// <example>
-        /// For a row element with a width of 100 points that has three items (a relative item of size 1, a relative item of size 5, and a constant item of size 10 points),
+        /// For a row element with a width of 100 points that has three items (a flex item of weight 1, a flex item of weight 5, and a fixed item of 10 points),
         /// the items will occupy sizes of 15 points, 75 points, and 10 points respectively.
         /// </example>
+        /// <param name="weight">Decides how the width left by other items is shared between flex items. An item of weight 2 is twice as wide as an item of weight 1.</param>
         /// <returns>The container of the newly added item.</returns>
-        public IContainer RelativeItem(float size = 1)
+        public IContainer FlexItem(float weight = 1)
         {
-            if (size <= 0)
-                throw new ArgumentOutOfRangeException(nameof(size), "The relative item size must be greater than zero.");
+            if (weight <= 0)
+                throw new ArgumentOutOfRangeException(nameof(weight), "The flex item weight must be greater than zero.");
             
-            return Item(RowItemType.Relative, size);
+            return Item(RowItemType.Flex, weight);
         }
         
         /// <summary>
-        /// Adds a new item to the row element with a specified constant size.
+        /// Adds a new item to the row element with a fixed width.
         /// </summary>
         /// <returns>The container of the newly created item.</returns>
-        /// <param name="size">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
+        /// <param name="width">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
-        public IContainer ConstantItem(float size)
+        public IContainer FixedItem(float width)
         {
-            if (size < 0)
-                throw new ArgumentOutOfRangeException(nameof(size), "The constant item size cannot be negative.");
+            if (width < 0)
+                throw new ArgumentOutOfRangeException(nameof(width), "The fixed item width cannot be negative.");
             
-            return Item(RowItemType.Constant, size);
+            return Item(RowItemType.Fixed, width);
         }
 
         /// <summary>
@@ -111,13 +112,22 @@ namespace QuestPDF.Fluent
             Spacing(spacing.ToPoints(unit));
         }
         
-        /// <inheritdoc cref="ConstantItem(float)" />
-        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "ConstantItem(5.Cm()).")]
+        /// <inheritdoc cref="FlexItem(float)" />
+        [Obsolete("This element has been renamed since version 2026.12. Please use the FlexItem method.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public IContainer ConstantItem(float size, Unit unit)
+        public IContainer RelativeItem(float size = 1)
         {
-            return ConstantItem(size.ToPoints(unit));
+            return FlexItem(size);
+        }
+        
+        /// <inheritdoc cref="FixedItem(float)" />
+        [Obsolete("This element has been renamed since version 2026.12. Please use the FixedItem method with a value in points, for example: FixedItem(50) or FixedItem(2.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public IContainer ConstantItem(float size, Unit unit = Unit.Point)
+        {
+            return FixedItem(size.ToPoints(unit));
         }
         
         #endregion

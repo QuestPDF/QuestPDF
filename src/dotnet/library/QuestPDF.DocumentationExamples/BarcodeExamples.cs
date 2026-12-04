@@ -33,7 +33,7 @@ public class BarcodeExamples
                             
                             row.Spacing(20);
 
-                            row.RelativeItem().Text(text =>
+                            row.FlexItem().Text(text =>
                             {
                                 text.ParagraphSpacing(10);
                                 
@@ -89,7 +89,7 @@ public class BarcodeExamples
                             
                             row.Spacing(20);
 
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .AlignMiddle()
                                 .Text(text =>
                                 {
@@ -100,7 +100,7 @@ public class BarcodeExamples
                                     text.Hyperlink("Learn more", url).Underline().FontColor(Colors.Blue.Darken2);
                                 });
                             
-                            row.ConstantItem(5.Cm())
+                            row.FixedItem(5.Cm())
                                 .AspectRatio(1)
                                 .Background(Colors.White)
                                 .Svg(size =>

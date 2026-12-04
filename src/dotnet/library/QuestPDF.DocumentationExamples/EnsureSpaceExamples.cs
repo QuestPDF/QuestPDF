@@ -28,10 +28,10 @@ public class EnsureSpaceExamples
                                 .EnsureSpace(100)
                                 .Table(table =>
                                 {
-                                    table.ColumnsDefinition(columns =>
+                                    table.Columns(columns =>
                                     {
-                                        columns.ConstantColumn(40);
-                                        columns.RelativeColumn();
+                                        columns.Fixed(40);
+                                        columns.Flex();
                                     });
 
                                     foreach (var i in Enumerable.Range(1, 12))
@@ -67,10 +67,10 @@ public class EnsureSpaceExamples
                             column.Item()
                                 .Table(table =>
                                 {
-                                    table.ColumnsDefinition(columns =>
+                                    table.Columns(columns =>
                                     {
-                                        columns.ConstantColumn(40);
-                                        columns.RelativeColumn();
+                                        columns.Fixed(40);
+                                        columns.Flex();
                                     });
 
                                     foreach (var i in Enumerable.Range(1, 12))

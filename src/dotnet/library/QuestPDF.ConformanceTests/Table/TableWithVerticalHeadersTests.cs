@@ -24,12 +24,12 @@ internal class TableWithVerticalHeadersTests : ConformanceTestBase
                         .SemanticTable()
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.RelativeColumn();
-                                columns.RelativeColumn();
-                                columns.RelativeColumn();
-                                columns.RelativeColumn();
+                                columns.Flex();
+                                columns.Flex();
+                                columns.Flex();
+                                columns.Flex();
                             });
                             
                             table.Header(header =>

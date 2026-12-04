@@ -32,7 +32,7 @@ public class RotateExamples
                                 .PaddingHorizontal(15)
                                 .LineVertical(2).LineColor(Colors.Blue.Medium);
                             
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Background(Colors.Blue.Lighten5)
                                 .Padding(15)
                                 .Text(text =>

@@ -36,14 +36,14 @@ public class RepeatExamples
                             {
                                 column.Item().Row(row =>
                                 {
-                                    row.RelativeItem(2)
+                                    row.FlexItem(2)
                                         .Border(1)
                                         .Background(Colors.Grey.Lighten3)
                                         .Padding(15)
                                         .Repeat()
                                         .Text(term.Item1);
 
-                                    row.RelativeItem(3)
+                                    row.FlexItem(3)
                                         .Border(1)
                                         .Padding(15)
                                         .Text(term.Item2);

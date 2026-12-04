@@ -130,11 +130,11 @@ public class TextBasicExamples
                                 .DefaultTextStyle(style => style.FontSize(14))
                                 .Table(table =>
                                 {
-                                    table.ColumnsDefinition(columns =>
+                                    table.Columns(columns =>
                                     {
-                                        columns.ConstantColumn(30);
-                                        columns.RelativeColumn(1);
-                                        columns.RelativeColumn(2);
+                                        columns.Fixed(30);
+                                        columns.Flex(1);
+                                        columns.Flex(2);
                                     });
                             
                                     table.Header(header =>

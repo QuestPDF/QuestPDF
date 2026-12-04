@@ -6,7 +6,7 @@ public class RowTests
     #region General Item Positioning
     
     [Test]
-    public void SingleConstantItem()
+    public void SingleFixedItem()
     {
         LayoutTest
             .HavingSpaceOfSize(100, 100)
@@ -14,7 +14,7 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.ConstantItem(40).Mock("a").Height(30);
+                    row.FixedItem(40).Mock("a").Height(30);
                 });
             })
             .ExpectDrawResult(document =>
@@ -30,7 +30,7 @@ public class RowTests
     }
     
     [Test]
-    public void MultipleConstantItems()
+    public void MultipleFixedItems()
     {
         LayoutTest
             .HavingSpaceOfSize(100, 100)
@@ -38,9 +38,9 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.ConstantItem(20).Mock("a").Height(30);
-                    row.ConstantItem(30).Mock("b").Height(40);
-                    row.ConstantItem(40).Mock("c").Height(20);
+                    row.FixedItem(20).Mock("a").Height(30);
+                    row.FixedItem(30).Mock("b").Height(40);
+                    row.FixedItem(40).Mock("c").Height(20);
                 });
             })
             .ExpectDrawResult(document =>
@@ -58,7 +58,7 @@ public class RowTests
     }
     
     [Test]
-    public void SingleRelativeItem()
+    public void SingleFlexItem()
     {
         LayoutTest
             .HavingSpaceOfSize(100, 100)
@@ -66,7 +66,7 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.RelativeItem().Mock("a").Height(30);
+                    row.FlexItem().Mock("a").Height(30);
                 });
             })
             .ExpectDrawResult(document =>
@@ -82,7 +82,7 @@ public class RowTests
     }
     
     [Test]
-    public void TwoRelativeItems()
+    public void TwoFlexItems()
     {
         LayoutTest
             .HavingSpaceOfSize(100, 100)
@@ -90,8 +90,8 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.RelativeItem(2).Mock("a").Height(40);
-                    row.RelativeItem(3).Mock("b").Height(50);
+                    row.FlexItem(2).Mock("a").Height(40);
+                    row.FlexItem(3).Mock("b").Height(50);
                 });
             })
             .ExpectDrawResult(document =>
@@ -132,7 +132,7 @@ public class RowTests
     }
     
     [Test]
-    public void RelativeItemFillsRemainingSpace()
+    public void FlexItemFillsRemainingSpace()
     {
         LayoutTest
             .HavingSpaceOfSize(100, 100)
@@ -140,9 +140,9 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.ConstantItem(20).Mock("a").Height(30);
-                    row.ConstantItem(30).Mock("b").Height(50);
-                    row.RelativeItem().Mock("c").Height(40);
+                    row.FixedItem(20).Mock("a").Height(30);
+                    row.FixedItem(30).Mock("b").Height(50);
+                    row.FlexItem().Mock("c").Height(40);
                 });
             })
             .ExpectDrawResult(document =>
@@ -160,7 +160,7 @@ public class RowTests
     }
     
     [Test]
-    public void RelativeItemsSplitRemainingSpaceAccordingToProportions()
+    public void FlexItemsSplitRemainingSpaceAccordingToWeights()
     {
         LayoutTest
             .HavingSpaceOfSize(100, 100)
@@ -168,9 +168,9 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.ConstantItem(30).Mock("a").Height(60);
-                    row.RelativeItem(4).Mock("b").Height(40);
-                    row.RelativeItem(3).Mock("c").Height(30);
+                    row.FixedItem(30).Mock("a").Height(60);
+                    row.FlexItem(4).Mock("b").Height(40);
+                    row.FlexItem(3).Mock("c").Height(30);
                 });
             })
             .ExpectDrawResult(document =>
@@ -196,12 +196,12 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.ConstantItem(30).Mock("a").Height(60);
-                    row.RelativeItem(1).Mock("b").Height(40);
-                    row.RelativeItem(2).Mock("c").Height(30);
-                    row.ConstantItem(20).Mock("d").Height(30);
-                    row.RelativeItem(3).Mock("e").Height(20);
-                    row.RelativeItem(2).Mock("f").Height(70);
+                    row.FixedItem(30).Mock("a").Height(60);
+                    row.FlexItem(1).Mock("b").Height(40);
+                    row.FlexItem(2).Mock("c").Height(30);
+                    row.FixedItem(20).Mock("d").Height(30);
+                    row.FlexItem(3).Mock("e").Height(20);
+                    row.FlexItem(2).Mock("f").Height(70);
                     row.AutoItem().Mock("g").Size(40, 50);
                     row.AutoItem().Mock("h").Size(30, 40);
                 });
@@ -238,9 +238,9 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.RelativeItem().Mock("a").SolidBlock(height: 40);
-                    row.RelativeItem().Mock("b").SolidBlock(height: 80);
-                    row.RelativeItem(2).Mock("c").ContinuousBlock(20, 140);
+                    row.FlexItem().Mock("a").SolidBlock(height: 40);
+                    row.FlexItem().Mock("b").SolidBlock(height: 80);
+                    row.FlexItem(2).Mock("c").ContinuousBlock(20, 140);
                 });
             })
             .ExpectDrawResult(document =>
@@ -280,9 +280,9 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.ConstantItem(10).Mock("a").SolidBlock(height: 40);
-                    row.ConstantItem(20).Mock("b").SolidBlock(height: 50);
-                    row.ConstantItem(30).Mock("c").SolidBlock(height: 30);
+                    row.FixedItem(10).Mock("a").SolidBlock(height: 40);
+                    row.FixedItem(20).Mock("b").SolidBlock(height: 50);
+                    row.FixedItem(30).Mock("c").SolidBlock(height: 30);
                 });
             })
             .ExpectDrawResult(document =>
@@ -310,9 +310,9 @@ public class RowTests
                 {
                     row.Spacing(10);
                     
-                    row.ConstantItem(10).Mock("a").SolidBlock(height: 40);
-                    row.ConstantItem(20).Mock("b").SolidBlock(height: 50);
-                    row.ConstantItem(30).Mock("c").SolidBlock(height: 30);
+                    row.FixedItem(10).Mock("a").SolidBlock(height: 40);
+                    row.FixedItem(20).Mock("b").SolidBlock(height: 50);
+                    row.FixedItem(30).Mock("c").SolidBlock(height: 30);
                 });
             })
             .ExpectDrawResult(document =>
@@ -340,9 +340,9 @@ public class RowTests
                 {
                     row.Spacing(15);
                     
-                    row.ConstantItem(10).Mock("a").SolidBlock(height: 40);
-                    row.ConstantItem(20).Mock("b").SolidBlock(height: 50);
-                    row.ConstantItem(30).Mock("c").SolidBlock(height: 30);
+                    row.FixedItem(10).Mock("a").SolidBlock(height: 40);
+                    row.FixedItem(20).Mock("b").SolidBlock(height: 50);
+                    row.FixedItem(30).Mock("c").SolidBlock(height: 30);
                 });
             })
             .ExpectDrawResult(document =>
@@ -370,9 +370,9 @@ public class RowTests
                 {
                     row.Spacing(20);
 
-                    row.ConstantItem(30).Height(50);
-                    row.ConstantItem(30).Height(50);
-                    row.ConstantItem(30).Height(50);
+                    row.FixedItem(30).Height(50);
+                    row.FixedItem(30).Height(50);
+                    row.FixedItem(30).Height(50);
                 });
             })
             .ExpectLayoutException("The content requires more horizontal space than available.");
@@ -390,8 +390,8 @@ public class RowTests
                     row.Spacing(200); // <-
 
                     // the spacing is placed between items, so at least two items are needed for it to take any space
-                    row.ConstantItem(10).SolidBlock(height: 40);
-                    row.ConstantItem(10).SolidBlock(height: 40);
+                    row.FixedItem(10).SolidBlock(height: 40);
+                    row.FixedItem(10).SolidBlock(height: 40);
                 });
             })
             .ExpectLayoutException("The content requires more horizontal space than available.");
@@ -408,7 +408,7 @@ public class RowTests
                 {
                     row.Spacing(200); // larger than the available space, but there is no gap between items to fill
 
-                    row.ConstantItem(10).Mock("a").SolidBlock(height: 40);
+                    row.FixedItem(10).Mock("a").SolidBlock(height: 40);
                 });
             })
             .ExpectDrawResult(document =>
@@ -424,7 +424,7 @@ public class RowTests
     }
     
     [Test]
-    public void NotEnoughSpaceForRelativeItemsAfterApplyingSpacing()
+    public void NotEnoughSpaceForFlexItemsAfterApplyingSpacing()
     {
         LayoutTest
             .HavingSpaceOfSize(100, 100)
@@ -434,12 +434,12 @@ public class RowTests
                 {
                     row.Spacing(20);
                     
-                    row.ConstantItem(40);
-                    row.ConstantItem(40);
-                    row.RelativeItem();
+                    row.FixedItem(40);
+                    row.FixedItem(40);
+                    row.FlexItem();
                 });
             })
-            .ExpectLayoutException("One of the items has a negative size, indicating insufficient horizontal space. Usually, constant items require more space than is available, potentially causing other content to overflow.");
+            .ExpectLayoutException("One of the items has a negative size, indicating insufficient horizontal space. Usually, fixed items require more space than is available, potentially causing other content to overflow.");
     }
 
     #endregion
@@ -455,8 +455,8 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.RelativeItem(2).Mock("a").Height(30);
-                    row.RelativeItem(3).Mock("b").ContinuousBlock(height: 140);
+                    row.FlexItem(2).Mock("a").Height(30);
+                    row.FlexItem(3).Mock("b").ContinuousBlock(height: 140);
                 });
             })
             .ExpectDrawResult(document =>
@@ -490,8 +490,8 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.RelativeItem(2).Mock("a").ContinuousBlock(height: 230);
-                    row.RelativeItem(3).Mock("b").ContinuousBlock(height: 140);
+                    row.FlexItem(2).Mock("a").ContinuousBlock(height: 230);
+                    row.FlexItem(3).Mock("b").ContinuousBlock(height: 140);
                 });
             })
             .ExpectDrawResult(document =>
@@ -534,8 +534,8 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.ConstantItem(40).Height(50);
-                    row.ConstantItem(40).Height(200); // <-
+                    row.FixedItem(40).Height(50);
+                    row.FixedItem(40).Height(200); // <-
                 });
             })
             .ExpectLayoutException("The available vertical space is less than the minimum height.");
@@ -554,9 +554,9 @@ public class RowTests
             {
                 content.ContentFromRightToLeft().Shrink().Row(row =>
                 {
-                    row.ConstantItem(20).Mock("a").Height(30);
-                    row.ConstantItem(30).Mock("b").Height(40);
-                    row.ConstantItem(40).Mock("c").Height(20);
+                    row.FixedItem(20).Mock("a").Height(30);
+                    row.FixedItem(30).Mock("b").Height(40);
+                    row.FixedItem(40).Mock("c").Height(20);
                 });
             })
             .ExpectDrawResult(document =>
@@ -578,7 +578,7 @@ public class RowTests
     #region Layout Exceptions
     
     [Test]
-    public void ConstantItemOfTooLargeSize()
+    public void FixedItemOfTooLargeSize()
     {
         LayoutTest
             .HavingSpaceOfSize(100, 100)
@@ -586,14 +586,14 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.ConstantItem(200);  // <-
+                    row.FixedItem(200);  // <-
                 });
             })
             .ExpectLayoutException("The content requires more horizontal space than available.");
     }
     
     [Test]
-    public void ConstantItemHasChildOfTooLargeSize()
+    public void FixedItemHasChildOfTooLargeSize()
     {
         LayoutTest
             .HavingSpaceOfSize(100, 100)
@@ -601,15 +601,15 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.ConstantItem(30).Width(20);
-                    row.ConstantItem(40).Width(200); // <-
+                    row.FixedItem(30).Width(20);
+                    row.FixedItem(40).Width(200); // <-
                 });
             })
             .ExpectLayoutException("The available horizontal space is less than the minimum width.");
     }
     
     [Test]
-    public void SumOfConstantItemsExceedsAvailableWidth()
+    public void SumOfFixedItemsExceedsAvailableWidth()
     {
         LayoutTest
             .HavingSpaceOfSize(100, 100)
@@ -617,16 +617,16 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.ConstantItem(40);
-                    row.ConstantItem(40);
-                    row.ConstantItem(40);
+                    row.FixedItem(40);
+                    row.FixedItem(40);
+                    row.FixedItem(40);
                 });
             })
             .ExpectLayoutException("The content requires more horizontal space than available.");
     }
     
     [Test]
-    public void RelativeItemHasChildOfTooLargeSize()
+    public void FlexItemHasChildOfTooLargeSize()
     {
         LayoutTest
             .HavingSpaceOfSize(100, 100)
@@ -634,8 +634,8 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.RelativeItem(2).Width(30);
-                    row.RelativeItem(3).Width(200); // <-
+                    row.FlexItem(2).Width(30);
+                    row.FlexItem(3).Width(200); // <-
                 });
             })
             .ExpectLayoutException("The available horizontal space is less than the minimum width.");
@@ -650,7 +650,7 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.ConstantItem(30);
+                    row.FixedItem(30);
                     row.AutoItem().Width(80);
                 });
             })
@@ -683,7 +683,7 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.ConstantItem(60);
+                    row.FixedItem(60);
                     row.AutoItem().Width(50);
                 });
             })
@@ -724,13 +724,13 @@ public class RowTests
             {
                 content.Shrink().Row(row =>
                 {
-                    row.RelativeItem().Mock("a").Row(innerRow =>
+                    row.FlexItem().Mock("a").Row(innerRow =>
                     {
-                        innerRow.RelativeItem().Mock("b").SolidBlock(20, 50);
-                        innerRow.RelativeItem().Mock("c").SolidBlock(15, 40);
+                        innerRow.FlexItem().Mock("b").SolidBlock(20, 50);
+                        innerRow.FlexItem().Mock("c").SolidBlock(15, 40);
                     });
                     
-                    row.RelativeItem().Mock("d").ContinuousBlock(40, 140);
+                    row.FlexItem().Mock("d").ContinuousBlock(40, 140);
                 });
             })
             .ExpectDrawResult(document =>
@@ -770,10 +770,10 @@ public class RowTests
             {
                 content.Shrink().Mock("a").Row(innerRow =>
                 {
-                    innerRow.RelativeItem().ContinuousBlock(50, 80);
-                    innerRow.RelativeItem().ContinuousBlock(50, 250);
-                    innerRow.RelativeItem().ContinuousBlock(50, 170);
-                    innerRow.RelativeItem().ContinuousBlock(50, 320);
+                    innerRow.FlexItem().ContinuousBlock(50, 80);
+                    innerRow.FlexItem().ContinuousBlock(50, 250);
+                    innerRow.FlexItem().ContinuousBlock(50, 170);
+                    innerRow.FlexItem().ContinuousBlock(50, 320);
                 });
             })
             .ExpectDrawResult(document =>

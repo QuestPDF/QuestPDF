@@ -23,11 +23,11 @@ internal class TableWithoutHeadersTests : ConformanceTestBase
                         .SemanticTable()
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.RelativeColumn();
-                                columns.RelativeColumn();
-                                columns.RelativeColumn();
+                                columns.Flex();
+                                columns.Flex();
+                                columns.Flex();
                             });
 
                             // Row 1

@@ -59,7 +59,7 @@ public class ShadowExamples
                             
                             foreach (var offsetX in new[] { -10, 0, 10 })
                             {
-                                row.ConstantItem(100)
+                                row.FixedItem(100)
                                     .AspectRatio(1)
                                     .Shadow(new BoxShadowStyle
                                     {
@@ -96,7 +96,7 @@ public class ShadowExamples
                             
                             foreach (var offsetY in new[] { -10, 0, 10 })
                             {
-                                row.ConstantItem(100)
+                                row.FixedItem(100)
                                     .AspectRatio(1)
                                     .Shadow(new BoxShadowStyle
                                     {
@@ -140,7 +140,7 @@ public class ShadowExamples
                             
                             foreach (var color in colors)
                             {
-                                row.ConstantItem(100)
+                                row.FixedItem(100)
                                     .AspectRatio(1)
                                     .Shadow(new BoxShadowStyle
                                     {
@@ -176,7 +176,7 @@ public class ShadowExamples
 
                             foreach (var blur in new[] { 5, 10, 20 })
                             {
-                                row.ConstantItem(100)
+                                row.FixedItem(100)
                                     .AspectRatio(1)
                                     .Shadow(new BoxShadowStyle
                                     {
@@ -212,7 +212,7 @@ public class ShadowExamples
 
                             foreach (var spread in new[] { 0, 5, 10 })
                             {
-                                row.ConstantItem(100)
+                                row.FixedItem(100)
                                     .AspectRatio(1)
                                     .Shadow(new BoxShadowStyle
                                     {
@@ -247,7 +247,7 @@ public class ShadowExamples
                         {
                             row.Spacing(50);
 
-                            row.ConstantItem(100)
+                            row.FixedItem(100)
                                 .AspectRatio(1)
                                 .Shadow(new BoxShadowStyle
                                 {
@@ -259,7 +259,7 @@ public class ShadowExamples
                                 .Border(1, Colors.Black)
                                 .Background(Colors.White);
                             
-                            row.ConstantItem(100)
+                            row.FixedItem(100)
                                 .AspectRatio(1)
                                 .Shadow(new BoxShadowStyle
                                 {

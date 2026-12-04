@@ -30,8 +30,8 @@ namespace QuestPDF.ReportSample.Layouts
                     {
                         column.Item().EnsureSpace(25).Row(row =>
                         {
-                            row.ConstantItem(150).LabelCell().Text(part.Label);
-                            var frame = row.RelativeItem().ValueCell();
+                            row.FixedItem(150).LabelCell().Text(part.Label);
+                            var frame = row.FlexItem().ValueCell();
 
                             if (part is ReportSectionText text)
                                 frame.ShowEntire().Text(text.Text);

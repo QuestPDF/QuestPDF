@@ -59,8 +59,8 @@ namespace QuestPDF.Fluent
         /// </code>
         /// To pass additional data to the method, use a lambda expression:
         /// <code>
-        /// row.RelativeItem().Compose(c => ComposeAddress(c, "From", invoice.Seller));
-        /// row.RelativeItem().Compose(c => ComposeAddress(c, "For", invoice.Customer));
+        /// container.Compose(c => ComposeAddress(c, "From", invoice.Seller));
+        /// container.Compose(c => ComposeAddress(c, "For", invoice.Customer));
         ///
         /// void ComposeAddress(IContainer container, string title, Address address)
         /// {

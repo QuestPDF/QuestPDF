@@ -33,12 +33,12 @@ public class DynamicCompositionConditionalFormattingExample
                     page.Content()
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.RelativeColumn();
-                                columns.ConstantColumn(100);
-                                columns.ConstantColumn(100);
-                                columns.ConstantColumn(100);
+                                columns.Flex();
+                                columns.Fixed(100);
+                                columns.Fixed(100);
+                                columns.Fixed(100);
                             });
 
                             table.Header(header =>

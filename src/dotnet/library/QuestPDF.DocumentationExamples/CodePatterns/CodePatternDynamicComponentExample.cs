@@ -112,11 +112,11 @@ public class CodePatternDynamicComponentExample
                     .DefaultTextStyle(TextStyle.Default.SemiBold())
                     .Row(row =>
                     {
-                        row.ConstantItem(50).Text("#");
-                        row.RelativeItem().Text("Item name");
-                        row.ConstantItem(75).AlignRight().Text("Count");
-                        row.ConstantItem(75).AlignRight().Text("Price");
-                        row.ConstantItem(75).AlignRight().Text("Total");
+                        row.FixedItem(50).Text("#");
+                        row.FlexItem().Text("Item name");
+                        row.FixedItem(75).AlignRight().Text("Count");
+                        row.FixedItem(75).AlignRight().Text("Price");
+                        row.FixedItem(75).AlignRight().Text("Total");
                     });
             });
         }
@@ -153,11 +153,11 @@ public class CodePatternDynamicComponentExample
                         .Padding(10)
                         .Row(row =>
                         {
-                            row.ConstantItem(50).Text((index + 1).ToString(CultureInfo.InvariantCulture));
-                            row.RelativeItem().Text(item.ItemName);
-                            row.ConstantItem(75).AlignRight().Text(item.Count.ToString(CultureInfo.InvariantCulture));
-                            row.ConstantItem(75).AlignRight().Text($"{item.Price}$");
-                            row.ConstantItem(75).AlignRight().Text($"{item.Count*item.Price}$");
+                            row.FixedItem(50).Text((index + 1).ToString(CultureInfo.InvariantCulture));
+                            row.FlexItem().Text(item.ItemName);
+                            row.FixedItem(75).AlignRight().Text(item.Count.ToString(CultureInfo.InvariantCulture));
+                            row.FixedItem(75).AlignRight().Text($"{item.Price}$");
+                            row.FixedItem(75).AlignRight().Text($"{item.Count*item.Price}$");
                         });
                 });
 

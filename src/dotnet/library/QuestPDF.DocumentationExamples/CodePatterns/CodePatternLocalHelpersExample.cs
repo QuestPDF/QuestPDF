@@ -34,8 +34,8 @@ public class CodePatternLocalHelpersExample
                             {
                                 column.Item().Row(row =>
                                 {
-                                    row.ConstantItem(32).AspectRatio(1).Svg(iconPath);
-                                    row.ConstantItem(15);
+                                    row.FixedItem(32).AspectRatio(1).Svg(iconPath);
+                                    row.FixedItem(15);
                                     row.AutoItem().AlignMiddle().Text(label);
                                 });
                             }

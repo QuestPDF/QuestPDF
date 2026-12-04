@@ -48,7 +48,7 @@ internal class LineTests : ConformanceTestBase
                                 .SemanticDivision()
                                 .Background(Colors.Grey.Lighten3).Row(row =>
                                 {
-                                    row.RelativeItem()
+                                    row.FlexItem()
                                         .PaddingVertical(25)
                                         .AlignRight()
                                         .Text("Text on the left side");
@@ -58,7 +58,7 @@ internal class LineTests : ConformanceTestBase
                                         .LineVertical(4)
                                         .LineGradient([ Colors.Blue.Lighten2, Colors.Blue.Darken2 ]);
                                     
-                                    row.RelativeItem()
+                                    row.FlexItem()
                                         .PaddingVertical(25)
                                         .Text("Text on the right side");
                                 });

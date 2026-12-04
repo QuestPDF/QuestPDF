@@ -89,19 +89,19 @@ public class BorderExamples
                         {
                             row.Spacing(25);
                             
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Border(1, Colors.Black)
                                 .Padding(10)
                                 .AlignCenter()
                                 .Text("Thin");
                             
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Border(3, Colors.Black)
                                 .Padding(10)
                                 .AlignCenter()
                                 .Text("Medium");
                             
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Border(9, Colors.Black)
                                 .Padding(10)
                                 .AlignCenter()
@@ -157,24 +157,24 @@ public class BorderExamples
                         {
                             row.Spacing(25);
                             
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Background(Colors.Grey.Lighten1)
                                 .Padding(25)
                                 .Text("No Border");
                             
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Border(10, Colors.Grey.Darken2)
                                 .BorderAlignmentInside()
                                 .Padding(25)
                                 .Text("Border Inside");
                             
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Border(10, Colors.Grey.Darken2)
                                 .BorderAlignmentMiddle()
                                 .Padding(25)
                                 .Text("Border Middle");
                             
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Border(10, Colors.Grey.Darken2)
                                 .BorderAlignmentOutside()
                                 .Padding(25)
@@ -271,7 +271,7 @@ public class BorderExamples
                             
                             foreach (var color in colors)
                             {
-                                row.RelativeItem()
+                                row.FlexItem()
                                     .Border(5)
                                     .BorderColor(color)
                                     .Padding(15)

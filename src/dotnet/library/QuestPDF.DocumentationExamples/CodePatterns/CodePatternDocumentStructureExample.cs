@@ -71,7 +71,7 @@ public class CodePatternDocumentStructureExample
                     row.Spacing(15);
 
                     foreach (var columnNumber in Enumerable.Range(0, 3))
-                        row.RelativeItem().AspectRatio(4 / 3f).Background(Colors.Red.Lighten4);
+                        row.FlexItem().AspectRatio(4 / 3f).Background(Colors.Red.Lighten4);
                 });
             }
         });
@@ -95,7 +95,7 @@ public class CodePatternDocumentStructureExample
                     row.Spacing(15);
 
                     foreach (var columnNumber in Enumerable.Range(0, 3))
-                        row.RelativeItem().AspectRatio(4 / 3f).Background(Colors.Green.Lighten4);
+                        row.FlexItem().AspectRatio(4 / 3f).Background(Colors.Green.Lighten4);
                 });
             }
         });
@@ -119,7 +119,7 @@ public class CodePatternDocumentStructureExample
                     row.Spacing(15);
 
                     foreach (var columnNumber in Enumerable.Range(0, 3))
-                        row.RelativeItem().AspectRatio(4 / 3f).Background(Colors.Blue.Lighten4);
+                        row.FlexItem().AspectRatio(4 / 3f).Background(Colors.Blue.Lighten4);
                 });
             }
         });

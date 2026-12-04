@@ -40,14 +40,14 @@ public class DynamicCompositionConfigurableTablesExample
                     page.Content()
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
                                 foreach (var column in reportColumns)
                                 {
                                     if (column.IsConstantWidth)
-                                        columns.ConstantColumn(column.Size);
+                                        columns.Fixed(column.Size);
                                     else
-                                        columns.RelativeColumn(column.Size);
+                                        columns.Flex(column.Size);
                                 }
                             });
 

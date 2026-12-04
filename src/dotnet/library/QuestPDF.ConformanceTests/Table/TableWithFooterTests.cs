@@ -24,11 +24,11 @@ internal class TableWithFooterTests : ConformanceTestBase
                         .SemanticTable()
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.RelativeColumn();
-                                columns.RelativeColumn();
-                                columns.RelativeColumn();
+                                columns.Flex();
+                                columns.Flex();
+                                columns.Flex();
                             });
 
                             foreach (var i in Enumerable.Range(1, 30))

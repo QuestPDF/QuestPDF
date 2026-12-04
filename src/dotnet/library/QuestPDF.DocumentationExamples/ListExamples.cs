@@ -28,9 +28,9 @@ public class ListExamples
                             {
                                 column.Item().Row(row =>
                                 {
-                                    row.ConstantItem(26).Image("Resources/bulletpoint.png");
-                                    row.ConstantItem(5);
-                                    row.RelativeItem().Text(Placeholders.Label());
+                                    row.FixedItem(26).Image("Resources/bulletpoint.png");
+                                    row.FixedItem(5);
+                                    row.FlexItem().Text(Placeholders.Label());
                                 });
                             }
                         });
@@ -61,8 +61,8 @@ public class ListExamples
                             {
                                 column.Item().Row(row =>
                                 {
-                                    row.ConstantItem(35).Text($"{i}.");
-                                    row.RelativeItem().Text(Placeholders.Sentence());
+                                    row.FixedItem(35).Text($"{i}.");
+                                    row.FlexItem().Text(Placeholders.Sentence());
                                 });
                             }
                         });
@@ -109,9 +109,9 @@ public class ListExamples
                             {
                                 column.Item().Row(row =>
                                 {
-                                    row.ConstantItem(nestingSize * nestingLevel);
-                                    row.ConstantItem(nestingSize).Text(bulletText);
-                                    row.RelativeItem().Text(text);
+                                    row.FixedItem(nestingSize * nestingLevel);
+                                    row.FixedItem(nestingSize).Text(bulletText);
+                                    row.FlexItem().Text(text);
                                 });
                             }
                         });

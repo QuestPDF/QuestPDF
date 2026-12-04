@@ -22,10 +22,10 @@ internal class TableWithCaption : ConformanceTestBase
                             .Text("Table caption"))
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.RelativeColumn();
-                                columns.RelativeColumn();
+                                columns.Flex();
+                                columns.Flex();
                             });
                             
                             table.Cell().Text("A1");

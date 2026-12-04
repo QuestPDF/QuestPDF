@@ -70,7 +70,7 @@ public class PlaceholderExamples
 
                                     foreach (var columnNumber in Enumerable.Range(0, 5))
                                     {
-                                        row.RelativeItem()
+                                        row.FlexItem()
                                             .Height(50)
                                             .Width(50)
                                             .Background(Placeholders.BackgroundColor());

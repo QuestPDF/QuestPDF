@@ -9,6 +9,50 @@ using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
 {
+    /// <summary>
+    /// Defines the table columns and the width of each one, one call per column, from the first column to the last.
+    /// </summary>
+    public sealed class TableColumnsDescriptor
+    {
+        internal List<TableColumnDefinition> Columns { get; } = new();
+        
+        internal TableColumnsDescriptor()
+        {
+            
+        }
+        
+        /// <summary>
+        /// Defines a column with a fixed width.
+        /// </summary>
+        /// <param name="width">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
+        public void Fixed(float width)
+        {
+            if (width < 0)
+                throw new ArgumentOutOfRangeException(nameof(width), "The fixed column width cannot be negative.");
+            
+            Columns.Add(new TableColumnDefinition(constantSize: width, relativeSize: 0));
+        }
+        
+        /// <summary>
+        /// Defines a column that takes a share of the width left by fixed columns, in proportion to its weight.
+        /// <a href="https://www.questpdf.com/api-reference/table/basics.html#columns-definition">Learn more</a>
+        /// </summary>
+        /// <example>
+        /// For a table 100 points wide with three columns: a flex column of weight 1, a flex column of weight 5, and a fixed column of 10 points, they will span 15 points, 75 points, and 10 points respectively.
+        /// </example>
+        /// <param name="weight">Decides how the width left by fixed columns is shared between flex columns. A column of weight 2 is twice as wide as a column of weight 1.</param>
+        public void Flex(float weight = 1)
+        {
+            if (weight <= 0)
+                throw new ArgumentOutOfRangeException(nameof(weight), "Flex column weight must be greater than zero.");
+            
+            Columns.Add(new TableColumnDefinition(constantSize: 0, relativeSize: weight));
+        }
+    }
+    
+    [Obsolete("This class has been deprecated since version 2026.12, together with the ColumnsDefinition method. Please use the Columns method instead.")]
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public sealed class TableColumnsDefinitionDescriptor
     {
         internal List<TableColumnDefinition> Columns { get; } = new();
@@ -22,23 +66,12 @@ namespace QuestPDF.Fluent
         /// Defines a column of constant size that occupies the specified horizontal space.
         /// </summary>
         /// <returns>The container of the newly created column.</returns>
-        /// <param name="width">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
-        public void ConstantColumn(float width)
+        public void ConstantColumn(float width, Unit unit = Unit.Point)
         {
             if (width <= 0)
                 throw new ArgumentOutOfRangeException(nameof(width), "Constant column width must be greater than zero.");
-            
-            ComplexColumn(constantWidth: width);
-        }
-        
-        /// <inheritdoc cref="ConstantColumn(float)" />
-        [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "ConstantColumn(3.Cm()).")]
-        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-        [ExcludeFromCodeCoverage]
-        public void ConstantColumn(float width, Unit unit)
-        {
-            ConstantColumn(width.ToPoints(unit));
+
+            ComplexColumn(constantWidth: width.ToPoints(unit));
         }
         
         /// <summary>
@@ -97,24 +130,51 @@ namespace QuestPDF.Fluent
         }
         
         /// <summary>
-        /// Specifies the order and size of the table columns.
+        /// Defines the table columns: how many there are, in which order, and how wide each one is. Every table needs this call.
         /// <a href="https://www.questpdf.com/api-reference/table/basics.html#columns-definition">Learn more</a>
         /// </summary>
         /// <remarks>
         /// This configuration affects both the main content as well as the header and footer sections.
         /// </remarks>
-        /// <param name="handler">Handler to define columns of the table.</param>
+        /// <example>
+        /// <c>table.Columns(columns => { columns.Fixed(50); columns.Flex(); });</c>
+        /// </example>
+        /// <param name="handler">Handler that adds the table columns, one call per column, from the first column to the last.</param>
+        public void Columns(Action<TableColumnsDescriptor> handler)
+        {
+            ThrowIfColumnsAreAlreadyDefined();
+            
+            var descriptor = new TableColumnsDescriptor();
+            handler(descriptor);
+            
+            SetColumns(descriptor.Columns);
+        }
+        
+        /// <inheritdoc cref="Columns" />
+        [Obsolete("This method has been renamed since version 2026.12. Please use the Columns method. Inside it, use the Fixed method in place of ConstantColumn, and the Flex method in place of RelativeColumn.")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
         public void ColumnsDefinition(Action<TableColumnsDefinitionDescriptor> handler)
         {
-            if (ContentTable.Columns.Any())
-                throw new DocumentComposeException("Table columns have already been defined. Please call the 'Table.ColumnsDefinition' method only once.");
+            ThrowIfColumnsAreAlreadyDefined();
             
             var descriptor = new TableColumnsDefinitionDescriptor();
             handler(descriptor);
 
-            HeaderTable.Columns = descriptor.Columns;
-            ContentTable.Columns = descriptor.Columns;
-            FooterTable.Columns = descriptor.Columns;
+            SetColumns(descriptor.Columns);
+        }
+        
+        private void ThrowIfColumnsAreAlreadyDefined()
+        {
+            if (ContentTable.Columns.Any())
+                throw new DocumentComposeException("Table columns have already been defined. Please call the 'Table.Columns' method only once.");
+        }
+        
+        private void SetColumns(List<TableColumnDefinition> columns)
+        {
+            HeaderTable.Columns = columns;
+            ContentTable.Columns = columns;
+            FooterTable.Columns = columns;
         }
         
         /// <summary>
@@ -194,7 +254,7 @@ namespace QuestPDF.Fluent
             void ConfigureTable(Table table, Table.TablePartType tablePartType)
             {
                 if (!table.Columns.Any())
-                    throw new DocumentComposeException($"Table should have at least one column. Please call the '{nameof(ColumnsDefinition)}' method to define columns.");
+                    throw new DocumentComposeException($"Table should have at least one column. Please call the '{nameof(Columns)}' method to define columns.");
             
                 table.PlanCellPositions();
                 table.ValidateCellPositions();
@@ -227,9 +287,12 @@ namespace QuestPDF.Fluent
         /// Specifies the column position (horizontal axis) of the cell.
         /// <a href="https://www.questpdf.com/api-reference/table/basics.html">Learn more</a>
         /// </summary>
-        /// <param name="value">Columns are numbered starting with 1.</param>
+        /// <param name="value">Columns are numbered starting with 1. The value 0 is not allowed. To let the table choose the column, do not call this method.</param>
         public static ITableCellContainer Column(this ITableCellContainer tableCellContainer, uint value)
         {
+            if (value == 0)
+                throw new ArgumentOutOfRangeException(nameof(value), "The cell column position cannot be 0. Columns are numbered starting with 1. To let the table choose the column, do not call the Column method.");
+            
             if (tableCellContainer is TableCell tableCell)
                 tableCell.Column = (int)value;
 
@@ -243,8 +306,12 @@ namespace QuestPDF.Fluent
         /// <remarks>
         /// Useful when creating complex layouts.
         /// </remarks>
+        /// <param name="value">The number of columns, at least 1. A cell spans one column when this method is not called.</param>
         public static ITableCellContainer ColumnSpan(this ITableCellContainer tableCellContainer, uint value)
         {
+            if (value == 0)
+                throw new ArgumentOutOfRangeException(nameof(value), "The cell column span cannot be 0. A cell spans at least one column.");
+
             if (tableCellContainer is TableCell tableCell)
                 tableCell.ColumnSpan = (int)value;
 
@@ -255,9 +322,12 @@ namespace QuestPDF.Fluent
         /// Specifies the row position (vertical axis) of the cell.
         /// <a href="https://www.questpdf.com/api-reference/table/basics.html">Learn more</a>
         /// </summary>
-        /// <param name="value">Rows are numbered starting with 1.</param>
+        /// <param name="value">Rows are numbered starting with 1. The value 0 is not allowed. To let the table choose the row, do not call this method.</param>
         public static ITableCellContainer Row(this ITableCellContainer tableCellContainer, uint value)
         {
+            if (value == 0)
+                throw new ArgumentOutOfRangeException(nameof(value), "The cell row position cannot be 0. Rows are numbered starting with 1. To let the table choose the row, do not call the Row method.");
+            
             if (tableCellContainer is TableCell tableCell)
                 tableCell.Row = (int)value;
 
@@ -271,8 +341,12 @@ namespace QuestPDF.Fluent
         /// <remarks>
         /// Useful when creating complex layouts.
         /// </remarks>
+        /// <param name="value">The number of rows, at least 1. A cell spans one row when this method is not called.</param>
         public static ITableCellContainer RowSpan(this ITableCellContainer tableCellContainer, uint value)
         {
+            if (value == 0)
+                throw new ArgumentOutOfRangeException(nameof(value), "The cell row span cannot be 0. A cell spans at least one row.");
+
             if (tableCellContainer is TableCell tableCell)
                 tableCell.RowSpan = (int)value;
 

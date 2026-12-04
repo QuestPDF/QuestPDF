@@ -23,17 +23,17 @@ public class RowExamples
                         .Width(325)
                         .Row(row =>
                         {
-                            row.ConstantItem(100)
+                            row.FixedItem(100)
                                 .Background(Colors.Grey.Medium)
                                 .Padding(10)
                                 .Text("100pt");
     
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Background(Colors.Grey.Lighten1)
                                 .Padding(10)
                                 .Text("75pt");
     
-                            row.RelativeItem(2)
+                            row.FlexItem(2)
                                 .Background(Colors.Grey.Lighten2)
                                 .Padding(10)
                                 .Text("150pt");
@@ -63,9 +63,9 @@ public class RowExamples
                         {
                             row.Spacing(10);
         
-                            row.RelativeItem(2).Background(Colors.Grey.Medium);
-                            row.RelativeItem(3).Background(Colors.Grey.Lighten1);
-                            row.RelativeItem(5).Background(Colors.Grey.Lighten2);
+                            row.FlexItem(2).Background(Colors.Grey.Medium);
+                            row.FlexItem(3).Background(Colors.Grey.Lighten1);
+                            row.FlexItem(5).Background(Colors.Grey.Lighten2);
                         });
                 });
             })
@@ -88,13 +88,13 @@ public class RowExamples
                         .Height(50)
                         .Row(row =>
                         {
-                            row.RelativeItem().Background(Colors.Grey.Darken1);
-                            row.ConstantItem(10);
-                            row.RelativeItem().Background(Colors.Grey.Medium);
-                            row.ConstantItem(20);
-                            row.RelativeItem().Background(Colors.Grey.Lighten1);
-                            row.ConstantItem(30);
-                            row.RelativeItem().Background(Colors.Grey.Lighten2);
+                            row.FlexItem().Background(Colors.Grey.Darken1);
+                            row.FixedItem(10);
+                            row.FlexItem().Background(Colors.Grey.Medium);
+                            row.FixedItem(20);
+                            row.FlexItem().Background(Colors.Grey.Lighten1);
+                            row.FixedItem(30);
+                            row.FlexItem().Background(Colors.Grey.Lighten2);
                         });
                 });
             })
@@ -120,11 +120,11 @@ public class RowExamples
                         {
                             row.Spacing(15);
                             
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Style(Label)
                                 .Text("Programming is both a science and an art — it demands precision, creativity, and patience. At its core, it’s about understanding how to break down complex problems into small, logical steps that a computer can execute.");
                             
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Style(Label)
                                 .Text("Programming is the art of turning ideas into logic, logic into code, and code into something that solves real problems.");
                             

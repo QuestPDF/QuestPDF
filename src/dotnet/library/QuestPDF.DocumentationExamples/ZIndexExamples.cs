@@ -24,11 +24,11 @@ public class ZIndexExamples
                         .Border(2)
                         .Row(row =>
                         {
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Background(Colors.Grey.Lighten3)
                                 .Compose(c => PricingItem(c, "Community", "Free"));
                             
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .ZIndex(1) // -1 or 0 or 1
                                 .Padding(-15)
                                 .Border(1)
@@ -36,7 +36,7 @@ public class ZIndexExamples
                                 .PaddingTop(15)
                                 .Compose(c => PricingItem(c, "Professional", "$699"));
                             
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Background(Colors.Grey.Lighten3)
                                 .Compose(c => PricingItem(c, "Enterprise", "$1999")); 
 

@@ -31,15 +31,15 @@ public class ImageExamples
                             column.Item().Row(row =>
                             {
                                 row.Spacing(10);
-                                row.RelativeItem().Image("Resources/Photos/photo-gallery-1.jpg");
-                                row.RelativeItem().Image("Resources/Photos/photo-gallery-2.jpg");
+                                row.FlexItem().Image("Resources/Photos/photo-gallery-1.jpg");
+                                row.FlexItem().Image("Resources/Photos/photo-gallery-2.jpg");
                             });
 
                             column.Item().Row(row =>
                             {
                                 row.Spacing(10);
-                                row.RelativeItem().Image("Resources/Photos/photo-gallery-3.jpg");
-                                row.RelativeItem().Image("Resources/Photos/photo-gallery-4.jpg");
+                                row.FlexItem().Image("Resources/Photos/photo-gallery-3.jpg");
+                                row.FlexItem().Image("Resources/Photos/photo-gallery-4.jpg");
                             });
                         });
                 });
@@ -235,7 +235,7 @@ public class ImageExamples
                                 column.Item().Row(row =>
                                 {
                                     row.AutoItem().Width(28).Image(image);
-                                    row.RelativeItem().PaddingLeft(8).AlignMiddle().Text(Placeholders.Label());
+                                    row.FlexItem().PaddingLeft(8).AlignMiddle().Text(Placeholders.Label());
                                 });
                             }
                         });

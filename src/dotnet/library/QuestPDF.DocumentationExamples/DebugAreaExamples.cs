@@ -34,7 +34,7 @@ public class DebugAreaExamples
                                     row.Spacing(5);
 
                                     foreach (var _ in Enumerable.Range(0, 3))
-                                        row.RelativeItem().Height(50).Placeholder();
+                                        row.FlexItem().Height(50).Placeholder();
                                 });
                             }
                         });

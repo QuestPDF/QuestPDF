@@ -328,7 +328,7 @@ public class InlinedTests
                         inlined.Item().Mock("b").SolidBlock(100, 100);
                     });
 
-                    row.RelativeItem().Mock("filler").SolidBlock(10, 20);
+                    row.FlexItem().Mock("filler").SolidBlock(10, 20);
                 });
             })
             .ExpectDrawResult(document =>

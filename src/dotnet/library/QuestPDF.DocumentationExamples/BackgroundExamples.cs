@@ -47,7 +47,7 @@ public class BackgroundExamples
                         .Row(row =>
                         {
                             foreach (var color in colors)
-                                row.RelativeItem().Background(color);
+                                row.FlexItem().Background(color);
                         });
                 });
             })

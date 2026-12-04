@@ -41,9 +41,9 @@ internal class ListTests : ConformanceTestBase
                                         .SemanticListItem()
                                         .Row(row =>
                                         {
-                                            row.ConstantItem(20).SemanticListLabel().Text("1.");
+                                            row.FixedItem(20).SemanticListLabel().Text("1.");
 
-                                            row.RelativeItem()
+                                            row.FlexItem()
                                                 .SemanticListItemBody()
                                                 .Column(bodyColumn =>
                                                 {
@@ -63,11 +63,11 @@ internal class ListTests : ConformanceTestBase
                                                                     .SemanticListItem()
                                                                     .Row(nestedRow =>
                                                                     {
-                                                                        nestedRow.ConstantItem(10)
+                                                                        nestedRow.FixedItem(10)
                                                                             .SemanticListLabel()
                                                                             .Text("-");
 
-                                                                        nestedRow.RelativeItem()
+                                                                        nestedRow.FlexItem()
                                                                             .SemanticListItemBody()
                                                                             .Text(Placeholders.Sentence());
                                                                     });
@@ -82,11 +82,11 @@ internal class ListTests : ConformanceTestBase
                                             .SemanticListItem()
                                             .Row(row =>
                                             {
-                                                row.ConstantItem(20)
+                                                row.FixedItem(20)
                                                     .SemanticListLabel()
                                                     .Text($"{i}.");
 
-                                                row.RelativeItem()
+                                                row.FlexItem()
                                                     .SemanticListItemBody()
                                                     .Text(Placeholders.Sentence());
                                             });

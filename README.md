@@ -194,7 +194,7 @@ void OrderItem(IContainer container, OrderItem item)
 +       .Padding(16)
         .Row(row =>
         {
-            row.RelativeItem().Text(item.Name);
+            row.FlexItem().Text(item.Name);
             row.AutoItem().Text($"{item.Price:F2} USD");
         });
 }

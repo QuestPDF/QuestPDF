@@ -361,7 +361,7 @@ public class TextStyleExamples
                         {
                             row.Spacing(25);
 
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Background(Colors.Grey.Lighten3)
                                 .Padding(10)
                                 .Column(column =>
@@ -375,7 +375,7 @@ public class TextStyleExamples
                                         .FontSize(16);
                                 });
 
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Background(Colors.Grey.Lighten3)
                                 .Padding(10)
                                 .Column(column =>
@@ -459,7 +459,7 @@ public class TextStyleExamples
                         {
                             row.Spacing(25);
     
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Background(Colors.Grey.Lighten3)
                                 .Padding(10)
                                 .Column(column =>
@@ -472,7 +472,7 @@ public class TextStyleExamples
                                         .DisableFontFeature(FontFeatures.StandardLigatures);
                                 });
     
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Background(Colors.Grey.Lighten3)
                                 .Padding(10)
                                 .Column(column =>

@@ -42,10 +42,10 @@ namespace QuestPDF.ReportSample.Layouts
                 .SectionLink(locationName)
                 .Row(row =>
                 {
-                    row.ConstantItem(20).Text($"{number}.");
+                    row.FixedItem(20).Text($"{number}.");
                     row.AutoItem().Text(locationName);
                     
-                    row.RelativeItem()
+                    row.FlexItem()
                         .PaddingHorizontal(2)
                         .AlignBottom()
                         .Height(3)

@@ -429,10 +429,10 @@ public class StyledBoxTests
                 .CornerRadius(150)
                 .Table(table =>
                 {
-                    table.ColumnsDefinition(columns =>
+                    table.Columns(columns =>
                     {
                         foreach (var i in Enumerable.Range(1, 10))
-                            columns.RelativeColumn();
+                            columns.Flex();
                     });
 
                     foreach (var i in Enumerable.Range(0, 100))

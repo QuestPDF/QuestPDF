@@ -59,14 +59,14 @@ public class CodePatternConfigurableComponentExample
                     {
                         column.Item().Row(row =>
                         {
-                            row.RelativeItem()
+                            row.FlexItem()
                                 .Border(1)
                                 .BorderColor(Colors.Grey.Medium)
                                 .Background(Colors.Grey.Lighten3)
                                 .Padding(10)
                                 .Text(field.Label);
 
-                            row.RelativeItem(2)
+                            row.FlexItem(2)
                                 .Border(1)
                                 .BorderColor(Colors.Grey.Medium)
                                 .Padding(10)

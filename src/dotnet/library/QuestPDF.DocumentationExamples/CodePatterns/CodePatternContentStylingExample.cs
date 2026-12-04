@@ -22,11 +22,11 @@ public class CodePatternContentStylingExample
                     page.Content()
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.ConstantColumn(50);
-                                columns.RelativeColumn(1);
-                                columns.RelativeColumn(2);
+                                columns.Fixed(50);
+                                columns.Flex(1);
+                                columns.Flex(2);
                             });
                             
                             table.Header(header =>

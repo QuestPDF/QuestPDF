@@ -22,11 +22,11 @@ public class TableExamples
                     page.Content()
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.ConstantColumn(50);
-                                columns.RelativeColumn();
-                                columns.ConstantColumn(125);
+                                columns.Fixed(50);
+                                columns.Flex();
+                                columns.Fixed(125);
                             });
             
                             table.Header(header =>
@@ -68,11 +68,11 @@ public class TableExamples
                     page.Content()
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.RelativeColumn();
-                                columns.ConstantColumn(125);
-                                columns.ConstantColumn(125);
+                                columns.Flex();
+                                columns.Fixed(125);
+                                columns.Fixed(125);
                             });
 
                             table.Header(header =>
@@ -142,18 +142,18 @@ public class TableExamples
                         .BorderColor(Colors.Grey.Lighten1)
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
                                 // hour column
-                                columns.ConstantColumn(60);
+                                columns.Fixed(60);
                                 
                                 // day columns
                                 foreach (var i in Enumerable.Range(0, 5))
-                                    columns.RelativeColumn();
+                                    columns.Flex();
                             });
                             
                             // even/odd columns background
-                            foreach (var column in Enumerable.Range(0, 7))
+                            foreach (var column in Enumerable.Range(1, 6))
                             {
                                 var backgroundColor = column % 2 == 0 ? Colors.Grey.Lighten3 : Colors.White;
                                 table.Cell().Column((uint)column).RowSpan(24).Background(backgroundColor); 
@@ -221,12 +221,12 @@ public class TableExamples
                     page.Content()
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.ConstantColumn(75);
-                                columns.ConstantColumn(150);
-                                columns.ConstantColumn(200);
-                                columns.ConstantColumn(200);
+                                columns.Fixed(75);
+                                columns.Fixed(150);
+                                columns.Fixed(200);
+                                columns.Fixed(200);
                             });
             
                             table.Cell().Row(1).Column(3).ColumnSpan(2)
@@ -284,7 +284,7 @@ public class TableExamples
     }
     
     [Test]
-    public void ColumnsDefinition()
+    public void Columns()
     {
         Document
             .Create(document =>
@@ -300,20 +300,20 @@ public class TableExamples
                         .Width(450)
                         .Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.ConstantColumn(150);
-                                columns.RelativeColumn(2);
-                                columns.RelativeColumn(3);
+                                columns.Fixed(150);
+                                columns.Flex(2);
+                                columns.Flex(3);
                             });
 
                             table.Cell().ColumnSpan(3)
                                 .Background(Colors.Grey.Lighten2).Style(Cell)
                                 .Text("Total width: 450px");
                             
-                            table.Cell().Style(Cell).Text("Constant: 150px");
-                            table.Cell().Style(Cell).Text("Relative: 2*");
-                            table.Cell().Style(Cell).Text("Relative: 3*");
+                            table.Cell().Style(Cell).Text("Fixed: 150px");
+                            table.Cell().Style(Cell).Text("Flex: 2");
+                            table.Cell().Style(Cell).Text("Flex: 3");
                             
                             table.Cell().Style(Cell).Text("150px");
                             table.Cell().Style(Cell).Text("120px");
@@ -370,15 +370,15 @@ public class TableExamples
                                     .AlignMiddle();
                             }
 
-                            table.ColumnsDefinition(columns =>
+                            table.Columns(columns =>
                             {
-                                columns.RelativeColumn();
+                                columns.Flex();
 
-                                columns.ConstantColumn(80);
-                                columns.ConstantColumn(80);
+                                columns.Fixed(80);
+                                columns.Fixed(80);
 
-                                columns.ConstantColumn(80);
-                                columns.ConstantColumn(80);
+                                columns.Fixed(80);
+                                columns.Fixed(80);
                             });
 
                             table.Header(header =>

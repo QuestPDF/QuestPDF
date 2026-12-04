@@ -12,9 +12,9 @@ public class TableTests
                 content
                     .Table(table =>
                     {
-                        table.ColumnsDefinition(columns =>
+                        table.Columns(columns =>
                         {
-                            columns.RelativeColumn();
+                            columns.Flex();
                         });
                         
                         table.Cell()
@@ -57,10 +57,10 @@ public class TableTests
                 content
                     .Table(table =>
                     {
-                        table.ColumnsDefinition(columns =>
+                        table.Columns(columns =>
                         {
-                            columns.RelativeColumn();
-                            columns.RelativeColumn();
+                            columns.Flex();
+                            columns.Flex();
                         });
                         
                         table.Cell()
@@ -112,10 +112,10 @@ public class TableTests
                 content
                     .Table(table =>
                     {
-                        table.ColumnsDefinition(columns =>
+                        table.Columns(columns =>
                         {
-                            columns.RelativeColumn();
-                            columns.RelativeColumn();
+                            columns.Flex();
+                            columns.Flex();
                         });
 
                         // Empty spanning cell in column 1 — the trigger for the bug.
@@ -172,10 +172,10 @@ public class TableTests
                 content
                     .Table(table =>
                     {
-                        table.ColumnsDefinition(columns =>
+                        table.Columns(columns =>
                         {
-                            columns.RelativeColumn();
-                            columns.RelativeColumn();
+                            columns.Flex();
+                            columns.Flex();
                         });
 
                         // Spanning cell covers rows 1-5 (not the full table).
@@ -239,9 +239,9 @@ public class TableTests
                 content
                     .Table(table =>
                     {
-                        table.ColumnsDefinition(columns =>
+                        table.Columns(columns =>
                         {
-                            columns.RelativeColumn();
+                            columns.Flex();
                         });
 
                         table.Cell()
@@ -301,10 +301,10 @@ public class TableTests
                 content
                     .Table(table =>
                     {
-                        table.ColumnsDefinition(columns =>
+                        table.Columns(columns =>
                         {
-                            columns.RelativeColumn();
-                            columns.RelativeColumn();
+                            columns.Flex();
+                            columns.Flex();
                         });
 
                         table.Cell().Row(1).Column(1).RowSpan(2).Mock("a").SolidBlock(100, 50);
@@ -328,10 +328,10 @@ public class TableTests
                 content
                     .Table(table =>
                     {
-                        table.ColumnsDefinition(columns =>
+                        table.Columns(columns =>
                         {
-                            columns.RelativeColumn();
-                            columns.RelativeColumn();
+                            columns.Flex();
+                            columns.Flex();
                         });
 
                         table.Cell().Row(1).Column(1).RowSpan(2).Mock("a").SolidBlock(100, 50);
@@ -358,6 +358,117 @@ public class TableTests
                     {
                         page.Mock("a").Position(0, 0).Size(100, 200);
                         page.Mock("c").Position(100, 0).Size(100, 200);
+                    });
+            });
+    }
+
+    [Test]
+    public void FixedAndFlexColumnsShareTheAvailableWidth()
+    {
+        LayoutTest
+            .HavingSpaceOfSize(400, 200)
+            .ForContent(content =>
+            {
+                content
+                    .Table(table =>
+                    {
+                        table.Columns(columns =>
+                        {
+                            columns.Fixed(100);
+                            columns.Flex();
+                            columns.Flex(2);
+                        });
+
+                        table.Cell().Mock("a").SolidBlock(50, 30);
+                        table.Cell().Mock("b").SolidBlock(50, 30);
+                        table.Cell().Mock("c").SolidBlock(50, 30);
+                    });
+            })
+            .ExpectDrawResult(document =>
+            {
+                document
+                    .Page()
+                    .RequiredAreaSize(400, 30)
+                    .Content(page =>
+                    {
+                        page.Mock("a").Position(0, 0).Size(100, 30);
+                        page.Mock("b").Position(100, 0).Size(100, 30);
+                        page.Mock("c").Position(200, 0).Size(200, 30);
+                    });
+            });
+    }
+
+    [Test]
+    public void FixedColumnOfZeroWidthTakesNoSpace()
+    {
+        // for example, a column hidden by setting its width to 0
+        LayoutTest
+            .HavingSpaceOfSize(400, 200)
+            .ForContent(content =>
+            {
+                content
+                    .Table(table =>
+                    {
+                        table.Columns(columns =>
+                        {
+                            columns.Fixed(0);
+                            columns.Fixed(100);
+                            columns.Flex();
+                        });
+
+                        table.Cell().Mock("a").SolidBlock(0, 30);
+                        table.Cell().Mock("b").SolidBlock(50, 30);
+                        table.Cell().Mock("c").SolidBlock(50, 30);
+                    });
+            })
+            .ExpectDrawResult(document =>
+            {
+                document
+                    .Page()
+                    .RequiredAreaSize(400, 30)
+                    .Content(page =>
+                    {
+                        page.Mock("a").Position(0, 0).Size(0, 30);
+                        page.Mock("b").Position(0, 0).Size(100, 30);
+                        page.Mock("c").Position(100, 0).Size(300, 30);
+                    });
+            });
+    }
+
+    [Test]
+    public void ObsoleteColumnsDefinitionGivesTheSameColumnWidths()
+    {
+        LayoutTest
+            .HavingSpaceOfSize(400, 200)
+            .ForContent(content =>
+            {
+                content
+                    .Table(table =>
+                    {
+#pragma warning disable CS0618
+                        table.ColumnsDefinition(columns =>
+                        {
+                            columns.ConstantColumn(100);
+                            columns.RelativeColumn();
+                            columns.RelativeColumn(2);
+                        });
+#pragma warning restore CS0618
+
+                        table.Cell().Mock("a").SolidBlock(50, 30);
+                        table.Cell().Mock("b").SolidBlock(50, 30);
+                        table.Cell().Mock("c").SolidBlock(50, 30);
+                    });
+            })
+            .ExpectDrawResult(document =>
+            {
+                document
+                    .Page()
+                    .RequiredAreaSize(400, 30)
+                    .Content(page =>
+                    {
+                        page.Mock("a").Position(0, 0).Size(100, 30);
+                        page.Mock("b").Position(100, 0).Size(100, 30);
+                        page.Mock("c").Position(200, 0).Size(200, 30);
                     });
             });
     }

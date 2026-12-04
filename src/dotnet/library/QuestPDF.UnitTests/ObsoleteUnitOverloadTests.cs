@@ -628,7 +628,7 @@ public class ObsoleteUnitOverloadTests
         descriptor.ConstantItem(1, Unit.Inch);
 
         var item = descriptor.Row.Items.Single();
-        Assert.That(item.Type, Is.EqualTo(RowItemType.Constant));
+        Assert.That(item.Type, Is.EqualTo(RowItemType.Fixed));
         Assert.That(item.Size, Is.EqualTo(72));
     }
 

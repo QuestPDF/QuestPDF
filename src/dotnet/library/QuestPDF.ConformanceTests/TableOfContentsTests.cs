@@ -70,9 +70,9 @@ internal class TableOfContentsTests : ConformanceTestBase
                                     .SectionLink($"section-{i}")
                                     .Row(row =>
                                     {
-                                        row.ConstantItem(25).Text($"{i}.");
+                                        row.FixedItem(25).Text($"{i}.");
                                         row.AutoItem().Text(Placeholders.Label());
-                                        row.RelativeItem().PaddingHorizontal(2).OffsetY(11).LineHorizontal(1).LineDashPattern([1, 3]);
+                                        row.FlexItem().PaddingHorizontal(2).OffsetY(11).LineHorizontal(1).LineDashPattern([1, 3]);
                                         row.AutoItem().Text(text => text.BeginPageNumberOfSection($"section-{i}"));
                                     });
                             }

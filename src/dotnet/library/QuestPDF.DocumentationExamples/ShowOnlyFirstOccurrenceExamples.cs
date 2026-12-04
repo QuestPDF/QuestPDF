@@ -25,9 +25,9 @@ public class ShowOnlyFirstOccurrenceExamples
                                 .ShowOnlyFirstOccurrence()
                                 .Row(row =>
                                 {
-                                    row.ConstantItem(80).AspectRatio(4 / 3f).Placeholder();
-                                    row.ConstantItem(10);
-                                    row.RelativeItem()
+                                    row.FixedItem(80).AspectRatio(4 / 3f).Placeholder();
+                                    row.FixedItem(10);
+                                    row.FlexItem()
                                         .AlignMiddle()
                                         .Column(innerColumn =>
                                         {
