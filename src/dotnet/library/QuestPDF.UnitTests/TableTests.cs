@@ -244,7 +244,7 @@ public class TableTests
                 });
         });
 
-        Assert.That(exception?.Message, Is.EqualTo("The cell row span cannot be 0. A cell spans at least one row. To span one row, do not call the RowSpan method. (Parameter 'value')"));
+        Assert.That(exception?.Message, Is.EqualTo("The cell row span cannot be 0. A cell spans at least one row. (Parameter 'value')"));
     }
 
     [Test]
@@ -261,7 +261,7 @@ public class TableTests
                 });
         });
 
-        Assert.That(exception?.Message, Is.EqualTo("The cell column span cannot be 0. A cell spans at least one column. To span one column, do not call the ColumnSpan method. (Parameter 'value')"));
+        Assert.That(exception?.Message, Is.EqualTo("The cell column span cannot be 0. A cell spans at least one column. (Parameter 'value')"));
     }
 
     #endregion
