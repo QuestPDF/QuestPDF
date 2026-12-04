@@ -1,17 +1,20 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <ItemGroup>
+        <!-- ContentWithTargetPath, so ClickOnce publishes these files; unlike Content, it does not add them to web publish or to packages built from referencing projects. -->
         <!-- .NET Framework is Windows-only; exclude linux/osx native binaries that would never load here. -->
-        <None Include="$(MSBuildThisFileDirectory)\..\..\runtimes\**\*.*"
+        <ContentWithTargetPath Include="$(MSBuildThisFileDirectory)\..\..\runtimes\**\*.*"
               Exclude="$(MSBuildThisFileDirectory)\..\..\runtimes\linux-*\**\*.*;$(MSBuildThisFileDirectory)\..\..\runtimes\osx-*\**\*.*">
-            <Link>runtimes\%(RecursiveDir)%(Filename)%(Extension)</Link>
+            <TargetPath>runtimes\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
+            <Visible>false</Visible>
+        </ContentWithTargetPath>
 
         <!-- .NET Framework uses the netstandard2.0 assembly, which reads the gzip archive. -->
-        <None Include="$(MSBuildThisFileDirectory)\..\..\questpdf_fonts_lato.gz">
-            <Link>%(Filename)%(Extension)</Link>
+        <ContentWithTargetPath Include="$(MSBuildThisFileDirectory)\..\..\questpdf_fonts_lato.gz">
+            <TargetPath>%(Filename)%(Extension)</TargetPath>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
+            <Visible>false</Visible>
+        </ContentWithTargetPath>
     </ItemGroup>
 </Project>
