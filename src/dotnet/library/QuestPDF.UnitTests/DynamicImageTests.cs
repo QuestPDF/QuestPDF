@@ -1,9 +1,11 @@
-﻿using NUnit.Framework;
-using QuestPDF.Drawing;
+﻿using System;
+using System.IO;
+using NUnit.Framework;
+using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Elements;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
-using QuestPDF.UnitTests.TestEngine;
-using SkiaSharp;
 
 namespace QuestPDF.UnitTests
 {
@@ -11,83 +13,162 @@ namespace QuestPDF.UnitTests
     public class DynamicImageTests
     {
         [Test]
-        public void Measure_TakesAvailableSpaceRegardlessOfSize()
+        public void SourceReceivesAvailableSpaceAndResolutionForRequestedDpi()
         {
-            TestPlan
-                .For(x => new DynamicImage
-                {
-                    TargetDpi = DocumentSettings.DefaultRasterDpi,
-                    CompressionQuality = ImageCompressionQuality.High,
-                    Source = payload => GenerateImage(payload.ImageSize)
-                })
-                .MeasureElement(new Size(300, 200))
-                .CheckMeasureResult(SpacePlan.FullRender(300, 200));
-        }
-        
-        [Test]
-        public void Draw_HandlesNull()
-        {
-            TestPlan
-                .For(x => new DynamicImage
-                {
-                    TargetDpi = DocumentSettings.DefaultRasterDpi,
-                    CompressionQuality = ImageCompressionQuality.High,
-                    Source = size => null
-                })
-                .DrawElement(new Size(300, 200))
-                .CheckDrawResult();
-        }
-        
-        [Test]
-        public void Draw_PreservesSize()
-        {
-            TestPlan
-                .For(x => new DynamicImage
-                {
-                    TargetDpi = DocumentSettings.DefaultRasterDpi,
-                    CompressionQuality = ImageCompressionQuality.High,
-                    Source = payload => GenerateImage(payload.ImageSize)
-                })
-                .DrawElement(new Size(300, 200))
-                .ExpectCanvasDrawImage(Position.Zero, new Size(300, 200))
-                .CheckDrawResult();
-        }
-        
-        [Test]
-        public void Draw_PassesCorrectSizeToSource()
-        {
-            ImageSize passedSize = default;
+            GenerateDynamicImageDelegatePayload? receivedPayload = null;
 
-            TestPlan
-                .For(x => new DynamicImage
-                {
-                    TargetDpi = DocumentSettings.DefaultRasterDpi * 3,
-                    CompressionQuality = ImageCompressionQuality.High,
-                    Source = payload =>
+            TestDocument.GetPdfSize(container =>
+            {
+                container
+                    .Width(40)
+                    .Height(60)
+                    .Image(payload =>
                     {
-                        passedSize = payload.ImageSize;
-                        return GenerateImage(payload.ImageSize);
-                    }
-                })
-                .DrawElement(new Size(40, 60))
-                .ExpectCanvasDrawImage(Position.Zero, new Size(40, 60))
-                .CheckDrawResult();
-            
-            Assert.That(passedSize.Width, Is.EqualTo(120));
-            Assert.That(passedSize.Height, Is.EqualTo(180));
-        }
-        
-        byte[] GenerateImage(ImageSize size)
-        {
-            var image = GenerateImage(size.Width, size.Height);
-            return image.Encode(SKEncodedImageFormat.Png, 100).ToArray();
+                        receivedPayload = payload;
+                        return Placeholders.Image(payload.ImageSize);
+                    })
+                    .WithRasterDpi(216);
+            });
+
+            // 216 DPI is three times the PDF resolution of 72 points per inch
+            Assert.That(receivedPayload!.AvailableSpace.Width, Is.EqualTo(40));
+            Assert.That(receivedPayload.AvailableSpace.Height, Is.EqualTo(60));
+            Assert.That(receivedPayload.ImageSize.Width, Is.EqualTo(120));
+            Assert.That(receivedPayload.ImageSize.Height, Is.EqualTo(180));
+            Assert.That(receivedPayload.Dpi, Is.EqualTo(216));
         }
 
-        static SKImage GenerateImage(int width, int height)
+        [Test]
+        public void SimplifiedSourceReceivesImageResolution()
         {
-            var imageInfo = new SKImageInfo(width, height);
-            using var surface = SKSurface.Create(imageInfo);
-            return surface.Snapshot();
+            ImageSize receivedSize = default;
+
+            TestDocument.GetPdfSize(container =>
+            {
+                container
+                    .Width(40)
+                    .Height(60)
+                    .Image((ImageSize size) =>
+                    {
+                        receivedSize = size;
+                        return Placeholders.Image(size);
+                    });
+            });
+
+            // images use 288 DPI by default, which is four times the PDF resolution of 72 points per inch
+            Assert.That(receivedSize.Width, Is.EqualTo(160));
+            Assert.That(receivedSize.Height, Is.EqualTo(240));
+        }
+
+        [Test]
+        public void SourceReturningNullLeavesTheAreaEmpty()
+        {
+            Assert.DoesNotThrow(() =>
+            {
+                TestDocument.GetPdfSize(container =>
+                {
+                    container
+                        .Width(40)
+                        .Height(60)
+                        .Image((GenerateDynamicImageDelegatePayload _) => null);
+                });
+            });
+        }
+
+        [Test]
+        public void SourceIsInvokedOnceWhenImageRepeatsOnEveryPage()
+        {
+            var invocationCount = 0;
+
+            Document
+                .Create(document =>
+                {
+                    document.Page(page =>
+                    {
+                        page.Header()
+                            .Height(50)
+                            .Image(payload =>
+                            {
+                                invocationCount++;
+                                return Placeholders.Image(payload.ImageSize);
+                            });
+
+                        page.Content().Column(column =>
+                        {
+                            column.Item().Text("First page");
+                            column.Item().PageBreak();
+                            column.Item().Text("Second page");
+                        });
+                    });
+                })
+                .GeneratePdf();
+
+            Assert.That(invocationCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void CompressionQualityHasImpactOnDocumentSize()
+        {
+            var photo = File.ReadAllBytes("Resources/photo.jpg");
+
+            var veryLowQualitySize = TestDocument.GetPdfSize(container =>
+            {
+                container
+                    .Image((GenerateDynamicImageDelegatePayload _) => photo)
+                    .WithCompressionQuality(ImageCompressionQuality.VeryLow);
+            });
+
+            var bestQualitySize = TestDocument.GetPdfSize(container =>
+            {
+                container
+                    .Image((GenerateDynamicImageDelegatePayload _) => photo)
+                    .WithCompressionQuality(ImageCompressionQuality.Best);
+            });
+
+            Assert.That(bestQualitySize / (float)veryLowQualitySize, Is.InRange(8f, 10f));
+        }
+
+        [Test]
+        public void UseOriginalImageSkipsCompression()
+        {
+            var photo = File.ReadAllBytes("Resources/photo.jpg");
+
+            var compressedSize = TestDocument.GetPdfSize(container =>
+            {
+                container
+                    .Image((GenerateDynamicImageDelegatePayload _) => photo)
+                    .WithCompressionQuality(ImageCompressionQuality.VeryLow);
+            });
+
+            var originalSize = TestDocument.GetPdfSize(container =>
+            {
+                container
+                    .Image((GenerateDynamicImageDelegatePayload _) => photo)
+                    .WithCompressionQuality(ImageCompressionQuality.VeryLow)
+                    .UseOriginalImage();
+            });
+
+            // very low quality shrinks the photo to about a tenth of its size
+            var compressedSizeRatio = compressedSize / (float)photo.Length;
+            Assert.That(compressedSizeRatio, Is.InRange(0.05f, 0.2f));
+
+            // the document contains the photo exactly as provided, plus a small PDF overhead
+            var originalSizeRatio = originalSize / (float)photo.Length;
+            Assert.That(originalSizeRatio, Is.InRange(1f, 1.1f));
+        }
+
+        [TestCase(0)]
+        [TestCase(-72)]
+        public void RasterDpiMustBeGreaterThanZero(int dpi)
+        {
+            var container = EmptyContainer.Create();
+            var descriptor = container.Image((GenerateDynamicImageDelegatePayload _) => null);
+
+            var exception = Assert.Throws<DocumentComposeException>(() => descriptor.WithRasterDpi(dpi));
+            Assert.That(exception!.Message, Is.EqualTo("DPI value must be greater than 0."));
+
+            // the image is not part of any generated document, so it is released manually
+            ((Element)container).ReleaseDisposableChildren();
         }
     }
 }

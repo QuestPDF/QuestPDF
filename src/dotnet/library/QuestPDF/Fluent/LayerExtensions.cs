@@ -96,7 +96,7 @@ namespace QuestPDF.Fluent
         /// </remarks>
         /// <example>
         /// <code>
-        /// .BackgroundLayer(layer => layer.Image("background.jpg").FitUnproportionally())
+        /// .BackgroundLayer(layer => layer.Image("background.jpg").Stretch())
         /// .Padding(25)
         /// .Text("Main content");
         /// </code>

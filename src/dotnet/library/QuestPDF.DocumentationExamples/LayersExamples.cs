@@ -27,7 +27,7 @@ public class LayersExamples
                                 .AspectRatio(4 / 3f)
                                 .Layers(layers =>
                                 {
-                                    layers.Layer().Image("Resources/card-background.jpg").FitUnproportionally();
+                                    layers.Layer().Image("Resources/card-background.jpg").Stretch();
 
                                     layers.PrimaryLayer()
                                         .OffsetY(75)
@@ -66,7 +66,7 @@ public class LayersExamples
                             
                             column.Item()
                                 .AspectRatio(4 / 3f)
-                                .BackgroundLayer(layer => layer.Image("Resources/card-background.jpg").FitUnproportionally())
+                                .BackgroundLayer(layer => layer.Image("Resources/card-background.jpg").Stretch())
                                 .OffsetY(75)
                                 .Column(innerColumn =>
                                 {

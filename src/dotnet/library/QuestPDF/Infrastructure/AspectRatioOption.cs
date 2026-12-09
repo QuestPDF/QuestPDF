@@ -25,7 +25,15 @@ namespace QuestPDF.Infrastructure
         /// </summary>
         /// <remarks>
         /// Often used with constraining elements such as: <see cref="ConstrainedExtensions.Width(IContainer, float)">Width</see>, <see cref="ConstrainedExtensions.MaxWidth(IContainer, float)">MaxWidth</see>, <see cref="ConstrainedExtensions.Height(IContainer, float)">Height</see>, <see cref="ConstrainedExtensions.MaxHeight(IContainer, float)">MaxHeight</see>, etc.
+        /// Previously named <c>FitArea</c>.
         /// </remarks>
-        FitArea
+        Contain,
+
+        /// <summary>
+        /// Renamed to <see cref="Contain" />, which works the same way.
+        /// </summary>
+        [System.Obsolete("This option has been renamed since version 2026.12. Please use the Contain option.")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        FitArea = Contain
     }
 }

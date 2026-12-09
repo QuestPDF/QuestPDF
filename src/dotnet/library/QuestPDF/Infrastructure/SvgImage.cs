@@ -17,9 +17,16 @@ public sealed class SvgImage : IDisposable
     internal SkSvgImage SkSvgImage { get; }
     internal bool IsShared { get; set; } = true;
     
-    private SvgImage(string content)
+    private SvgImage(SkSvgImage skSvgImage)
     {
-        SkSvgImage = new SkSvgImage(content, SkResourceProvider.Local, FontManager.TypefaceProvider, FontManager.SystemFontManager);
+        SkSvgImage = skSvgImage;
+    }
+
+    // decodes the content before the SvgImage object is created, so a failed decoding leaves no object for the finalizer
+    private static SvgImage Decode(string content)
+    {
+        var skSvgImage = SkSvgImage.Create(content, SkResourceProvider.Local, FontManager.TypefaceProvider, FontManager.SystemFontManager);
+        return new SvgImage(skSvgImage);
     }
 
     ~SvgImage()
@@ -44,7 +51,7 @@ public sealed class SvgImage : IDisposable
         filePath = PathHelpers.ResolveResourceFilePath(filePath);
 
         var svg = File.ReadAllText(filePath);
-        return new SvgImage(svg);
+        return Decode(svg);
     }
 
     /// <summary>
@@ -54,6 +61,6 @@ public sealed class SvgImage : IDisposable
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.remarks"]/*' />
     public static SvgImage FromText(string svg)
     {
-        return new SvgImage(svg);
+        return Decode(svg);
     }
 }

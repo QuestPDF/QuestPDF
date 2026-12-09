@@ -21,7 +21,7 @@ public class AspectRatioExamples
                     page.Content()
                         .Width(300)
                         .Height(300)
-                        .AspectRatio(3f/4f, AspectRatioOption.FitArea)
+                        .AspectRatio(3f/4f, AspectRatioOption.Contain)
                         .Background(Colors.Grey.Lighten2)
                         .AlignCenter()
                         .AlignMiddle()

@@ -6,9 +6,15 @@ using QuestPDF.Skia;
 
 namespace QuestPDF.Elements;
 
-internal sealed class SvgImage : Element, IStateful, IDisposable
+internal sealed class SvgImage : Element, IStateful, IContentDirectionAware, IDisposable
 {
+    public ContentDirection ContentDirection { get; set; }
+
     public Infrastructure.SvgImage Image { get; set; }
+
+    internal ImageFit Fit { get; set; } = ImageFit.FitWidth;
+
+    internal float ImageAspectRatio => Image.SkSvgImage.AspectRatio;
     
     ~SvgImage()
     {
@@ -26,13 +32,7 @@ internal sealed class SvgImage : Element, IStateful, IDisposable
     
     internal override SpacePlan Measure(Size availableSpace)
     {
-        if (IsRendered)
-            return SpacePlan.Empty();
-
-        if (availableSpace.IsNegative())
-            return SpacePlan.Wrap("The available space is negative.");
-        
-        return SpacePlan.FullRender(Size.Zero);
+        return Fit.MeasureImage(availableSpace, ImageAspectRatio, IsRendered);
     }
 
     internal override void Draw(Size availableSpace)
@@ -40,15 +40,32 @@ internal sealed class SvgImage : Element, IStateful, IDisposable
         if (IsRendered)
             return;
         
-        var (widthScale, heightScale) = Image.SkSvgImage.CalculateSpaceScale(availableSpace);
-
+        var areaSize = ImageFitExtensions.GetImageAreaSize(Fit, availableSpace, ImageAspectRatio);
+        var areaOffset = ImageFitExtensions.GetImageAreaOffset(ContentDirection, availableSpace, areaSize);
+        
         Canvas.Save();
+        Canvas.Translate(areaOffset);
+
+        var imageSize = areaSize;
+
+        if (Fit == ImageFit.Cover)
+        {
+            imageSize = ImageFitExtensions.GetCoveringSize(areaSize, ImageAspectRatio);
+
+            Canvas.ClipRectangle(new SkRect(0, 0, areaSize.Width, areaSize.Height));
+            Canvas.Translate(ImageFitExtensions.GetImageCenteredOffset(areaSize, imageSize));
+        }
+
+        var (widthScale, heightScale) = Image.SkSvgImage.CalculateSpaceScale(imageSize);
         Canvas.Scale(widthScale,  heightScale);
-        Canvas.DrawSvg(Image.SkSvgImage, availableSpace);
+        Canvas.DrawSvg(Image.SkSvgImage, imageSize);
+
         Canvas.Restore();
         
         IsRendered = true;
     }
+
+    internal override string? GetCompanionHint() => Fit.ToString();
     
     #region IStateful
     

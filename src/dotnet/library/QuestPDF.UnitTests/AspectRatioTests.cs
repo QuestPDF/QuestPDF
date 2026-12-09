@@ -1,224 +1,167 @@
-﻿using NUnit.Framework;
+﻿using System;
+using NUnit.Framework;
 using QuestPDF.Drawing;
 using QuestPDF.Elements;
+using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
-using QuestPDF.UnitTests.TestEngine;
 
 namespace QuestPDF.UnitTests
 {
     [TestFixture]
     public class AspectRatioTests
     {
+        #region Ratio Validation
+        
         [Test]
-        public void Measure_FitWidth_EnoughSpace_FullRender()
+        public void RatioCannotBeZero()
         {
-            TestPlan
-                .For(x => new AspectRatio
-                {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitArea,
-                    Ratio = 2f
-                })
-                .MeasureElement(new Size(400, 201))
-                .ExpectChildMeasure(Size.Zero, SpacePlan.PartialRender(Size.Zero))
-                .ExpectChildMeasure(new Size(400, 200), SpacePlan.FullRender(100, 50))
-                .CheckMeasureResult(SpacePlan.FullRender(400, 200));
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                EmptyContainer.Create().AspectRatio(0);
+            });
+            
+            Assert.That(exception.Message, Is.EqualTo("The aspect ratio must be greater than zero. (Parameter 'ratio')"));
         }
         
         [Test]
-        public void Measure_FitWidth_EnoughSpace_PartialRender()
+        public void RatioCannotBeNegative()
         {
-            TestPlan
-                .For(x => new AspectRatio
-                {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitArea,
-                    Ratio = 2f
-                })
-                .MeasureElement(new Size(400, 201))
-                .ExpectChildMeasure(Size.Zero, SpacePlan.PartialRender(Size.Zero))
-                .ExpectChildMeasure(new Size(400, 200), SpacePlan.PartialRender(100, 50))
-                .CheckMeasureResult(SpacePlan.PartialRender(400, 200));
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                EmptyContainer.Create().AspectRatio(-1.5f);
+            });
+            
+            Assert.That(exception.Message, Is.EqualTo("The aspect ratio must be greater than zero. (Parameter 'ratio')"));
         }
         
         [Test]
-        public void Measure_FitWidth_EnoughSpace_Wrap()
+        public void RatioCannotBeNaN()
         {
-            TestPlan
-                .For(x => new AspectRatio
-                {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitArea,
-                    Ratio = 2f
-                })
-                .MeasureElement(new Size(400, 201))
-                .ExpectChildMeasure(Size.Zero, SpacePlan.PartialRender(Size.Zero))
-                .ExpectChildMeasure(new Size(400, 200), SpacePlan.Wrap("Mock"))
-                .CheckMeasureResult(SpacePlan.Wrap("Forwarded from child"));
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                EmptyContainer.Create().AspectRatio(float.NaN);
+            });
+            
+            Assert.That(exception.Message, Is.EqualTo("The aspect ratio must be a finite number. (Parameter 'ratio')"));
         }
         
         [Test]
-        public void Measure_FitWidth_EnoughSpace()
+        public void RatioCannotBeInfinite()
         {
-            TestPlan
-                .For(x => new AspectRatio
-                {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitWidth,
-                    Ratio = 2f
-                })
-                .MeasureElement(new Size(400, 201))
-                .ExpectChildMeasure(Size.Zero, SpacePlan.PartialRender(Size.Zero))
-                .ExpectChildMeasure(new Size(400, 200), SpacePlan.FullRender(100, 50))
-                .CheckMeasureResult(SpacePlan.FullRender(400, 200));
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                EmptyContainer.Create().AspectRatio(float.PositiveInfinity);
+            });
+            
+            Assert.That(exception.Message, Is.EqualTo("The aspect ratio must be a finite number. (Parameter 'ratio')"));
         }
+        
+        #endregion
+
+        #region Obsolete Options
 
         [Test]
-        public void Measure_FitWidth_NotEnoughSpace()
+        public void ObsoleteFitAreaOptionConfiguresContain()
         {
-            TestPlan
-                .For(x => new AspectRatio
-                {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitWidth,
-                    Ratio = 2f
-                })
-                .MeasureElement(new Size(400, 199))
-                .ExpectChildMeasure(Size.Zero, SpacePlan.PartialRender(Size.Zero))
-                .CheckMeasureResult(SpacePlan.Wrap("To preserve the target aspect ratio, the content requires more vertical space than available."));
+            var container = EmptyContainer.Create();
+#pragma warning disable CS0618
+            container.AspectRatio(2, AspectRatioOption.FitArea);
+#pragma warning restore CS0618
+
+            var aspectRatio = container.Child as AspectRatio;
+            Assert.That(aspectRatio?.Option, Is.EqualTo(AspectRatioOption.Contain));
+        }
+
+        #endregion
+        
+        #region Companion Hint
+        
+        [Test]
+        public void FitWidthCompanionHint()
+        {
+            var container = EmptyContainer.Create();
+            container.AspectRatio(2);
+            
+            var aspectRatio = container.Child as AspectRatio;
+            Assert.That(aspectRatio?.GetCompanionHint(), Is.EqualTo("FitWidth with ratio 2:1"));
         }
         
         [Test]
-        public void Measure_FitHeight_EnoughSpace()
+        public void FitHeightCompanionHint()
         {
-            TestPlan
-                .For(x => new AspectRatio
-                {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitHeight,
-                    Ratio = 2f
-                })
-                .MeasureElement(new Size(401, 200))
-                .ExpectChildMeasure(Size.Zero, SpacePlan.PartialRender(Size.Zero))
-                .ExpectChildMeasure(new Size(400, 200), SpacePlan.FullRender(100, 50))
-                .CheckMeasureResult(SpacePlan.FullRender(400, 200));
+            var container = EmptyContainer.Create();
+            container.AspectRatio(0.5f, AspectRatioOption.FitHeight);
+            
+            var aspectRatio = container.Child as AspectRatio;
+            Assert.That(aspectRatio?.GetCompanionHint(), Is.EqualTo("FitHeight with ratio 1:2"));
         }
         
         [Test]
-        public void Measure_FitHeight_NotEnoughSpace()
+        public void ContainCompanionHint()
         {
-            TestPlan
-                .For(x => new AspectRatio
-                {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitHeight,
-                    Ratio = 2f
-                })
-                .MeasureElement(new Size(399, 200))
-                .ExpectChildMeasure(Size.Zero, SpacePlan.PartialRender(Size.Zero))
-                .CheckMeasureResult(SpacePlan.Wrap("To preserve the target aspect ratio, the content requires more horizontal space than available."));
+            // the obsolete FitArea option has the same value, so the hint could show either name
+            var container = EmptyContainer.Create();
+            container.AspectRatio(1.5f, AspectRatioOption.Contain);
+            
+            var aspectRatio = container.Child as AspectRatio;
+            Assert.That(aspectRatio?.GetCompanionHint(), Is.EqualTo("Contain with ratio 3:2"));
         }
-        
-        [Test]
-        public void Measure_FitArea_ToWidth()
+
+        [TestCase(16f / 9f, "16:9")]
+        [TestCase(1920f / 1080f, "16:9")]
+        [TestCase(9f / 16f, "9:16")]
+        [TestCase(4f / 3f, "4:3")]
+        [TestCase(5f / 4f, "5:4")] // the decimal form showed 4:3 and 5:4 both as 1.3
+        [TestCase(1.25f, "5:4")]
+        [TestCase(1f, "1:1")]
+        [TestCase(16f / 10f, "8:5")] // the fraction is always reduced
+        [TestCase(21f / 9f, "7:3")]
+        [TestCase(32f / 9f, "32:9")] // largest allowed width
+        [TestCase(1f / 32f, "1:32")] // largest allowed height
+        [TestCase(31f / 32f, "31:32")]
+        [TestCase(33f, "33")] // the width is above the cap
+        [TestCase(1f / 33f, "0.03")] // the height is above the cap
+        [TestCase(1.333333f, "4:3")]
+        [TestCase(1.3333f, "1.333")] // too far from 4:3 to claim it
+        [TestCase(1000f / 667f, "1.499")] // a photo close to, but not exactly, 3:2
+        [TestCase(210f / 297f, "0.707")] // the A4 page is exactly 70:99, above the cap
+        [TestCase(595.28f / 841.89f, "0.707")] // the A4 page in points
+        [TestCase(1.85f, "1.85")]
+        [TestCase(2.35f, "2.35")]
+        public void CompanionHintShowsRatioAsFraction(float ratio, string expectedRatio)
         {
-            TestPlan
-                .For(x => new AspectRatio
-                {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitArea,
-                    Ratio = 2f
-                })
-                .MeasureElement(new Size(400, 300))
-                .ExpectChildMeasure(Size.Zero, SpacePlan.PartialRender(Size.Zero))
-                .ExpectChildMeasure(new Size(400, 200), SpacePlan.FullRender(100, 50))
-                .CheckMeasureResult(SpacePlan.FullRender(400, 200));
+            var container = EmptyContainer.Create();
+            container.AspectRatio(ratio);
+
+            var aspectRatio = container.Child as AspectRatio;
+            Assert.That(aspectRatio?.GetCompanionHint(), Is.EqualTo($"FitWidth with ratio {expectedRatio}"));
         }
-        
+
+        #endregion
+
+        #region Companion Location
+
         [Test]
-        public void Measure_FitArea_ToHeight()
+        public void CompanionLocatesBoxFromRightToLeftWhereItIsDrawn()
         {
-            TestPlan
-                .For(x => new AspectRatio
+            // the 100x50 box is drawn at the right edge of the 300-wide page
+            var document = Document.Create(document =>
+            {
+                document.Page(page =>
                 {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitArea,
-                    Ratio = 2f
-                })
-                .MeasureElement(new Size(500, 200))
-                .ExpectChildMeasure(Size.Zero, SpacePlan.PartialRender(Size.Zero))
-                .ExpectChildMeasure(new Size(400, 200), SpacePlan.FullRender(100, 50))
-                .CheckMeasureResult(SpacePlan.FullRender(400, 200));
+                    page.Size(300, 200);
+                    page.Content().ContentFromRightToLeft().Height(50).AspectRatio(2, AspectRatioOption.FitHeight).Text("Logo");
+                });
+            });
+
+            var location = TestDocument.GetCompanionLocation(document, "AspectRatio");
+
+            Assert.That(location.Left, Is.EqualTo(200));
+            Assert.That(location.Top, Is.EqualTo(0));
+            Assert.That(location.Right, Is.EqualTo(300));
+            Assert.That(location.Bottom, Is.EqualTo(50));
         }
-        
-        [Test]
-        public void DrawChild_PerWidth()
-        {
-            TestPlan
-                .For(x => new AspectRatio
-                {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitArea,
-                    Ratio = 2f
-                })
-                .DrawElement(new Size(500, 200))
-                .ExpectCanvasTranslate(0, 0)
-                .ExpectChildDraw(new Size(400, 200))
-                .ExpectCanvasTranslate(0, 0)
-                .CheckDrawResult();
-        }
-        
-        [Test]
-        public void DrawChild_PerHeight()
-        {
-            TestPlan
-                .For(x => new AspectRatio
-                {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitArea,
-                    Ratio = 2f
-                })
-                .DrawElement(new Size(400, 300))
-                .ExpectCanvasTranslate(0, 0)
-                .ExpectChildDraw(new Size(400, 200))
-                .ExpectCanvasTranslate(0, 0)
-                .CheckDrawResult();
-        } 
-        
-        [Test]
-        public void DrawChild_PerWidth_RightToLeft()
-        {
-            TestPlan
-                .For(x => new AspectRatio
-                {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitArea,
-                    Ratio = 2f,
-                    ContentDirection = ContentDirection.RightToLeft
-                })
-                .DrawElement(new Size(500, 200))
-                .ExpectCanvasTranslate(100, 0)
-                .ExpectChildDraw(new Size(400, 200))
-                .ExpectCanvasTranslate(-100, 0)
-                .CheckDrawResult();
-        }
-        
-        [Test]
-        public void DrawChild_PerHeight_RightToLeft()
-        {
-            TestPlan
-                .For(x => new AspectRatio
-                {
-                    Child = x.CreateChild(),
-                    Option = AspectRatioOption.FitArea,
-                    Ratio = 2f,
-                    ContentDirection = ContentDirection.RightToLeft
-                })
-                .DrawElement(new Size(400, 300))
-                .ExpectCanvasTranslate(0, 0)
-                .ExpectChildDraw(new Size(400, 200))
-                .ExpectCanvasTranslate(0, 0)
-                .CheckDrawResult();
-        } 
+
+        #endregion
     }
 }

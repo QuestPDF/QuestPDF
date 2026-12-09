@@ -253,12 +253,26 @@ namespace QuestPDF.Fluent
         /// <a href="https://www.questpdf.com/api-reference/aspect-ratio.html">Learn more</a>
         /// </summary>
         /// <remarks>
+        /// <para>
         /// This container enforces strict space constraints. The <see cref="DocumentLayoutException" /> may be thrown if these constraints can't be satisfied.
+        /// For example, with the default <see cref="AspectRatioOption.FitWidth" /> option, a container of fixed height (such as <see cref="ConstrainedExtensions.Height">Height</see>) fails when the full width requires more height.
+        /// In such cases, use the <see cref="AspectRatioOption.FitHeight" /> or <see cref="AspectRatioOption.Contain" /> option.
+        /// </para>
+        /// <para>
+        /// The container is placed in the top-left corner of the available space (top-right for right-to-left content).
+        /// To center it, use <see cref="AlignmentExtensions.AlignCenter">AlignCenter</see> and <see cref="AlignmentExtensions.AlignMiddle">AlignMiddle</see>.
+        /// </para>
         /// </remarks>
-        /// <param name="ratio">Represents the aspect ratio as a width-to-height division. For instance, a container with a width of 250 points and a height of 200 points has an aspect ratio of 1.25.</param>
+        /// <param name="ratio">
+        /// Represents the aspect ratio as a width-to-height division. For instance, a container with a width of 250 points and a height of 200 points has an aspect ratio of 1.25.
+        /// Use floating-point division, for example <c>16f / 9f</c>, as <c>16 / 9</c> is an integer division equal to 1.
+        /// </param>
         /// <param name="option">Determines the approach the component should adopt when maintaining the specified aspect ratio.</param>
         public static IContainer AspectRatio(this IContainer element, float ratio, AspectRatioOption option = AspectRatioOption.FitWidth)
         {
+            if (float.IsNaN(ratio) || float.IsInfinity(ratio))
+                throw new ArgumentOutOfRangeException(nameof(ratio), "The aspect ratio must be a finite number.");
+
             if (ratio <= 0)
                 throw new ArgumentOutOfRangeException(nameof(ratio), "The aspect ratio must be greater than zero.");
             

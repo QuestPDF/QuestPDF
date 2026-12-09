@@ -29,7 +29,11 @@ internal sealed class LayoutProxy : ElementProxy, IPageContextAware
         if (!Canvas.Is<SkiaDrawingCanvas>())
             return;
         
+        var offset = GetContentOffset(availableSpace, size);
+
+        Canvas.Translate(offset);
         var bounds = Canvas.GetCurrentMatrix().GetTransformedBoundingBox(size);
+        Canvas.Translate(offset.Reverse());
 
         Snapshots.Add(new CompanionCommands.UpdateDocumentStructure.PageLocation
         {
@@ -42,10 +46,30 @@ internal sealed class LayoutProxy : ElementProxy, IPageContextAware
 
         bool ProvideIntrinsicSize()
         {
-            // Image or DynamicImage or SvgImage or DynamicSvgImage should be excluded
-            // They rely on the AspectRation component to provide true intrinsic size
+            // DynamicImage and DynamicSvgImage take the entire available space, so they are excluded.
+            // Images that keep their proportions measure their own size,
+            // while Cover and Stretch images take the space provided by the container.
             
-            return Child is TextBlock or AspectRatio or Unconstrained or SemanticTag or ArtifactTag;
+            return Child switch
+            {
+                TextBlock or AspectRatio or Unconstrained or SemanticTag or ArtifactTag => true,
+                Elements.Image image => !image.ImageFit.TakesAvailableSpace(image.ImageAspectRatio),
+                Elements.SvgImage svgImage => !svgImage.Fit.TakesAvailableSpace(svgImage.ImageAspectRatio),
+                _ => false
+            };
+        }
+
+        Position GetContentOffset(Size availableSpace, Size contentSize)
+        {
+            // in right-to-left content, aspect ratio containers and images are drawn at the right edge of the available space
+
+            return Child switch
+            {
+                AspectRatio aspectRatio => ImageFitExtensions.GetImageAreaOffset(aspectRatio.ContentDirection, availableSpace, contentSize),
+                Elements.Image image => ImageFitExtensions.GetImageAreaOffset(image.ContentDirection, availableSpace, contentSize),
+                Elements.SvgImage svgImage => ImageFitExtensions.GetImageAreaOffset(svgImage.ContentDirection, availableSpace, contentSize),
+                _ => Position.Zero
+            };
         }
     }
 

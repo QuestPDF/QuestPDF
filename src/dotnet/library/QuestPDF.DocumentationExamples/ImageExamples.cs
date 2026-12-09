@@ -84,36 +84,47 @@ public class ImageExamples
                             
                             column.Item().Height(15);
 
-                            column.Item().PaddingBottom(5).Text("FitArea 1").Bold();
+                            column.Item().PaddingBottom(5).Text("Contain 1").Bold();
                             column.Item()
                                 .Width(200)
                                 .Height(100)
                                 .Border(4)
                                 .BorderColor(Colors.Red.Medium)
                                 .Image("Resources/Photos/photo.jpg")
-                                .FitArea();
+                                .Contain();
                             
                             column.Item().Height(15);
                             
-                            column.Item().PaddingBottom(5).Text("FitArea 2").Bold();
+                            column.Item().PaddingBottom(5).Text("Contain 2").Bold();
                             column.Item()
                                 .Width(200)
                                 .Height(150)
                                 .Border(4)
                                 .BorderColor(Colors.Red.Medium)
                                 .Image("Resources/Photos/photo.jpg")
-                                .FitArea();
+                                .Contain();
                             
                             column.Item().Height(15);
 
-                            column.Item().PaddingBottom(5).Text("FitUnproportionally").Bold();
+                            column.Item().PaddingBottom(5).Text("Cover").Bold();
                             column.Item()
                                 .Width(200)
                                 .Height(50)
                                 .Border(4)
                                 .BorderColor(Colors.Red.Medium)
                                 .Image("Resources/Photos/photo.jpg")
-                                .FitUnproportionally();
+                                .Cover();
+                            
+                            column.Item().Height(15);
+
+                            column.Item().PaddingBottom(5).Text("Stretch").Bold();
+                            column.Item()
+                                .Width(200)
+                                .Height(50)
+                                .Border(4)
+                                .BorderColor(Colors.Red.Medium)
+                                .Image("Resources/Photos/photo.jpg")
+                                .Stretch();
                         });
                 });
             })

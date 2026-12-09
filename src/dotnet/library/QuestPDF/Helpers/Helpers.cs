@@ -80,6 +80,11 @@ namespace QuestPDF.Helpers
             return Math.Abs(size.Width) < Size.Epsilon && Math.Abs(size.Height) < Size.Epsilon;
         }
 
+        internal static bool HasZeroWidthOrHeight(this Size size)
+        {
+            return Math.Abs(size.Width) < Size.Epsilon || Math.Abs(size.Height) < Size.Epsilon;
+        }
+
         internal static bool IsEmpty(this Element element)
         {
             return element.Measure(Size.Zero).Type == SpacePlanType.Empty;
@@ -225,7 +230,31 @@ namespace QuestPDF.Helpers
         {
             return value.ToString("0.#", CultureInfo.InvariantCulture);
         }
-        
+
+        /// <summary>
+        /// Shows a width-to-height ratio as a fraction of small numbers, e.g. 16:9, when one matches it.
+        /// The fraction is always reduced (16f / 10f shows as 8:5), and ratios without a close match, such as the A4 page (0.707), keep the decimal form.
+        /// </summary>
+        public static string FormatAsCompanionRatio(this float ratio)
+        {
+            // the cap keeps accidental matches out, e.g. the A4 page in points is 70:99 within 0.0002%
+            const int maxTerm = 32;
+
+            // tight enough to keep a 1000x667 photo (1.499) from showing as 3:2
+            const double relativeTolerance = 1e-5;
+
+            // the smallest matching height is tried first, so the fraction is always reduced
+            for (var height = 1; height <= maxTerm; height++)
+            {
+                var width = Math.Round(ratio * height);
+
+                if (width <= maxTerm && Math.Abs(width / height - ratio) <= ratio * relativeTolerance)
+                    return $"{(int)width}:{height}";
+            }
+
+            return ratio.ToString("0.###", CultureInfo.InvariantCulture);
+        }
+
         public static bool Is<T>(this IDrawingCanvas canvas) where T : IDrawingCanvas
         {
             var canvasUnderTest = canvas;

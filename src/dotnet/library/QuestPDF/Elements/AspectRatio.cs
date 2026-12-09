@@ -14,13 +14,10 @@ namespace QuestPDF.Elements
         
         internal override SpacePlan Measure(Size availableSpace)
         {
-            if (Ratio == 0)
-                return SpacePlan.FullRender(0, 0);
- 
             if (Child.IsEmpty())
                 return SpacePlan.Empty();
             
-            if (availableSpace.IsCloseToZero())
+            if (availableSpace.HasZeroWidthOrHeight())
                 return SpacePlan.Wrap("The available space is zero.");
             
             var targetSize = GetTargetSize(availableSpace);
@@ -60,9 +57,6 @@ namespace QuestPDF.Elements
         
         private Size GetTargetSize(Size availableSpace)
         {
-            if (Ratio == 0)
-                return availableSpace;
-            
             var spaceRatio = availableSpace.Width / availableSpace.Height;
 
             var fitHeight = new Size(availableSpace.Height * Ratio, availableSpace.Height) ;
@@ -72,11 +66,11 @@ namespace QuestPDF.Elements
             {
                 AspectRatioOption.FitWidth => fitWidth,
                 AspectRatioOption.FitHeight => fitHeight,
-                AspectRatioOption.FitArea => Ratio < spaceRatio ? fitHeight : fitWidth,
+                AspectRatioOption.Contain => Ratio < spaceRatio ? fitHeight : fitWidth,
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
 
-        internal override string? GetCompanionHint() => $"{Option.ToString()} with ratio {Ratio:F1}";
+        internal override string? GetCompanionHint() => $"{Option} with ratio {Ratio.FormatAsCompanionRatio()}";
     }
 }

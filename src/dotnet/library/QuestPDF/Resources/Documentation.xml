@@ -50,7 +50,7 @@
     <doc for="scale.remarks">
         <remarks>
             <para>Although this adjustment modifies the space available to its inner content, some elements might use their own strategies to fill that space.</para>
-            <para>For example, an Image with the <see cref="Infrastructure.ImageScaling.FitWidth" /> setting may retain its size, but its quality could vary based on the DPI setting.</para>
+            <para>For example, an Image with the <see cref="Fluent.ImageDescriptor.FitWidth" /> setting may retain its size, but its quality could vary based on the DPI setting.</para>
             <para>In contrast, text will not only appear smaller or bigger; but also a different number of words may fit each line.</para>
         </remarks>
     </doc>
@@ -121,6 +121,47 @@
 
     <doc for="image.descriptor">
         <returns>Descriptor allowing adjustments to image attributes, such as scaling behavior, compression quality, and target DPI.</returns>
+    </doc>
+
+    <doc for="image.fitWidth">
+        <summary>
+            Scales the image to fill the full width of its container. The height follows from the image proportions.
+        </summary>
+        <remarks>
+            <para>This is the default, unless the image is placed directly inside an element that sets its height (then <c>FitHeight</c> is used), or both its width and height, such as the <see cref="Fluent.ElementExtensions.AspectRatio">AspectRatio</see> method (then <c>Contain</c> is used).</para>
+            <para>A tall image may need more height than available. Use <c>Contain</c> when the image must stay within a fixed area.</para>
+        </remarks>
+    </doc>
+
+    <doc for="image.fitHeight">
+        <summary>
+            Scales the image to fill the full height of its container. The width follows from the image proportions.
+        </summary>
+        <remarks>
+            Often used with height-constraining elements such as <see cref="Fluent.ConstrainedExtensions.Height">Height</see> or <see cref="Fluent.ConstrainedExtensions.MaxHeight">MaxHeight</see>.
+            Inside a column without a height constraint, the image takes all the height left on the page.
+        </remarks>
+    </doc>
+
+    <doc for="image.contain">
+        <summary>
+            Scales the image to fit entirely within its container while keeping its proportions. The whole image stays visible and nothing is cut off, but empty space may remain on one side.
+        </summary>
+        <remarks>
+            <para>Equivalent to <c>object-fit: contain</c> in CSS. Previously named <c>FitArea</c>.</para>
+            <para>The image is placed at the top of the area, on the left in left-to-right documents. To center it, use the <see cref="Fluent.AlignmentExtensions.AlignCenter">AlignCenter</see> and <see cref="Fluent.AlignmentExtensions.AlignMiddle">AlignMiddle</see> methods before the image.</para>
+            <para>Inside a column without a height constraint, the image may take all the height left on the page.</para>
+        </remarks>
+    </doc>
+
+    <doc for="image.cover">
+        <summary>
+            Scales the image to fill its entire container while keeping its proportions, and crops the parts that extend beyond it. The image is centered, so the edges are cut off evenly.
+        </summary>
+        <remarks>
+            <para>Equivalent to <c>object-fit: cover</c> in CSS, also known as "crop to fill". Useful for photos in fixed-size boxes, avatars and backgrounds.</para>
+            <para>The image takes exactly the space its container provides and does not request any space by itself. Set the area size first, for example with the <see cref="Fluent.ConstrainedExtensions.Width">Width</see> and <see cref="Fluent.ConstrainedExtensions.Height">Height</see> methods, or with the <see cref="Fluent.ElementExtensions.AspectRatio">AspectRatio</see> method; without a size, the image may take no space at all.</para>
+        </remarks>
     </doc>
 
     <!-- SVG -->

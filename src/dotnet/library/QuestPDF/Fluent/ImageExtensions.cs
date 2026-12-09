@@ -44,16 +44,10 @@ namespace QuestPDF.Fluent
     public sealed class ImageDescriptor
     {
         private Elements.Image ImageElement { get; }
-        private AspectRatio AspectRatioElement { get; }
-        private float ImageAspectRatio { get; }
 
-        internal ImageDescriptor(Elements.Image imageElement, Elements.AspectRatio aspectRatioElement)
+        internal ImageDescriptor(Elements.Image imageElement)
         {
             ImageElement = imageElement;
-            AspectRatioElement = aspectRatioElement;
-
-            var imageSize = ImageElement.DocumentImage.Size;
-            ImageAspectRatio = imageSize.Width / (float)imageSize.Height;
         }
         
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.useOriginalImage"]/*' />
@@ -82,51 +76,67 @@ namespace QuestPDF.Fluent
 
         #region Aspect Ratio
         
-        /// <summary>
-        /// Scales the image to fill the full width of its container. This is the default behavior.
-        /// </summary>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.fitWidth"]/*' />
         public ImageDescriptor FitWidth()
         {
-            return SetAspectRatio(AspectRatioOption.FitWidth);
+            return SetFit(ImageFit.FitWidth);
         }
-        
-        /// <summary>
-        /// <para>The image stretches vertically to fit the full available height.</para>
-        /// <para>Often used with height-constraining elements such as: <see cref="ConstrainedExtensions.Height(IContainer, float)">Height</see>, <see cref="ConstrainedExtensions.MaxHeight(IContainer, float)">MaxHeight</see>, etc.</para>
-        /// </summary>
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.fitHeight"]/*' />
         public ImageDescriptor FitHeight()
         {
-            return SetAspectRatio(AspectRatioOption.FitHeight);
+            return SetFit(ImageFit.FitHeight);
+        }
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.contain"]/*' />
+        public ImageDescriptor Contain()
+        {
+            return SetFit(ImageFit.Contain);
+        }
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.cover"]/*' />
+        public ImageDescriptor Cover()
+        {
+            return SetFit(ImageFit.Cover);
         }
         
         /// <summary>
-        /// Combines the FitWidth and FitHeight settings.
-        /// The image resizes itself to utilize all available space, preserving its aspect ratio.
-        /// It will either fill the width or height based on the container's dimensions.
+        /// Stretches the image to fill the entire area given by its container, ignoring the image proportions, so the image may look distorted.
+        /// To fill the area without distortion, use the <see cref="Cover">Cover</see> method instead.
         /// </summary>
         /// <remarks>
-        /// An optimal and safe choice.
+        /// The image takes exactly the space its container provides and does not request any space by itself.
+        /// Set the area size first, for example with the <see cref="ConstrainedExtensions.Width">Width</see> and <see cref="ConstrainedExtensions.Height">Height</see> methods; without a size, the image may take no space at all.
         /// </remarks>
+        public ImageDescriptor Stretch()
+        {
+            return SetFit(ImageFit.Stretch);
+        }
+        
+        private ImageDescriptor SetFit(ImageFit fit)
+        {
+            ImageElement.ImageFit = fit;
+            return this;
+        }
+        
+        #endregion
+
+        #region Obsolete
+
+        [Obsolete("This method has been renamed since version 2026.12. Please use the Contain method.")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
         public ImageDescriptor FitArea()
         {
-            return SetAspectRatio(AspectRatioOption.FitArea);
+            return Contain();
         }
-        
-        /// <summary>
-        /// The image adjusts to fill all the available space, disregarding its original proportions.
-        /// This can lead to distorted scaling and is generally not recommended for most scenarios.
-        /// </summary>
+
+        [Obsolete("This method has been renamed since version 2026.12. Please use the Stretch method.")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
         public ImageDescriptor FitUnproportionally()
         {
-            AspectRatioElement.Ratio = 0;
-            return this;
-        }
-        
-        internal ImageDescriptor SetAspectRatio(AspectRatioOption option)
-        {
-            AspectRatioElement.Ratio = ImageAspectRatio;
-            AspectRatioElement.Option = option;
-            return this;
+            return Stretch();
         }
         
         #endregion
@@ -185,38 +195,36 @@ namespace QuestPDF.Fluent
             
             var imageElement = new QuestPDF.Elements.Image
             {
-                DocumentImage = image
+                DocumentImage = image,
+                ImageFit = GetDefaultImageFit(parent)
             };
 
-            var aspectRationElement = new AspectRatio
-            {
-                Child = imageElement
-            };
-            
-            parent.Element(aspectRationElement);
-
-            var bestScalingOption = GetBestAspectRatioOptionFromParent(parent);
-            return new ImageDescriptor(imageElement, aspectRationElement).SetAspectRatio(bestScalingOption);
+            parent.Element(imageElement);
+            return new ImageDescriptor(imageElement);
         }
         
-        internal static AspectRatioOption GetBestAspectRatioOptionFromParent(IContainer container)
+        internal static ImageFit GetDefaultImageFit(IContainer container)
         {
+            // the aspect ratio container determines both the width and the height
+            if (container is Elements.AspectRatio)
+                return ImageFit.Contain;
+
             if (container is not Constrained constrained)
-                return AspectRatioOption.FitWidth;
+                return ImageFit.FitWidth;
 
             var hasWidthConstraint = constrained.HasWidthConstraint;
             var hasHeightConstraint = constrained.HasHeightConstraint;
                 
             if (hasWidthConstraint && hasHeightConstraint)
-                return AspectRatioOption.FitArea;
+                return ImageFit.Contain;
                 
             if (hasWidthConstraint)
-                return AspectRatioOption.FitWidth;
+                return ImageFit.FitWidth;
                 
             if (hasHeightConstraint)
-                return AspectRatioOption.FitHeight;
+                return ImageFit.FitHeight;
                 
-            return AspectRatioOption.FitWidth;
+            return ImageFit.FitWidth;
         }
         
         /// <summary>
@@ -295,10 +303,12 @@ namespace QuestPDF.Fluent
             parent.Image(fileStream).ApplyScaling(scaling);
         }
         
+        [Obsolete("Only used by the obsolete Image method overloads that take the ImageScaling enum.")]
+        [ExcludeFromCodeCoverage]
         internal static void ApplyScaling(this ImageDescriptor descriptor, ImageScaling scaling)
         {
             if (scaling == ImageScaling.Resize)
-                descriptor.FitUnproportionally();
+                descriptor.Stretch();
 
             else if (scaling == ImageScaling.FitWidth)
                 descriptor.FitWidth();
@@ -307,7 +317,7 @@ namespace QuestPDF.Fluent
                 descriptor.FitHeight();
             
             else if (scaling == ImageScaling.FitArea)
-                descriptor.FitArea();
+                descriptor.Contain();
         }
         
         #endregion

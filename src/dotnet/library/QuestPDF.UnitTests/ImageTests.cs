@@ -10,9 +10,7 @@ using QuestPDF.Elements;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
-using QuestPDF.UnitTests.TestEngine;
 using SkiaSharp;
-using ImageElement = QuestPDF.Elements.Image;
 using DocumentImage = QuestPDF.Infrastructure.Image;
 
 namespace QuestPDF.UnitTests
@@ -20,49 +18,6 @@ namespace QuestPDF.UnitTests
     [TestFixture]
     public class ImageTests
     {
-        [Test]
-        public void Measure_TakesMinimalSpaceRegardlessOfSize()
-        {
-            TestPlan
-                .For(x => new ImageElement
-                {
-                    DocumentImage = GenerateDocumentImage(400, 300)
-                })
-                .MeasureElement(new Size(300, 200))
-                .CheckMeasureResult(SpacePlan.FullRender(0, 0));
-        }
-        
-        [Test]
-        public void Draw_TakesAvailableSpaceRegardlessOfSize()
-        {
-            TestPlan
-                .For(x => new ImageElement
-                {
-                    CompressionQuality = ImageCompressionQuality.High,
-                    TargetDpi = DocumentSettings.DefaultRasterDpi,
-                    DocumentImage = GenerateDocumentImage(400, 300)
-                })
-                .DrawElement(new Size(300, 200))
-                .ExpectCanvasDrawImage(new Position(0, 0), new Size(300, 200))
-                .CheckDrawResult();
-        }
-        
-        [Test]
-        public void Fluent_RecognizesImageProportions()
-        {
-            var image = GenerateDocumentImage(60, 20);
-            
-            TestPlan
-                .For(x =>
-                {
-                    var container = new Container();
-                    container.Image(image);
-                    return container;
-                })
-                .MeasureElement(new Size(300, 200))
-                .CheckMeasureResult(SpacePlan.FullRender(300, 100));
-        }
-        
         [Test]
         public void ImageObject_ThrowsEncodingException_WhenImageDataIsIncorrect()
         {
@@ -98,12 +53,12 @@ namespace QuestPDF.UnitTests
         {
             var photo = File.ReadAllBytes("Resources/photo.jpg");
 
-            var documentWithSingleImageSize = GetDocumentSize(container =>
+            var documentWithSingleImageSize = TestDocument.GetPdfSize(container =>
             {
                 container.Image(photo);
             });
 
-            var documentWithMultipleImagesSize = GetDocumentSize(container =>
+            var documentWithMultipleImagesSize = TestDocument.GetPdfSize(container =>
             {
                 container.Column(column =>
                 {
@@ -114,7 +69,7 @@ namespace QuestPDF.UnitTests
 
             using var sharedImage = DocumentImage.FromBinaryData(photo);
             
-            var documentWithSingleImageUsedMultipleTimesSize = GetDocumentSize(container =>
+            var documentWithSingleImageUsedMultipleTimesSize = TestDocument.GetPdfSize(container =>
             {
                 container.Column(column =>
                 {
@@ -135,11 +90,11 @@ namespace QuestPDF.UnitTests
         {
             var photo = File.ReadAllBytes("Resources/photo.jpg");
 
-            var veryLowCompressionSize = GetDocumentSize(container => container.Image(photo).WithCompressionQuality(ImageCompressionQuality.VeryLow));
-            var bestCompressionSize = GetDocumentSize(container => container.Image(photo).WithCompressionQuality(ImageCompressionQuality.Best));
+            var veryLowCompressionSize = TestDocument.GetPdfSize(container => container.Image(photo).WithCompressionQuality(ImageCompressionQuality.VeryLow));
+            var bestCompressionSize = TestDocument.GetPdfSize(container => container.Image(photo).WithCompressionQuality(ImageCompressionQuality.Best));
 
             var compressionSizeRatio = (bestCompressionSize / (float)veryLowCompressionSize);
-            Assert.That(compressionSizeRatio, Is.GreaterThan(8));
+            Assert.That(compressionSizeRatio, Is.InRange(8f, 10f));
         }
         
         [Test]
@@ -147,33 +102,260 @@ namespace QuestPDF.UnitTests
         {
             var photo = File.ReadAllBytes("Resources/photo.jpg");
             
-            var lowDpiSize = GetDocumentSize(container => container.Image(photo).WithRasterDpi(12));
-            var highDpiSize = GetDocumentSize(container => container.Image(photo).WithRasterDpi(144));
+            var lowDpiSize = TestDocument.GetPdfSize(container => container.Image(photo).WithRasterDpi(12));
+            var highDpiSize = TestDocument.GetPdfSize(container => container.Image(photo).WithRasterDpi(144));
 
             var dpiSizeRatio = (highDpiSize / (float)lowDpiSize);
-            Assert.That(dpiSizeRatio, Is.GreaterThan(10));
+            Assert.That(dpiSizeRatio, Is.InRange(10f, 20f));
         }
         
-        private static int GetDocumentSize(Action<IContainer> container)
+        [Test]
+        public void UseOriginalImageSkipsCompression()
         {
-            return Document
-                .Create(document =>
-                {
-                    document.Page(page =>
-                    {
-                        page.Content().Compose(container);
-                    });
-                })
-                .GeneratePdf()
-                .Length;
+            var photo = File.ReadAllBytes("Resources/photo.jpg");
+
+            var compressedSize = TestDocument.GetPdfSize(container =>
+            {
+                container
+                    .Image(photo)
+                    .WithCompressionQuality(ImageCompressionQuality.VeryLow);
+            });
+
+            var originalSize = TestDocument.GetPdfSize(container =>
+            {
+                container
+                    .Image(photo)
+                    .WithCompressionQuality(ImageCompressionQuality.VeryLow)
+                    .UseOriginalImage();
+            });
+
+            // very low quality shrinks the photo to about a tenth of its size
+            var compressedSizeRatio = compressedSize / (float)photo.Length;
+            Assert.That(compressedSizeRatio, Is.InRange(0.05f, 0.2f));
+
+            // the document contains the photo exactly as provided, plus a small PDF overhead
+            var originalSizeRatio = originalSize / (float)photo.Length;
+            Assert.That(originalSizeRatio, Is.InRange(1f, 1.1f));
         }
 
-        static DocumentImage GenerateDocumentImage(int width, int height)
+        [Test]
+        public void ImageFromStreamGivesTheSameDocumentAsImageFromBinaryData()
         {
-            var image = Placeholders.Image(width, height);
-            var result = DocumentImage.FromBinaryData(image);
-            result.IsShared = false;
-            return result;
+            var photo = File.ReadAllBytes("Resources/photo.jpg");
+            using var stream = new MemoryStream(photo);
+
+            var binaryDataSize = TestDocument.GetPdfSize(container => container.Image(photo));
+            var streamSize = TestDocument.GetPdfSize(container => container.Image(stream));
+
+            Assert.That(streamSize, Is.EqualTo(binaryDataSize));
         }
+
+        [Test]
+        public void ImageLoadedFromTheSameFilePathIsEmbeddedOnce()
+        {
+            var documentWithSingleImageSize = TestDocument.GetPdfSize(container =>
+            {
+                container.Image("Resources/photo.jpg");
+            });
+
+            var documentWithMultipleImagesSize = TestDocument.GetPdfSize(container =>
+            {
+                container.Column(column =>
+                {
+                    foreach (var i in Enumerable.Range(0, 10))
+                        column.Item().Image("Resources/photo.jpg");
+                });
+            });
+
+            Assert.That(documentWithMultipleImagesSize / (float)documentWithSingleImageSize, Is.InRange(1f, 1.05f));
+        }
+
+        #region Image object
+
+        [Test]
+        public void ImageObjectReportsItsResolution()
+        {
+            using var image = DocumentImage.FromFile("Resources/photo.jpg");
+
+            Assert.That(image.Size.Width, Is.EqualTo(640));
+            Assert.That(image.Size.Height, Is.EqualTo(425));
+        }
+
+        [Test]
+        public void ImageObjectLoadedFromFileCanBeUsedInMultipleDocuments()
+        {
+            using var image = DocumentImage.FromFile("Resources/photo.jpg");
+
+            var firstDocumentSize = TestDocument.GetPdfSize(container => container.Image(image));
+            var secondDocumentSize = TestDocument.GetPdfSize(container => container.Image(image));
+
+            Assert.That(secondDocumentSize, Is.EqualTo(firstDocumentSize));
+        }
+
+        [Test]
+        public void ImageObjectLoadedFromBinaryDataCanBeUsedInMultipleDocuments()
+        {
+            using var image = DocumentImage.FromBinaryData(File.ReadAllBytes("Resources/photo.jpg"));
+
+            var firstDocumentSize = TestDocument.GetPdfSize(container => container.Image(image));
+            var secondDocumentSize = TestDocument.GetPdfSize(container => container.Image(image));
+
+            Assert.That(secondDocumentSize, Is.EqualTo(firstDocumentSize));
+        }
+
+        [Test]
+        public void ImageObjectLoadedFromStreamCanBeUsedInMultipleDocuments()
+        {
+            using var stream = File.OpenRead("Resources/photo.jpg");
+            using var image = DocumentImage.FromStream(stream);
+
+            var firstDocumentSize = TestDocument.GetPdfSize(container => container.Image(image));
+            var secondDocumentSize = TestDocument.GetPdfSize(container => container.Image(image));
+
+            Assert.That(secondDocumentSize, Is.EqualTo(firstDocumentSize));
+        }
+
+        #endregion
+
+        #region Validation
+
+        [Test]
+        public void NullImageObjectIsRejected()
+        {
+            var exception = Assert.Throws<DocumentComposeException>(() =>
+            {
+                EmptyContainer.Create().Image((DocumentImage)null);
+            });
+
+            Assert.That(exception.Message, Is.EqualTo("Cannot load or decode provided image."));
+        }
+
+        [TestCase(0)]
+        [TestCase(-72)]
+        public void RasterDpiMustBeGreaterThanZero(int dpi)
+        {
+            var container = EmptyContainer.Create();
+            var descriptor = container.Image(File.ReadAllBytes("Resources/photo.jpg"));
+
+            var exception = Assert.Throws<DocumentComposeException>(() => descriptor.WithRasterDpi(dpi));
+            Assert.That(exception.Message, Is.EqualTo("DPI value must be greater than 0."));
+
+            // the image is not part of any generated document, so it is released manually
+            ((Element)container).ReleaseDisposableChildren();
+        }
+
+        #endregion
+
+        [Test]
+        public void CompanionHintStartsWithFitMode()
+        {
+            var container = EmptyContainer.Create();
+            container.Image(File.ReadAllBytes("Resources/photo.jpg")).Contain();
+
+            var image = container.Child as Elements.Image;
+            Assert.That(image?.GetCompanionHint(), Does.StartWith("Contain, "));
+
+            // the image is not part of any generated document, so it is released manually
+            ((Element)container).ReleaseDisposableChildren();
+        }
+
+        [Test]
+        public void CompanionLocatesImageFromRightToLeftWhereItIsDrawn()
+        {
+            // the 100x50 image is drawn at the right edge of the 300-wide page
+            var document = Document.Create(document =>
+            {
+                document.Page(page =>
+                {
+                    page.Size(300, 200);
+                    page.Content().ContentFromRightToLeft().Height(50).Image(Placeholders.Image(200, 100));
+                });
+            });
+
+            var location = TestDocument.GetCompanionLocation(document, "Image");
+
+            Assert.That(location.Left, Is.EqualTo(200));
+            Assert.That(location.Top, Is.EqualTo(0));
+            Assert.That(location.Right, Is.EqualTo(300));
+            Assert.That(location.Bottom, Is.EqualTo(50));
+        }
+
+        [Test]
+        public void CompanionLocatesContentAfterImageFromRightToLeftWhereItIsDrawn()
+        {
+            // the image is drawn at the right edge, while the line below it spans the entire width
+            var document = Document.Create(document =>
+            {
+                document.Page(page =>
+                {
+                    page.Size(300, 200);
+
+                    page.Content().ContentFromRightToLeft().Column(column =>
+                    {
+                        column.Item().Height(50).Image(Placeholders.Image(200, 100));
+                        column.Item().LineHorizontal(2);
+                    });
+                });
+            });
+
+            var location = TestDocument.GetCompanionLocation(document, "Line");
+
+            Assert.That(location.Left, Is.EqualTo(0));
+            Assert.That(location.Top, Is.EqualTo(50));
+            Assert.That(location.Right, Is.EqualTo(300));
+            Assert.That(location.Bottom, Is.EqualTo(52));
+        }
+
+        #region Obsolete methods
+
+        [Test]
+        public void ObsoleteFitAreaMethodConfiguresContain()
+        {
+            var container = EmptyContainer.Create();
+#pragma warning disable CS0618
+            container.Image(File.ReadAllBytes("Resources/photo.jpg")).FitArea();
+#pragma warning restore CS0618
+
+            var image = container.Child as Elements.Image;
+            Assert.That(image?.ImageFit, Is.EqualTo(ImageFit.Contain));
+
+            // the image is not part of any generated document, so it is released manually
+            ((Element)container).ReleaseDisposableChildren();
+        }
+
+        [Test]
+        public void ObsoleteFitUnproportionallyMethodConfiguresStretch()
+        {
+            var container = EmptyContainer.Create();
+#pragma warning disable CS0618
+            container.Image(File.ReadAllBytes("Resources/photo.jpg")).FitUnproportionally();
+#pragma warning restore CS0618
+
+            var image = container.Child as Elements.Image;
+            Assert.That(image?.ImageFit, Is.EqualTo(ImageFit.Stretch));
+
+            // the image is not part of any generated document, so it is released manually
+            ((Element)container).ReleaseDisposableChildren();
+        }
+
+#pragma warning disable CS0618
+        [TestCase(ImageScaling.FitWidth, "FitWidth")]
+        [TestCase(ImageScaling.FitHeight, "FitHeight")]
+        [TestCase(ImageScaling.FitArea, "Contain")]
+        [TestCase(ImageScaling.Resize, "Stretch")]
+        public void ObsoleteImageScalingOverloadConfiguresMatchingFit(ImageScaling scaling, string expectedFit)
+        {
+            var container = EmptyContainer.Create();
+            container.Image(File.ReadAllBytes("Resources/photo.jpg"), scaling);
+
+            var image = container.Child as Elements.Image;
+            Assert.That(image?.ImageFit.ToString(), Is.EqualTo(expectedFit));
+
+            // the image is not part of any generated document, so it is released manually
+            ((Element)container).ReleaseDisposableChildren();
+        }
+#pragma warning restore CS0618
+
+        #endregion
     }
 }

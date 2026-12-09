@@ -100,7 +100,7 @@ public class PageExamples
                         .ParagraphSpacing(1.Cm())
                         .Justify();
  
-                    page.Foreground().Svg("Resources/draft-foreground.svg").FitArea();
+                    page.Foreground().Svg("Resources/draft-foreground.svg").Contain();
                 });
             })
             .GenerateImages(x => "page-foreground.webp", new ImageGenerationSettings() { ImageFormat = ImageFormat.Webp, ImageCompressionQuality = ImageCompressionQuality.High, RasterDpi = 144 });
@@ -116,7 +116,7 @@ public class PageExamples
                 { 
                     page.Size(PageSizes.A4.Landscape());
 
-                    page.Background().Svg("Resources/certificate-background.svg").FitArea();
+                    page.Background().Svg("Resources/certificate-background.svg").Contain();
 
                     page.Content() 
                         .PaddingLeft(10.Cm())

@@ -17,51 +17,48 @@ public delegate string? GenerateDynamicSvgDelegate(Size size);
 public sealed class SvgImageDescriptor
 {
     private Elements.SvgImage ImageElement { get; }
-    private AspectRatio AspectRatioElement { get; }
-    private float ImageAspectRatio { get; }
 
-    internal SvgImageDescriptor(Elements.SvgImage imageElement, Elements.AspectRatio aspectRatioElement)
+    internal SvgImageDescriptor(Elements.SvgImage imageElement)
     {
         ImageElement = imageElement;
-        AspectRatioElement = aspectRatioElement;
-        ImageAspectRatio = imageElement.Image.SkSvgImage.AspectRatio;
     }
     
-    /// <summary>
-    /// Scales the image to fill the full width of its container. This is the default behavior.
-    /// </summary>
+    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.fitWidth"]/*' />
     public SvgImageDescriptor FitWidth()
     {
-        return SetAspectRatio(AspectRatioOption.FitWidth);
+        return SetFit(ImageFit.FitWidth);
     }
     
-    /// <summary>
-    /// <para>The image stretches vertically to fit the full available height.</para>
-    /// <para>Often used with height-constraining elements such as: <see cref="ConstrainedExtensions.Height(IContainer, float)">Height</see>, <see cref="ConstrainedExtensions.MaxHeight(IContainer, float)">MaxHeight</see>, etc.</para>
-    /// </summary>
+    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.fitHeight"]/*' />
     public SvgImageDescriptor FitHeight()
     {
-        return SetAspectRatio(AspectRatioOption.FitHeight);
+        return SetFit(ImageFit.FitHeight);
     }
     
-    /// <summary>
-    /// Combines the FitWidth and FitHeight settings.
-    /// The image resizes itself to utilize all available space, preserving its aspect ratio.
-    /// It will either fill the width or height based on the container's dimensions.
-    /// </summary>
-    /// <remarks>
-    /// An optimal and safe choice.
-    /// </remarks>
-    public SvgImageDescriptor FitArea()
+    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.contain"]/*' />
+    public SvgImageDescriptor Contain()
     {
-        return SetAspectRatio(AspectRatioOption.FitArea);
+        return SetFit(ImageFit.Contain);
     }
 
-    internal SvgImageDescriptor SetAspectRatio(AspectRatioOption option)
+    /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.cover"]/*' />
+    public SvgImageDescriptor Cover()
     {
-        AspectRatioElement.Ratio = ImageAspectRatio;
-        AspectRatioElement.Option = option;
+        return SetFit(ImageFit.Cover);
+    }
+
+    private SvgImageDescriptor SetFit(ImageFit fit)
+    {
+        ImageElement.Fit = fit;
         return this;
+    }
+
+    [Obsolete("This method has been renamed since version 2026.12. Please use the Contain method.")]
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+    public SvgImageDescriptor FitArea()
+    {
+        return Contain();
     }
 }
 
@@ -107,18 +104,12 @@ public static class SvgExtensions
     {
         var imageElement = new QuestPDF.Elements.SvgImage
         {
-            Image = image
+            Image = image,
+            Fit = ImageExtensions.GetDefaultImageFit(parent)
         };
 
-        var aspectRationElement = new AspectRatio
-        {
-            Child = imageElement
-        };
-            
-        parent.Element(aspectRationElement);
-        
-        var bestScalingOption = ImageExtensions.GetBestAspectRatioOptionFromParent(parent);
-        return new SvgImageDescriptor(imageElement, aspectRationElement).SetAspectRatio(bestScalingOption);
+        parent.Element(imageElement);
+        return new SvgImageDescriptor(imageElement);
     }
     
     /// <summary>
