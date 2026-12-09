@@ -17,19 +17,20 @@ The library is free for individuals, non-profits, open-source projects, and orga
 <br>
 
 [![GitHub Stars and Stargazers](https://img.shields.io/github/stars/QuestPDF/QuestPDF?style=for-the-badge&label=GitHub%20Stars&logo=github&color=FFEB3B&logoColor=white)](https://github.com/QuestPDF/QuestPDF)
+&nbsp;
 [![Nuget package download](https://img.shields.io/nuget/dt/QuestPDF?style=for-the-badge&label=NuGet%20downloads&logo=nuget&color=0277BD&logoColor=white)](https://www.nuget.org/packages/QuestPDF/)
 
 <hr>
 
 [Home Page](https://www.questpdf.com)
 &nbsp;&nbsp;•&nbsp;&nbsp;
-[Quick Start](https://www.questpdf.com/quick-start.html)
-&nbsp;&nbsp;•&nbsp;&nbsp;
-[Invoice Tutorial](https://www.questpdf.com/invoice-tutorial.html)
+[Getting Started](https://www.questpdf.com/getting-started.html)
 &nbsp;&nbsp;•&nbsp;&nbsp;
 [Features Overview](https://www.questpdf.com/features-overview.html)
 &nbsp;&nbsp;•&nbsp;&nbsp;
-[Pricing](https://www.questpdf.com/pricing/)
+[Companion App](https://www.questpdf.com/companion.html)
+&nbsp;&nbsp;•&nbsp;&nbsp;
+[Pricing](https://www.questpdf.com/pricing.html)
 &nbsp;&nbsp;•&nbsp;&nbsp;
 [License](https://www.questpdf.com/license/)
 &nbsp;&nbsp;•&nbsp;&nbsp;
