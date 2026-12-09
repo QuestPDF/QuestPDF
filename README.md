@@ -26,11 +26,11 @@ The library is free for individuals, non-profits, open-source projects, and orga
 &nbsp;&nbsp;•&nbsp;&nbsp;
 [Getting Started](https://www.questpdf.com/getting-started.html)
 &nbsp;&nbsp;•&nbsp;&nbsp;
+[Pricing](https://www.questpdf.com/pricing.html)
+&nbsp;&nbsp;•&nbsp;&nbsp;
 [Features Overview](https://www.questpdf.com/features-overview.html)
 &nbsp;&nbsp;•&nbsp;&nbsp;
 [Companion App](https://www.questpdf.com/companion.html)
-&nbsp;&nbsp;•&nbsp;&nbsp;
-[Pricing](https://www.questpdf.com/pricing.html)
 &nbsp;&nbsp;•&nbsp;&nbsp;
 [License](https://www.questpdf.com/license/)
 &nbsp;&nbsp;•&nbsp;&nbsp;
