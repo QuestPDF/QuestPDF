@@ -106,7 +106,7 @@ public class DocumentOperationTests
     public void OverlayTest()
     {
         GenerateSampleDocument("overlay-main.pdf", Colors.Red.Medium, 10);
-        GenerateSampleDocument("overlay-watermark.pdf", Colors.Green.Medium, 5);
+        GenerateSampleDocument("overlay-watermark.pdf", Colors.Green.Medium, 1);
         
         DocumentOperation
             .Load("overlay-main.pdf")
@@ -128,7 +128,7 @@ public class DocumentOperationTests
             .Underlay("underlay-watermark.pdf")
             .Save("operation-underlay.pdf");
 
-        AssertPagesContainWatermark("operation-underlay.pdf", expectedPageCount: 10, watermarkedPageCount: 10);
+        AssertPagesContainWatermark("operation-underlay.pdf", expectedPageCount: 10, watermarkedPageCount: 5);
         Assert.That(IsLayerDrawnAbovePageContent(File.ReadAllBytes("operation-underlay.pdf")), Is.False);
     }
 
@@ -158,9 +158,11 @@ public class DocumentOperationTests
 
     /// <summary>
     /// The watermark pages use different sizes, so the size of the drawn watermark shows which page is applied.
+    /// A longer layer file is applied page by page, and its last page does not repeat on the remaining pages,
+    /// e.g. a filled form must not put its last page on the pages that follow it.
     /// </summary>
     [Test]
-    public void LastLayerPageRepeatsByDefaultTest()
+    public void LongerLayerFileIsAppliedPageByPageTest()
     {
         var watermark = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Green.Medium, 2, PageSizes.A4))
@@ -175,7 +177,25 @@ public class DocumentOperationTests
             })
             .Save();
 
-        Assert.That(GetLayerWidths(output), Is.EqualTo(new int?[] { A4Width, A4Width, A5Width, A5Width, A5Width }));
+        Assert.That(GetLayerWidths(output), Is.EqualTo(new int?[] { A4Width, A4Width, A5Width, null, null }));
+    }
+
+    /// <summary>
+    /// A watermark on every page except the cover: the one-page layer file repeats on the selected target pages.
+    /// </summary>
+    [Test]
+    public void OnePageLayerFileCoversSelectedTargetPagesTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 4))
+            .Overlay(new DocumentOperation.LayerConfiguration
+            {
+                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5),
+                TargetPages = "2-z"
+            })
+            .Save();
+
+        Assert.That(GetLayerWidths(output), Is.EqualTo(new int?[] { null, A5Width, A5Width, A5Width }));
     }
 
     /// <summary>
@@ -1110,7 +1130,7 @@ public class DocumentOperationTests
     public void OverlayFromMemoryTest()
     {
         var main = GenerateSampleDocument(Colors.Red.Medium, 10);
-        var watermark = GenerateSampleDocument(Colors.Green.Medium, 5);
+        var watermark = GenerateSampleDocument(Colors.Green.Medium, 1);
 
         var output = DocumentOperation
             .Load(main)
@@ -1132,7 +1152,7 @@ public class DocumentOperationTests
             .Underlay(watermark)
             .Save();
 
-        AssertPagesContainWatermark(output, expectedPageCount: 10, watermarkedPageCount: 10);
+        AssertPagesContainWatermark(output, expectedPageCount: 10, watermarkedPageCount: 5);
         Assert.That(IsLayerDrawnAbovePageContent(output), Is.False);
     }
 
@@ -1313,6 +1333,40 @@ public class DocumentOperationTests
 
         var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
         Assert.That(exception!.Message, Does.Contain("in-memory file passed to Overlay (14 bytes)"));
+    }
+
+    /// <summary>
+    /// A missing file is rejected when the layer is added, so here it is removed only after that.
+    /// The job, which reads the file again when saving, must report it by name.
+    /// </summary>
+    [Test]
+    public void ErrorNamesOverlayFileRemovedBeforeSavingTest()
+    {
+        GenerateSampleDocument("removed-overlay.pdf", Colors.Green.Medium, 1);
+
+        var operation = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Overlay("removed-overlay.pdf");
+
+        File.Delete("removed-overlay.pdf");
+
+        var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
+        Assert.That(exception!.Message, Does.Contain("removed-overlay.pdf"));
+    }
+
+    [Test]
+    public void ErrorForOverlayWithIncorrectPasswordTest()
+    {
+        var operation = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Overlay(new DocumentOperation.LayerConfiguration
+            {
+                FileContent = EncryptSampleDocument(GenerateSampleDocument(Colors.Green.Medium, 1)),
+                Password = "incorrect_password"
+            });
+
+        var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
+        Assert.That(exception!.Message, Does.Contain("password"));
     }
 
     [Test]
@@ -1511,7 +1565,7 @@ public class DocumentOperationTests
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
             .OverlayFile(new DocumentOperation.LayerConfiguration
             {
-                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1)
+                FileContent = GenerateSampleDocument(Colors.Green.Medium, 3)
             })
             .Save();
 
@@ -1526,12 +1580,72 @@ public class DocumentOperationTests
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
             .UnderlayFile(new DocumentOperation.LayerConfiguration
             {
-                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1)
+                FileContent = GenerateSampleDocument(Colors.Green.Medium, 3)
             })
             .Save();
 
         AssertPagesContainWatermark(output, expectedPageCount: 3, watermarkedPageCount: 3);
         Assert.That(IsLayerDrawnAbovePageContent(output), Is.False);
+    }
+
+    /// <summary>
+    /// The obsolete method keeps the rule it was released with: each layer page is applied once.
+    /// The Overlay method repeats a one-page layer file on every page instead.
+    /// </summary>
+    [Test]
+    public void ObsoleteOverlayFileAppliesEachLayerPageOnceTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .OverlayFile(new DocumentOperation.LayerConfiguration
+            {
+                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1)
+            })
+            .Save();
+
+        AssertPagesContainWatermark(output, expectedPageCount: 3, watermarkedPageCount: 1);
+    }
+
+    /// <summary>
+    /// The obsolete method keeps the rule it was released with: each layer page is applied once.
+    /// The Underlay method repeats a one-page layer file on every page instead.
+    /// </summary>
+    [Test]
+    public void ObsoleteUnderlayFileAppliesEachLayerPageOnceTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .UnderlayFile(new DocumentOperation.LayerConfiguration
+            {
+                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1)
+            })
+            .Save();
+
+        AssertPagesContainWatermark(output, expectedPageCount: 3, watermarkedPageCount: 1);
+    }
+
+    /// <summary>
+    /// A letterhead as written for the obsolete method: all layer pages are used once, and then the selected page repeats.
+    /// The Underlay method would draw only the repeated page.
+    /// </summary>
+    [Test]
+    public void ObsoleteUnderlayFileUsesAllLayerPagesBeforeRepeatedOnesTest()
+    {
+        var letterhead = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A4))
+            .Merge(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5))
+            .Save();
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 4))
+            .UnderlayFile(new DocumentOperation.LayerConfiguration
+            {
+                FileContent = letterhead,
+                RepeatSourcePages = "2"
+            })
+            .Save();
+
+        Assert.That(GetLayerWidths(output), Is.EqualTo(new int?[] { A4Width, A5Width, A5Width, A5Width }));
     }
 
     /// <summary>

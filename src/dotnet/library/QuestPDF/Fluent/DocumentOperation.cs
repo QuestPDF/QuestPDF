@@ -28,7 +28,7 @@ public sealed class DocumentOperation
 
         /// <summary>
         /// The overlay or underlay PDF file, passed from memory instead of <see cref="FilePath"/>.
-        /// The array is read only when the operation is saved, so don't change it before then.
+        /// Don't change the array before the operation is saved.
         /// </summary>
         public byte[]? FileContent { get; set; }
 
@@ -41,8 +41,8 @@ public sealed class DocumentOperation
 
         /// <summary>
         /// Specifies the range of pages in the overlay or underlay file to be used initially, each page once.
-        /// When neither this property nor <see cref="RepeatSourcePages"/> is set, all pages of the overlay or underlay file are used in sequence,
-        /// and the last one repeats on the remaining target pages, so for example a one-page watermark covers every page.
+        /// When neither this property nor <see cref="RepeatSourcePages"/> is set, all pages of the overlay or underlay file are used in sequence, each once,
+        /// except that a one-page file repeats on every target page, so for example a one-page watermark covers every page.
         /// When only <see cref="RepeatSourcePages"/> is set, no pages are used initially.
         /// </summary>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
@@ -404,7 +404,7 @@ public sealed class DocumentOperation
     /// <summary>
     /// Applies an underlay to the document using the specified configuration.
     /// The underlay pages are drawn beneath the target pages in the output file, potentially obscured by the original content.
-    /// Unless the underlay pages are selected, they are applied in order and the last one repeats, so for example a one-page underlay covers every page.
+    /// Unless the underlay pages are selected, a one-page underlay covers every target page, and a longer one is applied page by page, each page once.
     /// </summary>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public DocumentOperation Underlay(LayerConfiguration configuration)
@@ -421,7 +421,7 @@ public sealed class DocumentOperation
 
     /// <summary>
     /// Draws the pages of the specified PDF file beneath the pages of the document, where they may be obscured by the original content.
-    /// The underlay pages are applied in order and the last one repeats, so for example a one-page underlay covers every page.
+    /// A one-page underlay covers every page. A longer one is applied page by page, each page once: its first page beneath the first page of the document, and so on.
     /// To select the underlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="LayerConfiguration"/>.
     /// </summary>
     /// <param name="filePath">The path to the PDF file to draw beneath the pages.</param>
@@ -436,10 +436,10 @@ public sealed class DocumentOperation
 
     /// <summary>
     /// Draws the pages of a PDF file in memory beneath the pages of the document, where they may be obscured by the original content.
-    /// The underlay pages are applied in order and the last one repeats, so for example a one-page underlay covers every page.
+    /// A one-page underlay covers every page. A longer one is applied page by page, each page once: its first page beneath the first page of the document, and so on.
     /// To select the underlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="LayerConfiguration"/>.
     /// </summary>
-    /// <param name="fileContent">The PDF file to draw beneath the pages. The array is read only when the operation is saved, so don't change it before then.</param>
+    /// <param name="fileContent">The PDF file to draw beneath the pages. Don't change the array before the operation is saved.</param>
     public DocumentOperation Underlay(byte[] fileContent)
     {
         if (fileContent == null)
@@ -453,7 +453,7 @@ public sealed class DocumentOperation
     /// <summary>
     /// Applies an overlay to the document using the specified configuration.
     /// The overlay pages are drawn on top of the target pages in the output file, potentially obscuring the original content.
-    /// Unless the overlay pages are selected, they are applied in order and the last one repeats, so for example a one-page watermark covers every page.
+    /// Unless the overlay pages are selected, a one-page overlay, such as a watermark, covers every target page, and a longer one is applied page by page, each page once.
     /// </summary>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public DocumentOperation Overlay(LayerConfiguration configuration)
@@ -470,7 +470,7 @@ public sealed class DocumentOperation
 
     /// <summary>
     /// Draws the pages of the specified PDF file on top of the pages of the document, where they may obscure the original content.
-    /// The overlay pages are applied in order and the last one repeats, so for example a one-page watermark covers every page.
+    /// A one-page overlay, such as a watermark, covers every page. A longer one is applied page by page, each page once: its first page on top of the first page of the document, and so on.
     /// To select the overlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="LayerConfiguration"/>.
     /// </summary>
     /// <param name="filePath">The path to the PDF file to draw on top of the pages.</param>
@@ -485,10 +485,10 @@ public sealed class DocumentOperation
 
     /// <summary>
     /// Draws the pages of a PDF file in memory on top of the pages of the document, where they may obscure the original content.
-    /// The overlay pages are applied in order and the last one repeats, so for example a one-page watermark covers every page.
+    /// A one-page overlay, such as a watermark, covers every page. A longer one is applied page by page, each page once: its first page on top of the first page of the document, and so on.
     /// To select the overlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="LayerConfiguration"/>.
     /// </summary>
-    /// <param name="fileContent">The PDF file to draw on top of the pages. The array is read only when the operation is saved, so don't change it before then.</param>
+    /// <param name="fileContent">The PDF file to draw on top of the pages. Don't change the array before the operation is saved.</param>
     public DocumentOperation Overlay(byte[] fileContent)
     {
         if (fileContent == null)
@@ -499,7 +499,16 @@ public sealed class DocumentOperation
         return Overlay(new LayerConfiguration { FileContent = fileContent });
     }
 
-    private JobConfiguration.LayerConfiguration CreateLayer(LayerConfiguration configuration, string methodName)
+    // qpdf picks the layer pages with three settings: "to" (TargetPages, the document pages that get the layer),
+    // "from" (SourcePages, layer pages used once each, in order) and "repeat" (RepeatSourcePages, layer pages cycled
+    // after the "from" pages run out). Its defaults use every layer page once and then stop. That suits page-for-page
+    // layers, such as a filled form laid over the matching pages, but not the most common case: a one-page stamp or
+    // background that should cover the whole document. So when SourcePages is not set, the two rules below change
+    // "from" and "repeat". When SourcePages is set, all three settings go to qpdf unchanged.
+    //
+    // useQpdfPageDefaults turns both rules off. Only the obsolete OverlayFile and UnderlayFile methods set it,
+    // to keep the behaviour they were released with.
+    private JobConfiguration.LayerConfiguration CreateLayer(LayerConfiguration configuration, string methodName, bool useQpdfPageDefaults = false)
     {
         ValidateInputSource(configuration.FilePath, configuration.FileContent);
 
@@ -510,21 +519,40 @@ public sealed class DocumentOperation
         PageSelectorValidator.Validate(configuration.SourcePages, nameof(LayerConfiguration.SourcePages));
         PageSelectorValidator.Validate(configuration.RepeatSourcePages, nameof(LayerConfiguration.RepeatSourcePages));
 
-        // qpdf applies each layer page once and then stops,
-        // so without selected layer pages, the last one repeats on the remaining target pages
-        var repeatLastPage = configuration.SourcePages == null && configuration.RepeatSourcePages == null;
+        // the rules apply only when the caller has not selected the layer pages
+        var choosesSourcePages = configuration.SourcePages == null && !useQpdfPageDefaults;
 
-        // qpdf uses all layer pages once before the repeated ones, unless the initial pages are explicitly empty
-        var repeatedPagesOnly = configuration.SourcePages == null && configuration.RepeatSourcePages != null;
+        // Rule 1, no layer pages selected: a one-page layer file repeats on every target page.
+        // qpdf alone would draw it on the first target page only. Helps with:
+        // - a one-page watermark, "DRAFT" stamp or page background: it covers every page, not only the first one.
+        // A longer layer file keeps qpdf's rule, each page once, so a page-for-page layer, such as a filled form
+        // followed by more pages, never puts its last page on pages it was not made for.
+        var repeatsSinglePage = choosesSourcePages && configuration.RepeatSourcePages == null;
+
+        // Rule 2, only RepeatSourcePages selected: only the repeated pages are used (an empty "from" means no initial pages).
+        // qpdf alone would first use every layer page once and only then start repeating. Helps with:
+        // - a file holding several page designs: RepeatSourcePages = "3" draws its third page on every target page,
+        //   instead of pages 1, 2 and 3 followed by page 3 on the rest.
+        var repeatedPagesOnly = choosesSourcePages && configuration.RepeatSourcePages != null;
+
+        var file = GetInputFile(configuration.FilePath, configuration.FileContent, methodName);
 
         return new JobConfiguration.LayerConfiguration
         {
-            File = GetInputFile(configuration.FilePath, configuration.FileContent, methodName),
+            File = file,
             Password = configuration.Password,
             To = configuration.TargetPages,
             From = repeatedPagesOnly ? string.Empty : configuration.SourcePages,
-            Repeat = repeatLastPage ? "z" : configuration.RepeatSourcePages
+            Repeat = repeatsSinglePage && IsSinglePageFile(configuration, file) ? "1" : configuration.RepeatSourcePages
         };
+    }
+
+    // An unreadable file, for example one with a wrong password, counts as not a one-page file here:
+    // the job then reports it with its usual error message when saving.
+    private static bool IsSinglePageFile(LayerConfiguration configuration, string resolvedFilePath)
+    {
+        // with FileContent, the bytes are read and the resolved path, which then names an input buffer, is not used
+        return QpdfAPI.TryGetPageCount(resolvedFilePath, configuration.FileContent, configuration.Password) == 1;
     }
 
     /// <summary>
@@ -874,20 +902,40 @@ public sealed class DocumentOperation
         return Merge(filePath, pageSelector);
     }
 
-    [Obsolete("This method has been renamed since version 2026.12. Please use the Underlay method.")]
+    /// <summary>
+    /// Applies an underlay to the document using the specified configuration.
+    /// Unlike the <see cref="Underlay(LayerConfiguration)"/> method, when <see cref="LayerConfiguration.SourcePages"/> is not set,
+    /// it applies a one-page underlay file to the first page only, and it uses every page of the underlay file once before the <see cref="LayerConfiguration.RepeatSourcePages"/>, if set.
+    /// </summary>
+    [Obsolete("This method has been deprecated since version 2026.12. Please use the Underlay method. It selects the layer pages differently when SourcePages is not set, so to keep the current result, set SourcePages = \"1-z\" in that case.")]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [ExcludeFromCodeCoverage]
     public DocumentOperation UnderlayFile(LayerConfiguration configuration)
     {
-        return Underlay(configuration);
+        if (configuration == null)
+            throw new ArgumentNullException(nameof(configuration));
+
+        Configuration.Underlay ??= new List<JobConfiguration.LayerConfiguration>();
+        Configuration.Underlay.Add(CreateLayer(configuration, nameof(UnderlayFile), useQpdfPageDefaults: true));
+        return this;
     }
 
-    [Obsolete("This method has been renamed since version 2026.12. Please use the Overlay method.")]
+    /// <summary>
+    /// Applies an overlay to the document using the specified configuration.
+    /// Unlike the <see cref="Overlay(LayerConfiguration)"/> method, when <see cref="LayerConfiguration.SourcePages"/> is not set,
+    /// it applies a one-page overlay file to the first page only, and it uses every page of the overlay file once before the <see cref="LayerConfiguration.RepeatSourcePages"/>, if set.
+    /// </summary>
+    [Obsolete("This method has been deprecated since version 2026.12. Please use the Overlay method. It selects the layer pages differently when SourcePages is not set, so to keep the current result, set SourcePages = \"1-z\" in that case.")]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [ExcludeFromCodeCoverage]
     public DocumentOperation OverlayFile(LayerConfiguration configuration)
     {
-        return Overlay(configuration);
+        if (configuration == null)
+            throw new ArgumentNullException(nameof(configuration));
+
+        Configuration.Overlay ??= new List<JobConfiguration.LayerConfiguration>();
+        Configuration.Overlay.Add(CreateLayer(configuration, nameof(OverlayFile), useQpdfPageDefaults: true));
+        return this;
     }
 
     #endregion
