@@ -755,6 +755,105 @@ public class DocumentOperationTests
         Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.True);
     }
 
+    /// <summary>
+    /// With 256-bit encryption, PDF readers use only the first 127 bytes of a typed password, while qpdf encrypts the document
+    /// with the whole password. A longer password would give a document that cannot be opened, so it is rejected.
+    /// </summary>
+    [Test]
+    public void Encrypt256RejectsUserPasswordLongerThan127BytesTest()
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        var encryption = new DocumentOperation.Encryption256Bit
+        {
+            UserPassword = new string('u', 128),
+            OwnerPassword = "owner_password"
+        };
+
+        Assert.That(() => operation.Encrypt(encryption), Throws.ArgumentException
+            .With.Message.Contains("UserPassword")
+            .And.Property("ParamName").EqualTo("encryption"));
+    }
+
+    [Test]
+    public void Encrypt256RejectsOwnerPasswordLongerThan127BytesTest()
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        var encryption = new DocumentOperation.Encryption256Bit
+        {
+            UserPassword = "user_password",
+            OwnerPassword = new string('o', 128)
+        };
+
+        Assert.That(() => operation.Encrypt(encryption), Throws.ArgumentException
+            .With.Message.Contains("OwnerPassword")
+            .And.Property("ParamName").EqualTo("encryption"));
+    }
+
+    /// <summary>
+    /// The limit counts bytes of the UTF-8 encoding, not characters: 64 accented letters take 128 bytes.
+    /// </summary>
+    [Test]
+    public void Encrypt256MeasuresPasswordLengthInUtf8BytesTest()
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        var encryption = new DocumentOperation.Encryption256Bit
+        {
+            UserPassword = new string('é', 64),
+            OwnerPassword = "owner_password"
+        };
+
+        Assert.That(() => operation.Encrypt(encryption), Throws.ArgumentException.With.Message.Contains("UserPassword"));
+    }
+
+    [Test]
+    public void Encrypt256WithPasswordsOf127BytesTest()
+    {
+        var userPassword = new string('u', 127);
+        var ownerPassword = new string('o', 127);
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Encrypt(new DocumentOperation.Encryption256Bit { UserPassword = userPassword, OwnerPassword = ownerPassword })
+            .Save();
+
+        using var openedWithUserPassword = PdfInspector.Load(output, userPassword);
+        using var openedWithOwnerPassword = PdfInspector.Load(output, ownerPassword);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(openedWithUserPassword.Root.GetProperty("encrypt").GetProperty("userpasswordmatched").GetBoolean(), Is.True);
+            Assert.That(openedWithOwnerPassword.Root.GetProperty("encrypt").GetProperty("ownerpasswordmatched").GetBoolean(), Is.True);
+        });
+    }
+
+    /// <summary>
+    /// The password length limit applies to 256-bit encryption only.
+    /// The older methods use the first 32 bytes of a password, both when encrypting and when opening, so a longer password keeps working.
+    /// </summary>
+    [Test]
+    public void Encrypt128WithLongPasswordsTest()
+    {
+        var userPassword = new string('u', 200);
+        var ownerPassword = new string('o', 200);
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Encrypt(new DocumentOperation.Encryption128Bit { UserPassword = userPassword, OwnerPassword = ownerPassword })
+            .Save();
+
+        using var openedWithUserPassword = PdfInspector.Load(output, userPassword);
+        using var openedWithOwnerPassword = PdfInspector.Load(output, ownerPassword);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(openedWithUserPassword.Root.GetProperty("encrypt").GetProperty("userpasswordmatched").GetBoolean(), Is.True);
+            Assert.That(openedWithOwnerPassword.Root.GetProperty("encrypt").GetProperty("ownerpasswordmatched").GetBoolean(), Is.True);
+        });
+    }
+
     [Test]
     public void NullArgumentsAreRejectedTest()
     {
@@ -1008,6 +1107,55 @@ public class DocumentOperationTests
         Assert.That(exception!.Message, Does.Contain(filePath));
     }
 
+    /// <summary>
+    /// File systems limit a file name to 255 characters. The temporary file used while saving must fit as well,
+    /// so its name must not be built by extending the name of the output file.
+    /// </summary>
+    [Test]
+    public void SaveWithLongFileNameTest()
+    {
+        var directory = CreateEmptyDirectory("save-long-file-name");
+        var filePath = Path.Combine(directory, new string('a', 246) + ".pdf");
+
+        DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Save(filePath);
+
+        using (var inspector = PdfInspector.Load(File.ReadAllBytes(filePath)))
+            Assert.That(inspector.Pages.Count(), Is.EqualTo(3));
+
+        // a path this long is a burden for tools that later collect or clean the test output
+        Directory.Delete(directory, recursive: true);
+    }
+
+    [Test]
+    public void SaveToReadOnlyDirectoryNamesOutputPathTest()
+    {
+        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess)
+        {
+            Assert.Ignore("A read-only directory still accepts new files on Windows, and from a privileged process such as root in a container.");
+            return;
+        }
+
+        var directory = CreateEmptyDirectory("save-read-only-directory");
+        var filePath = Path.Combine(directory, "document.pdf");
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+
+        try
+        {
+            // the error names the path passed to the method, not the temporary file used while saving
+            var exception = Assert.Throws<DocumentOperationException>(() => operation.Save(filePath));
+            Assert.That(exception!.Message, Does.Contain(filePath));
+        }
+        finally
+        {
+            // otherwise the next run could not delete the directory
+            File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
     private static string CreateEmptyDirectory(string name)
     {
         var path = Path.GetFullPath(name);
@@ -1254,6 +1402,44 @@ public class DocumentOperationTests
             FileContent = [1, 2, 3],
             AttachmentName = "attachment.pdf"
         }));
+    }
+
+    /// <summary>
+    /// An in-memory attachment has no file name to fall back on: with an empty name, qpdf would name it after the internal input buffer.
+    /// </summary>
+    [Test]
+    public void AttachmentFromMemoryRejectsEmptyNameTest()
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        var attachment = new DocumentOperation.DocumentAttachment
+        {
+            FileContent = [1, 2, 3],
+            AttachmentName = ""
+        };
+
+        Assert.That(() => operation.AddAttachment(attachment), Throws.ArgumentException.With.Message.Contains("AttachmentName"));
+    }
+
+    /// <summary>
+    /// An empty key means the default key. qpdf alone would take it from the input, which for an in-memory attachment is the internal input buffer.
+    /// </summary>
+    [Test]
+    public void AttachmentFromMemoryWithEmptyKeyUsesNameTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .AddAttachment(new DocumentOperation.DocumentAttachment
+            {
+                FileContent = [1, 2, 3],
+                AttachmentName = "data.bin",
+                Key = ""
+            })
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        var keys = inspector.Root.GetProperty("attachments").EnumerateObject().Select(x => x.Name);
+        Assert.That(keys, Is.EqualTo(new[] { "data.bin" }));
     }
 
     [Test]
