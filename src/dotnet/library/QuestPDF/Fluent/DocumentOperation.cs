@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Text;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Helpers;
 using QuestPDF.Qpdf;
@@ -115,7 +116,7 @@ public sealed class DocumentOperation
         /// <summary>
         /// Specifies the display name for the attachment.
         /// This name is typically shown to the user and used by most graphical PDF viewers when saving the file.
-        /// Defaults to the file name without its path. Required when <see cref="FileContent"/> is used.
+        /// Defaults to the file name without its path. Required, and must not be empty, when <see cref="FileContent"/> is used.
         /// </summary>
         public string? AttachmentName { get; set; }
     
@@ -159,12 +160,14 @@ public sealed class DocumentOperation
         /// <summary>
         /// The user password for the PDF, allowing restricted access based on encryption settings. 
         /// May be left null to enable opening the PDF without a password, though this may restrict certain operations.
+        /// With 256-bit encryption, it may take at most 127 bytes in the UTF-8 encoding, which is 127 characters of plain English text.
         /// </summary>
         public string? UserPassword { get; set; }
         
         /// <summary>
         /// The owner password for the PDF, granting full access to all document features. This property is required.
         /// An empty owner password is considered insecure, as is using the same value for both user and owner passwords.
+        /// With 256-bit encryption, it may take at most 127 bytes in the UTF-8 encoding, which is 127 characters of plain English text.
         /// </summary>
         public string OwnerPassword { get; set; }
     }
@@ -585,8 +588,9 @@ public sealed class DocumentOperation
 
         ValidateInputSource(attachment.FilePath, attachment.FileContent);
 
-        if (attachment.FileContent != null && attachment.AttachmentName == null)
-            throw new ArgumentException("The AttachmentName property is required when the attachment is provided with the FileContent property.");
+        // an in-memory attachment has no file name to fall back on: with an empty name, qpdf would name it after the internal input buffer
+        if (attachment.FileContent != null && string.IsNullOrEmpty(attachment.AttachmentName))
+            throw new ArgumentException("The AttachmentName property is required, and must not be empty, when the attachment is provided with the FileContent property.");
 
         var inputFile = GetInputFile(attachment.FilePath, attachment.FileContent, nameof(AddAttachment));
 
@@ -598,7 +602,8 @@ public sealed class DocumentOperation
         Configuration.AddAttachment ??= new List<JobConfiguration.AddDocumentAttachment>();
         Configuration.AddAttachment.Add(new JobConfiguration.AddDocumentAttachment
         {
-            Key = attachment.Key ?? fileName,
+            // an empty key means the default one: qpdf would take it from the input path, which for an in-memory attachment is the internal input buffer
+            Key = string.IsNullOrEmpty(attachment.Key) ? fileName : attachment.Key,
             File = inputFile,
             FileName = attachment.AttachmentName ?? fileName,
             CreationDate = GetFormattedDate(attachment.CreationDate, fileInfo?.CreationTimeUtc ?? currentTime),
@@ -717,6 +722,7 @@ public sealed class DocumentOperation
     /// <summary>
     /// Encrypts the document using 256-bit encryption, applying specified owner and user passwords along with defined permissions.
     /// When encryption is set more than once, the last call decides how the output is encrypted.
+    /// Each password may take at most 127 bytes in the UTF-8 encoding, which is 127 characters of plain English text.
     /// </summary>
     public DocumentOperation Encrypt(Encryption256Bit encryption)
     {
@@ -731,6 +737,9 @@ public sealed class DocumentOperation
                 "With 256-bit encryption, an empty owner password would let anyone open the document with full rights, without any password.",
                 nameof(encryption));
         }
+
+        ValidatePasswordLength(encryption.UserPassword, nameof(Encryption256Bit.UserPassword));
+        ValidatePasswordLength(encryption.OwnerPassword, nameof(Encryption256Bit.OwnerPassword));
 
         Configuration.Encrypt = new JobConfiguration.EncryptionSettings
         {
@@ -749,6 +758,24 @@ public sealed class DocumentOperation
         };
         
         return this;
+
+        // With 256-bit encryption, PDF readers (qpdf included) use only the first 127 bytes of the typed password,
+        // as the PDF 2.0 standard requires, while qpdf encrypts the document with the whole password.
+        // A longer password would therefore produce a document that cannot be opened with it.
+        // The older encryption methods are not affected: there, both sides use the first 32 bytes.
+        static void ValidatePasswordLength(string? password, string propertyName)
+        {
+            const int maxLengthInBytes = 127;
+
+            if (password == null || Encoding.UTF8.GetByteCount(password) <= maxLengthInBytes)
+                return;
+
+            // the message doesn't show the password or its length
+            throw new ArgumentException(
+                $"The {propertyName} property is too long. With 256-bit encryption, a password may take at most {maxLengthInBytes} bytes in the UTF-8 encoding, " +
+                $"which is {maxLengthInBytes} characters of plain English text. PDF readers ignore the rest of a longer password, so the document could not be opened with it.",
+                nameof(encryption));
+        }
     }
 
     private static void ValidateEncryption(EncryptionBase encryption)
@@ -799,13 +826,21 @@ public sealed class DocumentOperation
             throw new DirectoryNotFoundException($"Could not find the directory of the output file: {fullPath}");
 
         // the output is written next to the target first:
-        // the target may be one of the inputs, and a failed operation must not remove an existing file
-        var temporaryFilePath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
+        // the target may be one of the inputs, and a failed operation must not remove an existing file.
+        // The temporary name is short and doesn't come from the target name, so a long target name stays within the file name length limit.
+        var temporaryFileName = Path.ChangeExtension(Path.GetRandomFileName(), ".tmp");
+        var temporaryFilePath = Path.Combine(directoryPath ?? fullPath, temporaryFileName);
 
         try
         {
             Execute(temporaryFilePath, outputStream: null);
             ReplaceFile(temporaryFilePath, fullPath);
+        }
+        catch (DocumentOperationException exception) when (exception.Message.Contains(temporaryFilePath))
+        {
+            // qpdf reports the file it could not write, which is the temporary one: the error should name the path passed to this method.
+            // The original exception is not attached, so that the temporary path doesn't show up in logs next to the real one.
+            throw new DocumentOperationException(exception.Message.Replace(temporaryFilePath, fullPath));
         }
         finally
         {
