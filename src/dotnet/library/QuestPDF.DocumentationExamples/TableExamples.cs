@@ -415,7 +415,7 @@ public class TableExamples
                                 table.Cell().Style(Cell).Text($"{page.height * inchesToPoints}");
 
                                 IContainer Cell(IContainer container) =>
-                                    DefaultCell(container, Colors.White).ShowOnce();
+                                    DefaultCell(container, Colors.White).ShowOnlyFirstOccurrence();
                             }
                         });
                 });

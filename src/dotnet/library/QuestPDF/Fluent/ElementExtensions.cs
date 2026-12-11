@@ -306,11 +306,11 @@ namespace QuestPDF.Fluent
 
         /// <summary>
         /// Shows its content only on the first page where it appears (its first occurrence), and hides it on all following pages.
-        /// <a href="https://www.questpdf.com/api-reference/show-once.html">Learn more</a>
+        /// <a href="https://www.questpdf.com/api-reference/show-only-first-occurrence.html">Learn more</a>
         /// </summary>
         /// <remarks>
         /// <para>
-        /// Most content is drawn only once, yet some elements repeat their content on every page: page headers and footers, the page background and foreground, table headers and footers, the before and after slots of the Decoration element, items of the Row element, additional layers of the Layers element, and the <see cref="ElementExtensions.Repeat">Repeat</see> element.
+        /// Most content is drawn only once, yet some elements repeat their content on every page: page headers and footers, the page background and foreground, table headers and footers, the headers and footers added with the <see cref="RepeatingHeaderFooterExtensions.RepeatingHeader">RepeatingHeader</see> and <see cref="RepeatingHeaderFooterExtensions.RepeatingFooter">RepeatingFooter</see> methods, items of the Row element, additional layers of the Layers element, and the <see cref="ElementExtensions.Repeat">Repeat</see> element.
         /// Use this element to prevent that repetition, e.g. to display a title only at the top of the first page.
         /// </para>
         /// <para>The first occurrence is not necessarily the first page of the document. For example, when a table starts on the third page, the first occurrence of its header is on the third page.</para>
@@ -333,11 +333,11 @@ namespace QuestPDF.Fluent
 
         /// <summary>
         /// Hides its content on the first page where it would appear (its first occurrence), and shows it on all following pages.
-        /// <a href="https://www.questpdf.com/api-reference/skip-once.html">Learn more</a>
+        /// <a href="https://www.questpdf.com/api-reference/skip-first-occurrence.html">Learn more</a>
         /// </summary>
         /// <remarks>
         /// <para>
-        /// This element is useful for content that is repeated on every page: page headers and footers, the page background and foreground, table headers and footers, the before and after slots of the Decoration element, items of the Row element, additional layers of the Layers element, and the <see cref="ElementExtensions.Repeat">Repeat</see> element.
+        /// This element is useful for content that is repeated on every page: page headers and footers, the page background and foreground, table headers and footers, the headers and footers added with the <see cref="RepeatingHeaderFooterExtensions.RepeatingHeader">RepeatingHeader</see> and <see cref="RepeatingHeaderFooterExtensions.RepeatingFooter">RepeatingFooter</see> methods, items of the Row element, additional layers of the Layers element, and the <see cref="ElementExtensions.Repeat">Repeat</see> element.
         /// A common use case is a table header that displays an additional "continued" label on every page except the first one.
         /// </para>
         /// <para>The first occurrence is not necessarily the first page of the document. For example, when a table starts on the third page, the first occurrence of its header is on the third page.</para>
@@ -405,7 +405,7 @@ namespace QuestPDF.Fluent
         
         /// <summary>
         /// Keeps its content together: when the content does not fit in the space left on the current page, it is moved to the next page instead of being split by a page break.
-        /// <a href="https://www.questpdf.com/api-reference/prevent-page-break.html">Learn more</a>
+        /// <a href="https://www.questpdf.com/api-reference/keep-together.html">Learn more</a>
         /// </summary>
         /// <remarks>
         /// <para>This element is useful for content that should not be divided between two pages, e.g. a heading with the paragraph that follows it, an image with its caption, a summary of totals, or a signature block.</para>

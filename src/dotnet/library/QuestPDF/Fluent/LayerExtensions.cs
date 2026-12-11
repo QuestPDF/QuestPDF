@@ -36,7 +36,7 @@ namespace QuestPDF.Fluent
         /// <para>The order of code execution determines the drawing order:</para>
         /// <para>If the layer is defined before the primary layer, it's drawn underneath the primary content (as a background).</para>
         /// <para>If defined after the primary layer, it's drawn in front of the primary content (as a watermark).</para>
-        /// <para>If the primary layer spans multiple pages, this layer is repeated on each of them. To draw it only on the first page, apply the <see cref="ElementExtensions.ShowOnce">ShowOnce</see> element.</para>
+        /// <para>If the primary layer spans multiple pages, this layer is repeated on each of them. To draw it only on the first page, apply the <see cref="ElementExtensions.ShowOnlyFirstOccurrence">ShowOnlyFirstOccurrence</see> element.</para>
         /// <para>If the layer is purely decorative, apply the <see cref="SemanticExtensions.SemanticIgnore">SemanticIgnore</see> element so that screen readers skip it.</para>
         /// </remarks>
         public IContainer Layer() => Layer(false).Repeat();
@@ -70,7 +70,7 @@ namespace QuestPDF.Fluent
         /// <a href="https://www.questpdf.com/api-reference/layers.html">Learn more</a>
         /// </summary>
         /// <remarks>
-        /// <para>To draw an additional layer only on the first page, apply the <see cref="ElementExtensions.ShowOnce">ShowOnce</see> element to it.</para>
+        /// <para>To draw an additional layer only on the first page, apply the <see cref="ElementExtensions.ShowOnlyFirstOccurrence">ShowOnlyFirstOccurrence</see> element to it.</para>
         /// <para>For a simple background or foreground, consider the <see cref="BackgroundLayer">BackgroundLayer</see> and <see cref="ForegroundLayer">ForegroundLayer</see> methods.</para>
         /// </remarks>
         /// <param name="handler">Handler for defining content of the container, including exactly one primary layer and any additional layers in a specified order.</param>

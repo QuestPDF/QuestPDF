@@ -447,8 +447,8 @@ public class ImageTests
             {
                 content.Row(row =>
                 {
-                    row.ConstantItem(200).Mock("a").SolidBlock(200, 50);
-                    row.RelativeItem().Image(WideImage);
+                    row.FixedItem(200).Mock("a").SolidBlock(200, 50);
+                    row.FlexItem().Image(WideImage);
                 });
             })
             .ExpectLayoutException("The available space is zero.");
@@ -719,10 +719,10 @@ public class ImageTests
             {
                 content.Table(table =>
                 {
-                    table.ColumnsDefinition(columns =>
+                    table.Columns(columns =>
                     {
-                        columns.ConstantColumn(200);
-                        columns.RelativeColumn();
+                        columns.Fixed(200);
+                        columns.Flex();
                     });
 
                     table.Cell().Height(150).Svg(WideSvg).Cover();
@@ -930,8 +930,8 @@ public class ImageTests
                 {
                     column.Item().Row(row =>
                     {
-                        row.ConstantItem(100).Height(100).Image(WideImage).Cover();
-                        row.RelativeItem().Mock("description").ContinuousBlock(200, 300);
+                        row.FixedItem(100).Height(100).Image(WideImage).Cover();
+                        row.FlexItem().Mock("description").ContinuousBlock(200, 300);
                     });
 
                     column.Item().Mock("next").SolidBlock(300, 20);
@@ -968,10 +968,10 @@ public class ImageTests
             {
                 content.Table(table =>
                 {
-                    table.ColumnsDefinition(columns =>
+                    table.Columns(columns =>
                     {
-                        columns.RelativeColumn();
-                        columns.RelativeColumn();
+                        columns.Flex();
+                        columns.Flex();
                     });
 
                     foreach (var name in new[] { "a", "b", "c", "d", "e", "f" })
@@ -1016,7 +1016,7 @@ public class ImageTests
                     {
                         row.AutoItem().Mock("square").Height(20).Image(SquareImage);
                         row.AutoItem().Mock("wide").Height(20).Image(WideImage);
-                        row.RelativeItem().Mock("label").SolidBlock(10, 20);
+                        row.FlexItem().Mock("label").SolidBlock(10, 20);
                     });
                 });
             })
