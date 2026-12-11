@@ -114,14 +114,15 @@ namespace QuestPDF.Elements
         {
             var configuration = ExtendedConfiguration ?? DefaultExtendedConfiguration;
 
-            using var backgroundPaint = GetPaint(availableSpace, BackgroundColor, configuration.BackgroundGradientColors, configuration.BackgroundGradientAngle);
-            using var borderPaint = GetPaint(availableSpace, BorderColor, configuration.BorderGradientColors, configuration.BorderGradientAngle);
-
             var borderAlignment = configuration.EffectiveBorderAlignment;
 
             var contentRect = GetPrimaryBorderRect(availableSpace, configuration);
             var borderOuterRect = ExpandRoundedRectWithBorderThickness(contentRect, borderAlignment);
             var borderInnerRect = ExpandRoundedRectWithBorderThickness(contentRect, borderAlignment - 1f);
+
+            // the border gradient covers the whole border, including the part drawn outside the box (middle and outside alignment)
+            using var backgroundPaint = GetPaint(contentRect.Rect, BackgroundColor, configuration.BackgroundGradientColors, configuration.BackgroundGradientAngle);
+            using var borderPaint = GetPaint(borderOuterRect.Rect, BorderColor, configuration.BorderGradientColors, configuration.BorderGradientAngle);
 
             if (configuration.Shadow != null)
             {
@@ -167,20 +168,20 @@ namespace QuestPDF.Elements
         /// The gradient runs along the direction (cos(angle), sin(angle)) in the y-down coordinate system:
         /// 0° goes left to right, 90° top to bottom, 180° right to left, and 270° bottom to top.
         /// It starts on the line through the corner that is reached first and ends on the line through the corner that is reached last,
-        /// so that the full color range covers the box for any angle, including negative angles and angles above 360°.
+        /// so that the full color range covers the area for any angle, including negative angles and angles above 360°.
         /// </remarks>
-        internal static (Position start, Position end) GetLinearGradientPositions(Size availableSpace, float angle)
+        internal static (Position start, Position end) GetLinearGradientPositions(SkRect area, float angle)
         {
             var angleInRadians = Math.PI * angle / 180.0;
             
             var directionX = Math.Cos(angleInRadians);
             var directionY = Math.Sin(angleInRadians);
             
-            var centerX = availableSpace.Width / 2.0;
-            var centerY = availableSpace.Height / 2.0;
+            var centerX = (area.Left + area.Right) / 2.0;
+            var centerY = (area.Top + area.Bottom) / 2.0;
             
             // the distance from the center to the furthest corner, measured along the gradient direction
-            var halfLength = Math.Abs(directionX) * centerX + Math.Abs(directionY) * centerY;
+            var halfLength = (Math.Abs(directionX) * area.Width + Math.Abs(directionY) * area.Height) / 2.0;
             
             var start = new Position((float)(centerX - directionX * halfLength), (float)(centerY - directionY * halfLength));
             var end = new Position((float)(centerX + directionX * halfLength), (float)(centerY + directionY * halfLength));
@@ -188,12 +189,12 @@ namespace QuestPDF.Elements
             return (start, end);
         }
         
-        private static SkPaint? GetPaint(Size availableSpace, Color solidColor, Color[] gradientColors, float? gradientAngle)
+        private static SkPaint? GetPaint(SkRect gradientArea, Color solidColor, Color[] gradientColors, float? gradientAngle)
         {
             if (gradientColors.Length > 0)
             {
                 var paint = new SkPaint();
-                var gradientPoints = GetLinearGradientPositions(availableSpace, gradientAngle ?? 0);
+                var gradientPoints = GetLinearGradientPositions(gradientArea, gradientAngle ?? 0);
                 paint.SetLinearGradient(gradientPoints.start, gradientPoints.end, gradientColors);
                 return paint;
             }

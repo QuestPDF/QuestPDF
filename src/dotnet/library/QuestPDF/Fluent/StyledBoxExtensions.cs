@@ -37,6 +37,9 @@ namespace QuestPDF.Fluent
         /// <param name="colors">An array of <see cref="Color"/> representing the gradient colors.</param>
         public static IContainer BackgroundLinearGradient(this IContainer element, float angle, Color[] colors)
         {
+            if (float.IsNaN(angle) || float.IsInfinity(angle))
+                throw new ArgumentOutOfRangeException(nameof(angle), angle, "The background linear-gradient angle must be a finite number.");
+            
             if (colors == null || colors.Length == 0)
                 throw new ArgumentException("The background linear-gradient colors cannot be empty.", nameof(colors));
             
@@ -378,6 +381,9 @@ namespace QuestPDF.Fluent
         /// <param name="colors">An array of <see cref="Color"/> objects representing the gradient colors.</param>
         public static IContainer BorderLinearGradient(this IContainer element, float angle, Color[] colors)
         {
+            if (float.IsNaN(angle) || float.IsInfinity(angle))
+                throw new ArgumentOutOfRangeException(nameof(angle), angle, "The border linear-gradient angle must be a finite number.");
+            
             if (colors == null || colors.Length == 0)
                 throw new ArgumentException("The border linear-gradient colors cannot be empty.", nameof(colors));
             

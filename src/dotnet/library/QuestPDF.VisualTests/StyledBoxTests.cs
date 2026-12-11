@@ -230,6 +230,48 @@ public class StyledBoxTests
         });
     }
     
+    [Test]
+    public void BorderGradientWithAlignmentInside()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(200)
+                .Height(100)
+                .Border(15)
+                .BorderAlignmentInside()
+                .BorderLinearGradient(45, [Colors.Black, Colors.White]);
+        });
+    }
+    
+    [Test]
+    public void BorderGradientWithAlignmentMiddle()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(200)
+                .Height(100)
+                .Border(15)
+                .BorderAlignmentMiddle()
+                .BorderLinearGradient(45, [Colors.Black, Colors.White]);
+        });
+    }
+    
+    [Test]
+    public void BorderGradientWithAlignmentOutside()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(200)
+                .Height(100)
+                .Border(15)
+                .BorderAlignmentOutside()
+                .BorderLinearGradient(45, [Colors.Black, Colors.White]);
+        });
+    }
+    
     private void BorderAlignmentTest(Func<IContainer, IContainer> configuration)
     {
         VisualTest.PerformWithDefaultPageSettings(container =>
