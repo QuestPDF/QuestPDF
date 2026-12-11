@@ -33,7 +33,7 @@ namespace QuestPDF.Fluent
         /// <summary>
         /// Applies a linear gradient background to the container with the specified angle and colors.
         /// </summary>
-        /// <param name="angle">The angle in degrees of the gradient direction.</param>
+        /// <param name="angle">The angle in degrees of the gradient direction, measured clockwise: 0° runs left to right, 90° top to bottom, 180° right to left, and 270° bottom to top.</param>
         /// <param name="colors">An array of <see cref="Color"/> representing the gradient colors.</param>
         public static IContainer BackgroundLinearGradient(this IContainer element, float angle, Color[] colors)
         {
@@ -374,7 +374,7 @@ namespace QuestPDF.Fluent
         /// <summary>
         /// Sets a linear gradient for the border with the specified angle and colors.
         /// </summary>
-        /// <param name="angle">The angle of the gradient in degrees.</param>
+        /// <param name="angle">The angle in degrees of the gradient direction, measured clockwise: 0° runs left to right, 90° top to bottom, 180° right to left, and 270° bottom to top.</param>
         /// <param name="colors">An array of <see cref="Color"/> objects representing the gradient colors.</param>
         public static IContainer BorderLinearGradient(this IContainer element, float angle, Color[] colors)
         {

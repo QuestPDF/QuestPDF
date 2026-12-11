@@ -43,7 +43,7 @@ public class StyledBoxTests
     
     [Test]
     public void BackgroundGradientAngle(
-        [Values(0, 30, 45, 60, 90)] float angle)
+        [Values(0, 30, 45, 60, 90, 135, 180, 225, 270, 315)] float angle)
     {
         var gradient = new[]
         {
@@ -211,7 +211,7 @@ public class StyledBoxTests
     
     [Test]
     public void BorderGradientAngle(
-        [Values(0, 30, 45, 60, 90)] float angle)
+        [Values(0, 30, 45, 60, 90, 135, 180, 225, 270, 315)] float angle)
     {
         var gradient = new[]
         {

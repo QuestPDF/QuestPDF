@@ -163,56 +163,29 @@ namespace QuestPDF.Elements
             }
         }
 
-        private static (Position start, Position end) GetLinearGradientPositions(Size availableSpace, float angle)
+        /// <remarks>
+        /// The gradient runs along the direction (cos(angle), sin(angle)) in the y-down coordinate system:
+        /// 0° goes left to right, 90° top to bottom, 180° right to left, and 270° bottom to top.
+        /// It starts on the line through the corner that is reached first and ends on the line through the corner that is reached last,
+        /// so that the full color range covers the box for any angle, including negative angles and angles above 360°.
+        /// </remarks>
+        internal static (Position start, Position end) GetLinearGradientPositions(Size availableSpace, float angle)
         {
-            if (angle == 0f)
-                return (Position.Zero, new Position(availableSpace.Width, 0));
+            var angleInRadians = Math.PI * angle / 180.0;
             
-            if (angle == 90f)
-                return (Position.Zero, new Position(0, availableSpace.Height));
+            var directionX = Math.Cos(angleInRadians);
+            var directionY = Math.Sin(angleInRadians);
             
-            if (angle == 180f)
-                return (new Position(availableSpace.Width, 0), new Position(0, 0));
+            var centerX = availableSpace.Width / 2.0;
+            var centerY = availableSpace.Height / 2.0;
             
-            if (angle == 270f)
-                return (new Position(0, availableSpace.Height), new Position(availableSpace.Width, availableSpace.Height));
+            // the distance from the center to the furthest corner, measured along the gradient direction
+            var halfLength = Math.Abs(directionX) * centerX + Math.Abs(directionY) * centerY;
             
-            // other angles?
-            var rectanglePoints = new[]
-            {
-                Position.Zero,
-                new Position(availableSpace.Width, 0),
-                new Position(availableSpace.Width, availableSpace.Height),
-                new Position(0, availableSpace.Height)
-            };
-            
-            var angleInRadians = Math.PI * angle / 180f;
-            var linePoint = new Position(availableSpace.Width / 2f, availableSpace.Height / 2f);
-            
-            var projectedPoints = rectanglePoints
-                .Select(point => ProjectPointOntoLine(linePoint, (float)angleInRadians, point))
-                .ToArray();
+            var start = new Position((float)(centerX - directionX * halfLength), (float)(centerY - directionY * halfLength));
+            var end = new Position((float)(centerX + directionX * halfLength), (float)(centerY + directionY * halfLength));
 
-            var start = projectedPoints.OrderBy(p => p.X).First();
-            var end = projectedPoints.OrderByDescending(p => p.X).First();
-            
             return (start, end);
-            
-            static Position ProjectPointOntoLine(Position linePoint, float lineAngleRadians, Position projectionPoint)
-            {
-                var dx = (float)Math.Cos(lineAngleRadians);
-                var dy = (float)Math.Sin(lineAngleRadians);
-        
-                var vx = projectionPoint.X - linePoint.X;
-                var vy = projectionPoint.Y - linePoint.Y;
-        
-                var t = vx * dx + vy * dy;
-        
-                return new Position(
-                    linePoint.X + dx * t,
-                    linePoint.Y + dy * t
-                );
-            }
         }
         
         private static SkPaint? GetPaint(Size availableSpace, Color solidColor, Color[] gradientColors, float? gradientAngle)

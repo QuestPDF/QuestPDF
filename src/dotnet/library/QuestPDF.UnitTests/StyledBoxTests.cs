@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using QuestPDF.Elements;
 using QuestPDF.Fluent;
@@ -65,6 +66,73 @@ public class StyledBoxTests
         Assert.That(styledBox?.ExtendedConfiguration?.BackgroundGradientColors, Is.EqualTo([ Colors.Red.Lighten3, Colors.Orange.Lighten3, Colors.Yellow.Lighten3 ]));
     }
 
+    #endregion
+    
+    #region Linear Gradient Positions
+    
+    private const float GradientPositionTolerance = 0.001f;
+    
+    // a linear gradient is constant along lines perpendicular to its direction,
+    // so only the coordinate along the gradient axis is meaningful for axis-aligned angles
+    
+    [TestCase(0f, 0f, 200f)]
+    [TestCase(180f, 200f, 0f)]
+    public void LinearGradientHorizontalAngleSpansFullWidth(float angle, float startX, float endX)
+    {
+        var (start, end) = StyledBox.GetLinearGradientPositions(new Size(200, 100), angle);
+        
+        Assert.That(start.X, Is.EqualTo(startX).Within(GradientPositionTolerance));
+        Assert.That(end.X, Is.EqualTo(endX).Within(GradientPositionTolerance));
+        Assert.That(end.Y, Is.EqualTo(start.Y).Within(GradientPositionTolerance));
+    }
+    
+    [TestCase(90f, 0f, 100f)]
+    [TestCase(270f, 100f, 0f)]
+    public void LinearGradientVerticalAngleSpansFullHeight(float angle, float startY, float endY)
+    {
+        var (start, end) = StyledBox.GetLinearGradientPositions(new Size(200, 100), angle);
+        
+        Assert.That(start.Y, Is.EqualTo(startY).Within(GradientPositionTolerance));
+        Assert.That(end.Y, Is.EqualTo(endY).Within(GradientPositionTolerance));
+        Assert.That(end.X, Is.EqualTo(start.X).Within(GradientPositionTolerance));
+    }
+    
+    [Test]
+    public void LinearGradientRunsInAngleDirectionAndCoversBox(
+        [Values(0f, 30f, 45f, 60f, 90f, 120f, 135f, 150f, 180f, 210f, 225f, 240f, 270f, 300f, 315f, 330f, -180f, -90f, -45f, 360f, 450f, 765f)] float angle,
+        [Values(200f, 100f, 37.5f)] float width)
+    {
+        var size = new Size(width, 100);
+        var (start, end) = StyledBox.GetLinearGradientPositions(size, angle);
+        
+        var directionX = (float)Math.Cos(Math.PI * angle / 180);
+        var directionY = (float)Math.Sin(Math.PI * angle / 180);
+        
+        // the gradient vector points in the angle direction
+        var vectorX = end.X - start.X;
+        var vectorY = end.Y - start.Y;
+        var length = (float)Math.Sqrt(vectorX * vectorX + vectorY * vectorY);
+        
+        Assert.That(vectorX / length, Is.EqualTo(directionX).Within(GradientPositionTolerance));
+        Assert.That(vectorY / length, Is.EqualTo(directionY).Within(GradientPositionTolerance));
+        
+        // the first color starts at the corner reached first, and the last color ends at the corner reached last
+        var corners = new[]
+        {
+            new Position(0, 0),
+            new Position(size.Width, 0),
+            new Position(size.Width, size.Height),
+            new Position(0, size.Height)
+        };
+        
+        var cornerOffsets = corners
+            .Select(corner => (corner.X - start.X) * directionX + (corner.Y - start.Y) * directionY)
+            .ToArray();
+        
+        Assert.That(cornerOffsets.Min(), Is.EqualTo(0).Within(GradientPositionTolerance));
+        Assert.That(cornerOffsets.Max(), Is.EqualTo(length).Within(GradientPositionTolerance));
+    }
+    
     #endregion
     
     #region Thickness
