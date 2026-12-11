@@ -4,6 +4,7 @@ using QuestPDF.Elements;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using QuestPDF.Skia;
 
 namespace QuestPDF.UnitTests;
 
@@ -53,6 +54,21 @@ public class StyledBoxTests
         Assert.That(exception.Message, Does.Contain("The background linear-gradient colors cannot be empty. (Parameter 'colors')"));
     }
     
+    [TestCase(float.NaN)]
+    [TestCase(float.PositiveInfinity)]
+    [TestCase(float.NegativeInfinity)]
+    public void BackgroundLinearGradientAngleMustBeFinite(float angle)
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            EmptyContainer.Create().BackgroundLinearGradient(angle, [ Colors.Red.Lighten3, Colors.Orange.Lighten3 ]);
+        });
+        
+        Assert.That(exception.ParamName, Is.EqualTo("angle"));
+        Assert.That(exception.ActualValue, Is.EqualTo(angle));
+        Assert.That(exception.Message, Does.StartWith("The background linear-gradient angle must be a finite number."));
+    }
+    
     [Test]
     public void BackgroundLinearGradientSetsCorrectValue()
     {
@@ -65,6 +81,96 @@ public class StyledBoxTests
         Assert.That(styledBox?.ExtendedConfiguration?.BackgroundGradientColors, Is.EqualTo([ Colors.Red.Lighten3, Colors.Orange.Lighten3, Colors.Yellow.Lighten3 ]));
     }
 
+    #endregion
+    
+    #region Linear Gradient Positions
+    
+    private const float GradientPositionTolerance = 0.001f;
+    
+    // a linear gradient is constant along lines perpendicular to its direction,
+    // so only the coordinate along the gradient axis is meaningful for axis-aligned angles
+    
+    [TestCase(0f, 0f, 200f)]
+    [TestCase(180f, 200f, 0f)]
+    public void LinearGradientHorizontalAngleSpansFullWidth(float angle, float startX, float endX)
+    {
+        var (start, end) = StyledBox.GetLinearGradientPositions(new SkRect(0, 0, 200, 100), angle);
+        
+        Assert.That(start.X, Is.EqualTo(startX).Within(GradientPositionTolerance));
+        Assert.That(end.X, Is.EqualTo(endX).Within(GradientPositionTolerance));
+        Assert.That(end.Y, Is.EqualTo(start.Y).Within(GradientPositionTolerance));
+    }
+    
+    [TestCase(90f, 0f, 100f)]
+    [TestCase(270f, 100f, 0f)]
+    public void LinearGradientVerticalAngleSpansFullHeight(float angle, float startY, float endY)
+    {
+        var (start, end) = StyledBox.GetLinearGradientPositions(new SkRect(0, 0, 200, 100), angle);
+        
+        Assert.That(start.Y, Is.EqualTo(startY).Within(GradientPositionTolerance));
+        Assert.That(end.Y, Is.EqualTo(endY).Within(GradientPositionTolerance));
+        Assert.That(end.X, Is.EqualTo(start.X).Within(GradientPositionTolerance));
+    }
+    
+    // at a diagonal angle, the first color starts at the corner that is reached first, and the last color ends at the opposite corner;
+    // for a 200 x 100 box at 45°, the gradient line runs through the box center, from (25, -25) to (175, 125)
+    
+    [TestCase(30f, 3.349f, -5.801f, 196.651f, 105.801f)]
+    [TestCase(45f, 25f, -25f, 175f, 125f)]
+    [TestCase(60f, 53.349f, -30.801f, 146.651f, 130.801f)]
+    [TestCase(135f, 175f, -25f, 25f, 125f)]
+    [TestCase(225f, 175f, 125f, 25f, -25f)]
+    [TestCase(315f, 25f, 125f, 175f, -25f)]
+    public void LinearGradientDiagonalAngleSpansBoxFromCornerToCorner(float angle, float startX, float startY, float endX, float endY)
+    {
+        var (start, end) = StyledBox.GetLinearGradientPositions(new SkRect(0, 0, 200, 100), angle);
+        
+        Assert.That(start.X, Is.EqualTo(startX).Within(GradientPositionTolerance));
+        Assert.That(start.Y, Is.EqualTo(startY).Within(GradientPositionTolerance));
+        Assert.That(end.X, Is.EqualTo(endX).Within(GradientPositionTolerance));
+        Assert.That(end.Y, Is.EqualTo(endY).Within(GradientPositionTolerance));
+    }
+    
+    [TestCase(-180f, 200f, 50f, 0f, 50f)] // same as 180°
+    [TestCase(-90f, 100f, 100f, 100f, 0f)] // same as 270°
+    [TestCase(-45f, 25f, 125f, 175f, -25f)] // same as 315°
+    [TestCase(360f, 0f, 50f, 200f, 50f)] // same as 0°
+    [TestCase(450f, 100f, 0f, 100f, 100f)] // same as 90°
+    [TestCase(765f, 25f, -25f, 175f, 125f)] // same as 45°
+    public void LinearGradientSupportsNegativeAnglesAndAnglesAboveFullTurn(float angle, float startX, float startY, float endX, float endY)
+    {
+        var (start, end) = StyledBox.GetLinearGradientPositions(new SkRect(0, 0, 200, 100), angle);
+        
+        Assert.That(start.X, Is.EqualTo(startX).Within(GradientPositionTolerance));
+        Assert.That(start.Y, Is.EqualTo(startY).Within(GradientPositionTolerance));
+        Assert.That(end.X, Is.EqualTo(endX).Within(GradientPositionTolerance));
+        Assert.That(end.Y, Is.EqualTo(endY).Within(GradientPositionTolerance));
+    }
+    
+    // the area of a border drawn outside of a 200 x 100 box, with the thickness of 20 (left), 10 (top), 30 (right) and 40 (bottom)
+    
+    [Test]
+    public void LinearGradientHorizontalAngleSpansAreaThatExtendsBeyondBox()
+    {
+        var (start, end) = StyledBox.GetLinearGradientPositions(new SkRect(-20, -10, 230, 140), 0);
+        
+        Assert.That(start.X, Is.EqualTo(-20).Within(GradientPositionTolerance));
+        Assert.That(end.X, Is.EqualTo(230).Within(GradientPositionTolerance));
+        Assert.That(start.Y, Is.EqualTo(65).Within(GradientPositionTolerance));
+        Assert.That(end.Y, Is.EqualTo(65).Within(GradientPositionTolerance));
+    }
+    
+    [Test]
+    public void LinearGradientVerticalAngleSpansAreaThatExtendsBeyondBox()
+    {
+        var (start, end) = StyledBox.GetLinearGradientPositions(new SkRect(-20, -10, 230, 140), 90);
+        
+        Assert.That(start.Y, Is.EqualTo(-10).Within(GradientPositionTolerance));
+        Assert.That(end.Y, Is.EqualTo(140).Within(GradientPositionTolerance));
+        Assert.That(start.X, Is.EqualTo(105).Within(GradientPositionTolerance));
+        Assert.That(end.X, Is.EqualTo(105).Within(GradientPositionTolerance));
+    }
+    
     #endregion
     
     #region Thickness
@@ -608,6 +714,21 @@ public class StyledBoxTests
         });
         
         Assert.That(exception.Message, Does.Contain("The border linear-gradient colors cannot be empty. (Parameter 'colors')"));
+    }
+    
+    [TestCase(float.NaN)]
+    [TestCase(float.PositiveInfinity)]
+    [TestCase(float.NegativeInfinity)]
+    public void BorderLinearGradientAngleMustBeFinite(float angle)
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            EmptyContainer.Create().BorderLinearGradient(angle, [ Colors.Red.Darken3, Colors.Orange.Darken3 ]);
+        });
+        
+        Assert.That(exception.ParamName, Is.EqualTo("angle"));
+        Assert.That(exception.ActualValue, Is.EqualTo(angle));
+        Assert.That(exception.Message, Does.StartWith("The border linear-gradient angle must be a finite number."));
     }
     
     [Test]

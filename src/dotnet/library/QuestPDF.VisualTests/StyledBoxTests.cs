@@ -43,7 +43,7 @@ public class StyledBoxTests
     
     [Test]
     public void BackgroundGradientAngle(
-        [Values(0, 30, 45, 60, 90)] float angle)
+        [Values(0, 30, 45, 60, 90, 135, 180, 225, 270, 315)] float angle)
     {
         var gradient = new[]
         {
@@ -211,7 +211,7 @@ public class StyledBoxTests
     
     [Test]
     public void BorderGradientAngle(
-        [Values(0, 30, 45, 60, 90)] float angle)
+        [Values(0, 30, 45, 60, 90, 135, 180, 225, 270, 315)] float angle)
     {
         var gradient = new[]
         {
@@ -227,6 +227,48 @@ public class StyledBoxTests
                 .Border(10)
                 .CornerRadius(5)
                 .BorderLinearGradient(angle, gradient);
+        });
+    }
+    
+    [Test]
+    public void BorderGradientWithAlignmentInside()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(200)
+                .Height(100)
+                .Border(15)
+                .BorderAlignmentInside()
+                .BorderLinearGradient(45, [Colors.Black, Colors.White]);
+        });
+    }
+    
+    [Test]
+    public void BorderGradientWithAlignmentMiddle()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(200)
+                .Height(100)
+                .Border(15)
+                .BorderAlignmentMiddle()
+                .BorderLinearGradient(45, [Colors.Black, Colors.White]);
+        });
+    }
+    
+    [Test]
+    public void BorderGradientWithAlignmentOutside()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(200)
+                .Height(100)
+                .Border(15)
+                .BorderAlignmentOutside()
+                .BorderLinearGradient(45, [Colors.Black, Colors.White]);
         });
     }
     
