@@ -292,14 +292,54 @@ public class DocumentOperationTests
     }
 
     /// <summary>
+    /// The configuration can be created without repeating its type name, as callers of the obsolete OverlayFile method could do.
+    /// This call compiles only because the configuration overload takes priority over the ones that take a file path or a byte array.
+    /// </summary>
+    [Test]
+    public void OverlayConfigurationWithoutTypeNameTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Overlay(new()
+            {
+                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5),
+                TargetPages = "2-z"
+            })
+            .Save();
+
+        Assert.That(GetLayerWidths(output), Is.EqualTo(new int?[] { null, A5Width, A5Width }));
+        Assert.That(IsLayerDrawnAbovePageContent(output, pageNumber: 2), Is.True);
+    }
+
+    /// <summary>
+    /// The configuration can be created without repeating its type name, as callers of the obsolete UnderlayFile method could do.
+    /// This call compiles only because the configuration overload takes priority over the ones that take a file path or a byte array.
+    /// </summary>
+    [Test]
+    public void UnderlayConfigurationWithoutTypeNameTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Underlay(new()
+            {
+                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5),
+                TargetPages = "2-z"
+            })
+            .Save();
+
+        Assert.That(GetLayerWidths(output), Is.EqualTo(new int?[] { null, A5Width, A5Width }));
+        Assert.That(IsLayerDrawnAbovePageContent(output, pageNumber: 2), Is.False);
+    }
+
+    /// <summary>
     /// qpdf wraps the original page content as /Fx0 and the layer page as /Fx1, and draws them in order:
     /// an overlay after the original content, an underlay before it.
     /// </summary>
-    private static bool IsLayerDrawnAbovePageContent(byte[] document)
+    private static bool IsLayerDrawnAbovePageContent(byte[] document, int pageNumber = 1)
     {
         using var inspector = PdfInspector.Load(document);
 
-        var pageContent = inspector.GetStreamText(inspector.Pages.First().GetProperty("/Contents"));
+        var pageContent = inspector.GetStreamText(inspector.Pages.ElementAt(pageNumber - 1).GetProperty("/Contents"));
         return pageContent.IndexOf("/Fx1", StringComparison.Ordinal) > pageContent.IndexOf("/Fx0", StringComparison.Ordinal);
     }
 
@@ -607,29 +647,133 @@ public class DocumentOperationTests
         Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.False);
     }
     
-    [Test]
-    public void RemoveRestrictionsTest()
+    /// <summary>
+    /// A one-page document with two signature fields: "SignedField" holds a certifying signature, "EmptyField" waits for one.
+    /// </summary>
+    private static byte[] LoadSignedDocument()
     {
-        GenerateSampleDocument("remove-restrictions-input-not-encrypted.pdf", Colors.Red.Medium, 10);
-        
-        DocumentOperation
-            .Load("remove-restrictions-input-not-encrypted.pdf")
-            .Encrypt(new DocumentOperation.Encryption256Bit()
-            {
-                UserPassword = string.Empty,
-                OwnerPassword = "owner_password",
-                AllowPrinting = false,
-                AllowContentExtraction = false
-            })
-            .Save("remove-restrictions-input-encrypted.pdf");
-        
-        DocumentOperation
-            .Load("remove-restrictions-input-encrypted.pdf", password: "owner_password")
-            .RemoveRestrictions()
-            .Save("operation-remove-restrictions.pdf");
+        return File.ReadAllBytes("Resources/signed-document.pdf");
+    }
 
-        using var inspector = PdfInspector.Load(File.ReadAllBytes("operation-remove-restrictions.pdf"));
+    private static List<string> GetSignatureFieldNames(byte[] document, string password = null)
+    {
+        using var inspector = PdfInspector.Load(document, password);
+
+        return inspector.Root
+            .GetProperty("acroform")
+            .GetProperty("fields")
+            .EnumerateArray()
+            .Where(field => field.GetProperty("fieldtype").GetString() == "/Sig")
+            .Select(field => field.GetProperty("fullname").GetString()!)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Prepares a signed file for further editing: both the signature and the field that is not signed yet are gone.
+    /// </summary>
+    [Test]
+    public void RemoveSignaturesRemovesSignedAndEmptySignatureFieldsTest()
+    {
+        var signed = LoadSignedDocument();
+        Assert.That(GetSignatureFieldNames(signed), Is.EqualTo(new[] { "SignedField", "EmptyField" }));
+
+        var output = DocumentOperation
+            .Load(signed)
+            .RemoveSignatures()
+            .Save();
+
+        Assert.That(GetSignatureFieldNames(output), Is.Empty);
+    }
+
+    /// <summary>
+    /// A certifying signature forbids changes with the /Perms entry of the document catalog, which PDF editors obey even without the signature.
+    /// </summary>
+    [Test]
+    public void RemoveSignaturesRemovesCertificationLockTest()
+    {
+        var output = DocumentOperation
+            .Load(LoadSignedDocument())
+            .RemoveSignatures()
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        var catalog = inspector.Resolve(inspector.Trailer.GetProperty("/Root"));
+        Assert.That(catalog.TryGetProperty("/Perms", out _), Is.False);
+    }
+
+    /// <summary>
+    /// The page looks the same afterwards: the boxes of both signatures stay, and the signed one keeps its picture.
+    /// </summary>
+    [Test]
+    public void RemoveSignaturesKeepsSignatureAppearanceOnPageTest()
+    {
+        var output = DocumentOperation
+            .Load(LoadSignedDocument())
+            .RemoveSignatures()
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+
+        var annotations = inspector.Pages.Single()
+            .GetProperty("/Annots")
+            .EnumerateArray()
+            .Select(inspector.Resolve)
+            .ToList();
+
+        Assert.That(annotations, Has.Count.EqualTo(2));
+        Assert.That(annotations.First().TryGetProperty("/AP", out _), Is.True);
+    }
+
+    /// <summary>
+    /// Removes the signatures of a password-protected file: the output still needs the password.
+    /// </summary>
+    [Test]
+    public void RemoveSignaturesKeepsEncryptionOfLoadedFileTest()
+    {
+        var signedAndEncrypted = EncryptSampleDocument(LoadSignedDocument());
+
+        var output = DocumentOperation
+            .Load(signedAndEncrypted, password: "owner_password")
+            .RemoveSignatures()
+            .Save();
+
+        Assert.That(() => PdfInspector.Load(output), Throws.TypeOf<DocumentOperationException>());
+        Assert.That(GetSignatureFieldNames(output, "user_password"), Is.Empty);
+    }
+
+    /// <summary>
+    /// Removes the password of a signed file: the signature fields are left as they are.
+    /// </summary>
+    [Test]
+    public void DecryptKeepsSignaturesTest()
+    {
+        var signedAndEncrypted = EncryptSampleDocument(LoadSignedDocument());
+
+        var output = DocumentOperation
+            .Load(signedAndEncrypted, password: "owner_password")
+            .Decrypt()
+            .Save();
+
+        Assert.That(GetSignatureFieldNames(output), Is.EqualTo(new[] { "SignedField", "EmptyField" }));
+    }
+
+    /// <summary>
+    /// Turns an uploaded file of unknown origin into a plain one: no password and no signatures.
+    /// </summary>
+    [Test]
+    public void DecryptWithRemoveSignaturesSavesPlainDocumentTest()
+    {
+        var signedAndEncrypted = EncryptSampleDocument(LoadSignedDocument());
+
+        var output = DocumentOperation
+            .Load(signedAndEncrypted, password: "owner_password")
+            .Decrypt()
+            .RemoveSignatures()
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
         Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.False);
+        Assert.That(GetSignatureFieldNames(output), Is.Empty);
     }
 
     [Test]
@@ -694,23 +838,93 @@ public class DocumentOperationTests
     }
 
     /// <summary>
-    /// Removing the restrictions concerns the loaded file, so the output is still encrypted as configured.
+    /// Stamps an encrypted document: when neither Encrypt nor Decrypt is called, the output is protected like the loaded file.
     /// </summary>
     [Test]
-    public void RemoveRestrictionsKeepsConfiguredEncryptionTest()
+    public void OutputKeepsEncryptionOfLoadedFileTest()
     {
-        var output = DocumentOperation
+        var encrypted = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
             .Encrypt(new DocumentOperation.Encryption256Bit
             {
                 UserPassword = "user_password",
-                OwnerPassword = "owner_password"
+                OwnerPassword = "owner_password",
+                AllowPrinting = false
             })
-            .RemoveRestrictions()
             .Save();
+
+        var output = DocumentOperation
+            .Load(encrypted, password: "owner_password")
+            .Overlay(GenerateSampleDocument(Colors.Green.Medium, 1))
+            .Save();
+
+        Assert.That(() => PdfInspector.Load(output), Throws.TypeOf<DocumentOperationException>());
+
+        using var inspector = PdfInspector.Load(output, "user_password");
+        var encryption = inspector.Root.GetProperty("encrypt");
+        Assert.That(encryption.GetProperty("encrypted").GetBoolean(), Is.True);
+        Assert.That(encryption.GetProperty("capabilities").GetProperty("printhigh").GetBoolean(), Is.False);
+    }
+
+    /// <summary>
+    /// Changes the passwords of an encrypted file: the new encryption replaces the one of the loaded file, so Decrypt is not needed.
+    /// </summary>
+    [Test]
+    public void EncryptReplacesEncryptionOfLoadedFileTest()
+    {
+        var encrypted = EncryptSampleDocument(GenerateSampleDocument(Colors.Red.Medium, 3));
+
+        var output = DocumentOperation
+            .Load(encrypted, password: "owner_password")
+            .Encrypt(new DocumentOperation.Encryption256Bit
+            {
+                UserPassword = "new_user_password",
+                OwnerPassword = "new_owner_password"
+            })
+            .Save();
+
+        Assert.That(() => PdfInspector.Load(output, "user_password"), Throws.TypeOf<DocumentOperationException>());
+
+        using var inspector = PdfInspector.Load(output, "new_user_password");
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.True);
+    }
+
+    /// <summary>
+    /// Appends pages to an encrypted document: the output is protected like the loaded file.
+    /// </summary>
+    [Test]
+    public void OutputKeepsEncryptionOfLoadedFileWhenMergingTest()
+    {
+        var encrypted = EncryptSampleDocument(GenerateSampleDocument(Colors.Red.Medium, 3));
+
+        var output = DocumentOperation
+            .Load(encrypted, password: "owner_password")
+            .Merge(GenerateSampleDocument(Colors.Green.Medium, 2))
+            .Save();
+
+        Assert.That(() => PdfInspector.Load(output), Throws.TypeOf<DocumentOperationException>());
 
         using var inspector = PdfInspector.Load(output, "user_password");
         Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.True);
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(3 + 2));
+    }
+
+    /// <summary>
+    /// Only the loaded file decides: the encryption of a merged file is not carried over to the output.
+    /// </summary>
+    [Test]
+    public void MergedEncryptedFileDoesNotEncryptOutputTest()
+    {
+        var encrypted = EncryptSampleDocument(GenerateSampleDocument(Colors.Green.Medium, 2));
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Merge(encrypted, password: "owner_password")
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.False);
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(3 + 2));
     }
 
     [Test]
@@ -1866,6 +2080,66 @@ public class DocumentOperationTests
             .Select(page => inspector.Resolve(page.GetProperty("/MediaBox")))
             .Select(mediaBox => (int)Math.Round(mediaBox[2].GetDouble() - mediaBox[0].GetDouble()))
             .ToList();
+    }
+
+    /// <summary>
+    /// The method keeps the result it was released with: it removes the encryption as well as the signatures.
+    /// </summary>
+    [Test]
+    public void ObsoleteRemoveRestrictionsRemovesEncryptionAndSignaturesTest()
+    {
+        var signedAndEncrypted = EncryptSampleDocument(LoadSignedDocument());
+
+        var output = DocumentOperation
+            .Load(signedAndEncrypted, password: "owner_password")
+            .RemoveRestrictions()
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.False);
+        Assert.That(GetSignatureFieldNames(output), Is.Empty);
+    }
+
+    /// <summary>
+    /// Unlike Decrypt, the method removes only the encryption of the loaded file: the output is still encrypted as configured.
+    /// </summary>
+    [Test]
+    public void ObsoleteRemoveRestrictionsKeepsConfiguredEncryptionTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Encrypt(new DocumentOperation.Encryption256Bit
+            {
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password"
+            })
+            .RemoveRestrictions()
+            .Save();
+
+        using var inspector = PdfInspector.Load(output, "user_password");
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.True);
+    }
+
+    /// <summary>
+    /// Unlocks a restricted file and protects the result with new passwords: the order of the two calls does not matter.
+    /// </summary>
+    [Test]
+    public void ObsoleteRemoveRestrictionsBeforeEncryptEncryptsTest()
+    {
+        var encrypted = EncryptSampleDocument(GenerateSampleDocument(Colors.Red.Medium, 3));
+
+        var output = DocumentOperation
+            .Load(encrypted, password: "owner_password")
+            .RemoveRestrictions()
+            .Encrypt(new DocumentOperation.Encryption256Bit
+            {
+                UserPassword = "new_user_password",
+                OwnerPassword = "new_owner_password"
+            })
+            .Save();
+
+        using var inspector = PdfInspector.Load(output, "new_user_password");
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.True);
     }
 
 #pragma warning restore CS0618

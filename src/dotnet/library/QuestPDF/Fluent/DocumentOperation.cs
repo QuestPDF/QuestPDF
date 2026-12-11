@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Helpers;
@@ -250,7 +251,7 @@ public sealed class DocumentOperation
     /// </summary>
     /// <param name="filePath">The path to the PDF file to be loaded.</param>
     /// <param name="pageSelector">An optional page selector to specify the range of pages to take from the file. If not provided, all pages are used.</param>
-    /// <param name="password">The password for the PDF file, if it is password-protected. Optional.</param>
+    /// <param name="password">The password for the PDF file, if it is password-protected. Optional. The output keeps the encryption of this file, unless the Encrypt or Decrypt method is called.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public static DocumentOperation Load(string filePath, string? pageSelector = null, string? password = null)
@@ -270,7 +271,7 @@ public sealed class DocumentOperation
     /// </summary>
     /// <param name="fileContent">The PDF file. The array is read only when the operation is saved, so don't change it before then.</param>
     /// <param name="pageSelector">An optional page selector to specify the range of pages to take from the file. If not provided, all pages are used.</param>
-    /// <param name="password">The password for the PDF file, if it is password-protected. Optional.</param>
+    /// <param name="password">The password for the PDF file, if it is password-protected. Optional. The output keeps the encryption of this file, unless the Encrypt or Decrypt method is called.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
     public static DocumentOperation Load(byte[] fileContent, string? pageSelector = null, string? password = null)
     {
@@ -358,7 +359,7 @@ public sealed class DocumentOperation
     /// </summary>
     /// <param name="filePath">The path to the PDF file to be merged.</param>
     /// <param name="pageSelector">An optional page selector to specify the range of pages to merge. If not provided, all pages will be merged.</param>
-    /// <param name="password">The password for the PDF file, if it is password-protected. Optional.</param>
+    /// <param name="password">The password for the PDF file, if it is password-protected. Optional. The encryption of a merged file is not carried over to the output.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     public DocumentOperation Merge(string filePath, string? pageSelector = null, string? password = null)
@@ -376,7 +377,7 @@ public sealed class DocumentOperation
     /// </summary>
     /// <param name="fileContent">The PDF file. The array is read only when the operation is saved, so don't change it before then.</param>
     /// <param name="pageSelector">An optional page selector to specify the range of pages to merge. If not provided, all pages will be merged.</param>
-    /// <param name="password">The password for the PDF file, if it is password-protected. Optional.</param>
+    /// <param name="password">The password for the PDF file, if it is password-protected. Optional. The encryption of a merged file is not carried over to the output.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
     public DocumentOperation Merge(byte[] fileContent, string? pageSelector = null, string? password = null)
     {
@@ -410,6 +411,7 @@ public sealed class DocumentOperation
     /// Unless the underlay pages are selected, a one-page underlay covers every target page, and a longer one is applied page by page, each page once.
     /// </summary>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
+    [OverloadResolutionPriority(1)]
     public DocumentOperation Underlay(LayerConfiguration configuration)
     {
         if (configuration == null)
@@ -459,6 +461,7 @@ public sealed class DocumentOperation
     /// Unless the overlay pages are selected, a one-page overlay, such as a watermark, covers every target page, and a longer one is applied page by page, each page once.
     /// </summary>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
+    [OverloadResolutionPriority(1)]
     public DocumentOperation Overlay(LayerConfiguration configuration)
     {
         if (configuration == null)
@@ -644,9 +647,13 @@ public sealed class DocumentOperation
     }
 
     /// <summary>
-    /// Removes any existing encryption from the current PDF document, effectively making it accessible without a password or encryption restrictions.
-    /// When both this method and the Encrypt method are called, the one called last decides whether the output is encrypted.
+    /// Saves the document without encryption, so that it opens without a password and without the limits that the encryption placed on printing, copying and editing.
+    /// When neither this method nor the Encrypt method is called, the output keeps the encryption of the loaded file.
+    /// Both methods set the same thing, the protection of the output, so when both are called, the one called last decides.
     /// </summary>
+    /// <remarks>
+    /// Digital signatures are not affected. To remove them, call <see cref="RemoveSignatures"/>.
+    /// </remarks>
     public DocumentOperation Decrypt()
     {
         // qpdf applies a configured encryption even when asked to decrypt, so it is dropped here
@@ -654,23 +661,27 @@ public sealed class DocumentOperation
         Configuration.Decrypt = string.Empty;
         return this;
     }
-    
+
     /// <summary>
-    /// Removes security restrictions associated with digitally signed PDF files, to allow free editing of previously signed or encrypted files.
-    /// It also removes the encryption of the loaded file, so calling <see cref="Decrypt"/> as well is not needed.
-    /// The output can still be encrypted with the Encrypt method.
-    /// This option invalidates and disables any digital signatures but leaves their visual appearances intact.
+    /// Removes all digital signatures from the document, including signature fields that have not been signed yet.
+    /// PDF editors refuse to change a signed or certified document, and this method lifts that lock.
+    /// The visual appearance of each signature stays on the page, but it is no longer a signature.
     /// </summary>
-    public DocumentOperation RemoveRestrictions()
+    /// <remarks>
+    /// <para>Saving a document with this API rewrites the file, which makes its existing signatures invalid. Call this method when the output should not carry them any longer.</para>
+    /// <para>The encryption is not affected. To remove the password and the limits on printing, copying and editing, call <see cref="Decrypt"/>.</para>
+    /// </remarks>
+    public DocumentOperation RemoveSignatures()
     {
-        Configuration.Decrypt = string.Empty;
+        // qpdf names this option after the editing lock of signed files: it removes the signature fields and the certification entries, and leaves the encryption as it is
         Configuration.RemoveRestrictions = string.Empty;
         return this;
     }
-    
+
     /// <summary>
-    /// Encrypts the document using 40-bit encryption, applying specified owner and user passwords along with defined permissions.
-    /// When encryption is set more than once, the last call decides how the output is encrypted.
+    /// Encrypts the output using 40-bit encryption, applying specified owner and user passwords along with defined permissions.
+    /// It replaces the encryption of the loaded file, if any, so calling <see cref="Decrypt"/> first is not needed.
+    /// The Encrypt and Decrypt methods set the same thing, the protection of the output, so when more than one of them is called, the last call decides.
     /// </summary>
     public DocumentOperation Encrypt(Encryption40Bit encryption)
     {
@@ -693,8 +704,9 @@ public sealed class DocumentOperation
     }
     
     /// <summary>
-    /// Encrypts the document using 128-bit encryption, applying specified owner and user passwords along with defined permissions.
-    /// When encryption is set more than once, the last call decides how the output is encrypted.
+    /// Encrypts the output using 128-bit encryption, applying specified owner and user passwords along with defined permissions.
+    /// It replaces the encryption of the loaded file, if any, so calling <see cref="Decrypt"/> first is not needed.
+    /// The Encrypt and Decrypt methods set the same thing, the protection of the output, so when more than one of them is called, the last call decides.
     /// </summary>
     public DocumentOperation Encrypt(Encryption128Bit encryption)
     {
@@ -720,8 +732,9 @@ public sealed class DocumentOperation
     }
     
     /// <summary>
-    /// Encrypts the document using 256-bit encryption, applying specified owner and user passwords along with defined permissions.
-    /// When encryption is set more than once, the last call decides how the output is encrypted.
+    /// Encrypts the output using 256-bit encryption, applying specified owner and user passwords along with defined permissions.
+    /// It replaces the encryption of the loaded file, if any, so calling <see cref="Decrypt"/> first is not needed.
+    /// The Encrypt and Decrypt methods set the same thing, the protection of the output, so when more than one of them is called, the last call decides.
     /// Each password may take at most 127 bytes in the UTF-8 encoding, which is 127 characters of plain English text.
     /// </summary>
     public DocumentOperation Encrypt(Encryption256Bit encryption)
@@ -970,6 +983,20 @@ public sealed class DocumentOperation
 
         Configuration.Overlay ??= new List<JobConfiguration.LayerConfiguration>();
         Configuration.Overlay.Add(CreateLayer(configuration, nameof(OverlayFile), useQpdfPageDefaults: true));
+        return this;
+    }
+
+    /// <summary>
+    /// Removes the encryption of the loaded file and all digital signatures, including signature fields that have not been signed yet.
+    /// Unlike the <see cref="Decrypt"/> method, it leaves an encryption set with the Encrypt method in place, whichever is called first.
+    /// </summary>
+    [Obsolete("This method has been deprecated since version 2026.12. It removes both the encryption and the digital signatures. Please use the Decrypt method to remove the encryption and the RemoveSignatures method to remove the signatures. To keep the current result, call Decrypt().RemoveSignatures(), or only RemoveSignatures() when the Encrypt method is also called.")]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [ExcludeFromCodeCoverage]
+    public DocumentOperation RemoveRestrictions()
+    {
+        Configuration.Decrypt = string.Empty;
+        Configuration.RemoveRestrictions = string.Empty;
         return this;
     }
 

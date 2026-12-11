@@ -1,0 +1,48 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R 7 0 R] /SigFlags 3 >> /Perms << /DocMDP 6 0 R >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Contents 4 0 R /Annots [5 0 R 7 0 R] >>
+endobj
+4 0 obj
+<< /Length 0 >>
+stream
+
+endstream
+endobj
+5 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Sig /T (SignedField) /Rect [10 10 110 60] /P 3 0 R /V 6 0 R /F 132 /AP << /N 8 0 R >> >>
+endobj
+6 0 obj
+<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached /ByteRange [0 0 0 0] /Contents <0000> /Reference [ << /Type /SigRef /TransformMethod /DocMDP /TransformParams << /Type /TransformParams /P 1 /V /1.2 >> >> ] >>
+endobj
+7 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Sig /T (EmptyField) /Rect [10 100 110 150] /P 3 0 R /F 132 >>
+endobj
+8 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 100 50] /Length 22 >>
+stream
+0.9 g 0 0 100 50 re f
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000141 00000 n 
+0000000198 00000 n 
+0000000307 00000 n 
+0000000356 00000 n 
+0000000498 00000 n 
+0000000742 00000 n 
+0000000857 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+977
+%%EOF
