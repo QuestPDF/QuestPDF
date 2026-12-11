@@ -300,10 +300,9 @@ namespace QuestPDF.Drawing
             content.VisitChildren(x =>
             {
                 if (x is ISemanticAware semanticAware)
-                {
                     semanticAware.SemanticTreeManager = semanticTreeManager;
-                }
-                else if (x is TextBlock textBlock)
+
+                if (x is TextBlock textBlock)
                 {
                     foreach (var textBlockItem in textBlock.Items)
                     {
@@ -546,7 +545,11 @@ namespace QuestPDF.Drawing
             {
                 if (element is SemanticTag { TagType: "H" or "H1" or "H2" or "H3" or "H4" or "H5" or "H6" or "P" or "Lbl" })
                 {
-                    return;
+                    // the text inside already has a tag that holds text directly, so it must not get a paragraph of its own
+                }
+                else if (element is SemanticTag { TagType: "Link", Child: TextBlock })
+                {
+                    // the text is the link content itself, and its annotations must stay owned by the Link
                 }
                 else if (element is ArtifactTag)
                 {

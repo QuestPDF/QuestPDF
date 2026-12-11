@@ -1,9 +1,7 @@
 ﻿namespace QuestPDF.Elements.Text.Items
 {
-    internal sealed class TextBlockHyperlink : TextBlockSpan
+    internal sealed class TextBlockHyperlink : TextBlockLinkSpan
     {
         public string Url { get; set; }
-        public int ParagraphBeginIndex { get; set; }
-        public int ParagraphEndIndex { get; set; }
     }
 }
