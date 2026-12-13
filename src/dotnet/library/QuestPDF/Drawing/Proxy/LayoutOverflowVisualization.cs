@@ -80,7 +80,7 @@ internal sealed class LayoutOverflowVisualization : ElementProxy, IContentDirect
     private void DrawOverflowArea(Size availableSpace, Size contentSize)
     {
         var availableSpacePaint = SkPaintCache.GetSolidColor(AvailableAreaColor.WithAlpha(AreaOpacity));
-        Canvas.DrawRectangle(Position.Zero, availableSpace, availableSpacePaint);
+        Canvas.DrawRectangle(new SkRect(0, 0, availableSpace.Width, availableSpace.Height), availableSpacePaint);
 
         Canvas.Save();
         Canvas.ClipOverflowArea(new SkRect(0, 0, availableSpace.Width, availableSpace.Height), new SkRect(0, 0, contentSize.Width, contentSize.Height));
@@ -88,6 +88,6 @@ internal sealed class LayoutOverflowVisualization : ElementProxy, IContentDirect
         Canvas.Restore();
 
         var borderPaint = SkPaintCache.GetStroke(LineColor, BorderThickness);
-        Canvas.DrawRectangle(Position.Zero, contentSize, borderPaint);
+        Canvas.DrawRectangle(new SkRect(0, 0, contentSize.Width, contentSize.Height), borderPaint);
     }
 }

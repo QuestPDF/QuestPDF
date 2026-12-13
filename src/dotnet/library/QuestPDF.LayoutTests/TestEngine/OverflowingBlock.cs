@@ -25,7 +25,7 @@ internal class OverflowingBlock : Element, IStateful
     {
         using var paint = new SkPaint();
         paint.SetSolidColor(Placeholders.BackgroundColor());
-        Canvas.DrawRectangle(Position.Zero, availableSpace, paint);
+        Canvas.DrawRectangle(new SkRect(0, 0, availableSpace.Width, availableSpace.Height), paint);
 
         IsRendered = true;
     }

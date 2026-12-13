@@ -87,9 +87,9 @@ internal sealed class ProxyDrawingCanvas : IDrawingCanvas, IDisposable
         Target.DrawLine(start, end, paint);
     }
     
-    public void DrawRectangle(Position vector, Size size, SkPaint paint)
+    public void DrawRectangle(SkRect rect, SkPaint paint)
     {
-        Target.DrawRectangle(vector, size, paint);
+        Target.DrawRectangle(rect, paint);
     }
     
     public void DrawComplexBorder(SkRoundedRect innerRect, SkRoundedRect outerRect, SkPaint paint)

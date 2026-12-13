@@ -23,7 +23,7 @@ namespace QuestPDF.Infrastructure
         void Rotate(float angle);
         
         void DrawLine(Position start, Position end, SkPaint paint);
-        void DrawRectangle(Position vector, Size size, SkPaint paint);
+        void DrawRectangle(SkRect rect, SkPaint paint);
         void DrawComplexBorder(SkRoundedRect innerRect, SkRoundedRect outerRect, SkPaint paint);
         void DrawShadow(SkRoundedRect shadowRect, SkBoxShadow shadow);
         void DrawParagraph(SkParagraph paragraph, int lineFrom, int lineTo);

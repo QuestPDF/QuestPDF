@@ -37,7 +37,7 @@ internal class ContinuousBlock : Element, IStateful
 
         using var paint = new SkPaint();
         paint.SetSolidColor(Colors.Grey.Medium);
-        Canvas.DrawRectangle(Position.Zero, size, paint);
+        Canvas.DrawRectangle(new SkRect(0, 0, size.Width, size.Height), paint);
 
         if (HeightOffset > TotalHeight - Size.Epsilon)
             HeightOffset = 0;

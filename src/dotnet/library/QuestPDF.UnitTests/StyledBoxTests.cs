@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using NUnit.Framework;
 using QuestPDF.Elements;
 using QuestPDF.Fluent;
@@ -848,6 +849,70 @@ public class StyledBoxTests
         
         Assert.That(exception.Message, Does.Contain("Shadow blur radius cannot be negative."));
     }
-    
+
+    #endregion
+
+    #region PDF Output
+
+    // Chrome's PDF viewer snaps only a single filled rectangle to whole pixels,
+    // so a border drawn as a stroke or as one ring-shaped path looks blurry there (issue #1281)
+
+    [Test]
+    public void UniformBorderIsWrittenAsSeparateFilledRectangles()
+    {
+        var pdf = Document
+            .Create(document => document.Page(page =>
+            {
+                page.Size(200, 100);
+                page.Content().Width(100).Height(50).Border(1);
+            }))
+            .WithSettings(new DocumentSettings { CompressDocument = false })
+            .GeneratePdf();
+
+        var content = Encoding.ASCII.GetString(pdf);
+
+        // x y width height re = rectangle, f = fill, S = stroke
+        Assert.That(content, Does.Contain("-.5 -.5 101 1 re\nf\n-.5 49.5 101 1 re\nf\n-.5 .5 1 49 re\nf\n99.5 .5 1 49 re\nf\n"));
+        Assert.That(content, Does.Not.Contain("\nS\n"));
+    }
+
+    [Test]
+    public void BorderWithDifferentSidesIsWrittenAsSeparateFilledRectangles()
+    {
+        var pdf = Document
+            .Create(document => document.Page(page =>
+            {
+                page.Size(200, 100);
+                page.Content().Width(100).Height(50).BorderLeft(1).BorderTop(2).BorderRight(3).BorderBottom(4);
+            }))
+            .WithSettings(new DocumentSettings { CompressDocument = false })
+            .GeneratePdf();
+
+        var content = Encoding.ASCII.GetString(pdf);
+
+        // x y width height re = rectangle, f = fill, S = stroke
+        Assert.That(content, Does.Contain("-.5 -1 102 2 re\nf\n-.5 48 102 4 re\nf\n-.5 1 1 47 re\nf\n98.5 1 3 47 re\nf\n"));
+        Assert.That(content, Does.Not.Contain("\nS\n"));
+    }
+
+    [Test]
+    public void SidesWithoutBorderAreNotWritten()
+    {
+        var pdf = Document
+            .Create(document => document.Page(page =>
+            {
+                page.Size(200, 100);
+                page.Content().Width(100).Height(50).BorderBottom(1);
+            }))
+            .WithSettings(new DocumentSettings { CompressDocument = false })
+            .GeneratePdf();
+
+        var content = Encoding.ASCII.GetString(pdf);
+
+        // Chrome draws even an empty rectangle as a one-pixel line
+        Assert.That(content, Does.Contain("0 49.5 100 1 re\nf\n"));
+        Assert.That(content.Split(" re\n").Length - 1, Is.EqualTo(1));
+    }
+
     #endregion
 }

@@ -29,7 +29,7 @@ namespace QuestPDF.UnitTests.TestEngine
         public void Rotate(float angle) => Operations.Add(new CanvasRotateOperation(angle));
 
         public void DrawLine(Position start, Position end, SkPaint paint) => throw new NotImplementedException();
-        public void DrawRectangle(Position vector, Size size, SkPaint paint) => throw new NotImplementedException();
+        public void DrawRectangle(SkRect rect, SkPaint paint) => throw new NotImplementedException();
         public void DrawComplexBorder(SkRoundedRect innerRect, SkRoundedRect outerRect, SkPaint paint) => throw new NotImplementedException();
         public void DrawShadow(SkRoundedRect shadowRect, SkBoxShadow shadow) => throw new NotImplementedException();
         public void DrawParagraph(SkParagraph paragraph, int lineFrom, int lineTo) => throw new NotImplementedException();

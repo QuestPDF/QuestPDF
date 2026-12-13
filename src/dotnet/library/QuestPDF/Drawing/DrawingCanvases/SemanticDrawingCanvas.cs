@@ -73,7 +73,7 @@ namespace QuestPDF.Drawing.DrawingCanvases
             
         }
 
-        public void DrawRectangle(Position vector, Size size, SkPaint paint)
+        public void DrawRectangle(SkRect rect, SkPaint paint)
         {
             
         }

@@ -81,37 +81,6 @@ namespace QuestPDF.Elements
                 return;
             }
 
-            if (ExtendedConfiguration == null && HasUniformBorder)
-                DrawSimple(availableSpace);
-
-            else
-                DrawExtended(availableSpace);
-        }
-
-        // optimization: draws a solid background and/or a uniform middle-aligned border using only cached paints
-        private void DrawSimple(Size availableSpace)
-        {
-            if (BackgroundColor.Hex != Colors.Transparent.Hex)
-            {
-                using var semanticScope = Canvas.StartSemanticScopeWithNodeId(SkSemanticNodeSpecialId.BackgroundArtifact);
-
-                using var backgroundPaint = SkPaintCache.GetSolidColor(BackgroundColor);
-                Canvas.DrawRectangle(Position.Zero, availableSpace, backgroundPaint);
-            }
-
-            base.Draw(availableSpace);
-
-            if (HasBorder && BorderColor.Hex != Colors.Transparent.Hex)
-            {
-                using var semanticScope = Canvas.StartSemanticScopeWithNodeId(SkSemanticNodeSpecialId.LayoutArtifact);
-
-                using var borderPaint = SkPaintCache.GetStroke(BorderColor, BorderLeft);
-                Canvas.DrawRectangle(Position.Zero, availableSpace, borderPaint);
-            }
-        }
-
-        private void DrawExtended(Size availableSpace)
-        {
             var configuration = ExtendedConfiguration ?? DefaultExtendedConfiguration;
 
             var borderAlignment = configuration.EffectiveBorderAlignment;
@@ -149,7 +118,7 @@ namespace QuestPDF.Elements
             if (backgroundPaint != null)
             {
                 using var semanticScope = Canvas.StartSemanticScopeWithNodeId(SkSemanticNodeSpecialId.BackgroundArtifact);
-                Canvas.DrawRectangle(Position.Zero, availableSpace, backgroundPaint);
+                Canvas.DrawRectangle(new SkRect(0, 0, availableSpace.Width, availableSpace.Height), backgroundPaint);
             }
             
             base.Draw(availableSpace);
@@ -157,10 +126,42 @@ namespace QuestPDF.Elements
             if (configuration.HasRoundedCorners)
                 Canvas.Restore();
 
-            if (borderPaint != null)
+            if (HasBorder && borderPaint != null)
             {
                 using var semanticScope = Canvas.StartSemanticScopeWithNodeId(SkSemanticNodeSpecialId.LayoutArtifact);
-                Canvas.DrawComplexBorder(borderInnerRect, borderOuterRect, borderPaint);
+
+                if (configuration.HasRoundedCorners)
+                    Canvas.DrawComplexBorder(borderInnerRect, borderOuterRect, borderPaint);
+                else
+                    DrawBorderWithoutRoundedCorners(borderOuterRect.Rect, borderInnerRect.Rect, borderPaint);
+            }
+        }
+
+        /// <summary>
+        /// Draws the border as up to four separate filled rectangles, one per side.
+        /// </summary>
+        /// <remarks>
+        /// Chrome shows a filled rectangle sharp, but blurs strokes and paths, even a path made of rectangles (issue #1281).
+        /// The sides must therefore stay separate calls. They touch but never overlap, so a semi-transparent color is not painted twice.
+        /// </remarks>
+        private void DrawBorderWithoutRoundedCorners(SkRect outer, SkRect inner, SkPaint paint)
+        {
+            // a box smaller than its border has no hole: the border fills the whole outer rectangle
+            if (inner.Width <= 0 || inner.Height <= 0)
+            {
+                DrawSide(outer);
+                return;
+            }
+
+            DrawSide(new SkRect(outer.Left, outer.Top, outer.Right, inner.Top)); // top, with corners
+            DrawSide(new SkRect(outer.Left, inner.Bottom, outer.Right, outer.Bottom)); // bottom, with corners
+            DrawSide(new SkRect(outer.Left, inner.Top, inner.Left, inner.Bottom)); // left
+            DrawSide(new SkRect(inner.Right, inner.Top, outer.Right, inner.Bottom)); // right
+
+            void DrawSide(SkRect side)
+            {
+                if (side.Width > 0 && side.Height > 0)
+                    Canvas.DrawRectangle(side, paint);
             }
         }
 

@@ -155,10 +155,9 @@ namespace QuestPDF.Drawing.DrawingCanvases
             CurrentCanvas.DrawLine(startPoint, endPoint, paint);
         }
 
-        public void DrawRectangle(Position vector, Size size, SkPaint paint)
+        public void DrawRectangle(SkRect rect, SkPaint paint)
         {
-            var position = new SkRect(vector.X, vector.Y, vector.X + size.Width, vector.Y + size.Height);
-            CurrentCanvas.DrawRectangle(position, paint);
+            CurrentCanvas.DrawRectangle(rect, paint);
         }
         
         public void DrawComplexBorder(SkRoundedRect innerRect, SkRoundedRect outerRect, SkPaint paint)

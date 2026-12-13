@@ -304,7 +304,120 @@ public class StyledBoxTests
     {
         BorderAlignmentTest(x => x.BorderAlignmentOutside());
     }
-    
+
+    // borders without rounded corners are drawn in pieces: a semi-transparent color shows any overlap between them as a darker area
+
+    [Test]
+    public void BorderWithoutRoundedCornersAlignmentInside()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(200)
+                .Height(100)
+                .Border(10)
+                .BorderColor(Colors.Black.WithAlpha(0.5f))
+                .BorderAlignmentInside()
+                .Background(Colors.Blue.Lighten3);
+        });
+    }
+
+    [Test]
+    public void BorderWithoutRoundedCornersAlignmentMiddle()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(200)
+                .Height(100)
+                .Border(10)
+                .BorderColor(Colors.Black.WithAlpha(0.5f))
+                .BorderAlignmentMiddle()
+                .Background(Colors.Blue.Lighten3);
+        });
+    }
+
+    [Test]
+    public void BorderWithoutRoundedCornersAlignmentOutside()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(200)
+                .Height(100)
+                .Border(10)
+                .BorderColor(Colors.Black.WithAlpha(0.5f))
+                .BorderAlignmentOutside()
+                .Background(Colors.Blue.Lighten3);
+        });
+    }
+
+    [Test]
+    public void BorderThicknessWithSemiTransparentColor()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(200)
+                .Height(100)
+                .BorderLeft(2)
+                .BorderTop(4)
+                .BorderRight(6)
+                .BorderBottom(8)
+                .BorderColor(Colors.Black.WithAlpha(0.5f))
+                .Background(Colors.Grey.Lighten2);
+        });
+    }
+
+    [Test]
+    public void BorderOnContentWithoutHeight()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(200)
+                .Border(4)
+                .BorderColor(Colors.Black.WithAlpha(0.5f));
+        });
+    }
+
+    [Test]
+    public void BorderBottomOnContentWithoutHeight()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(200)
+                .BorderBottom(4)
+                .BorderColor(Colors.Black.WithAlpha(0.5f));
+        });
+    }
+
+    [Test]
+    public void BorderLeftOnContentWithoutWidth()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Height(100)
+                .BorderLeft(4)
+                .BorderColor(Colors.Black.WithAlpha(0.5f));
+        });
+    }
+
+    [Test]
+    public void BorderThickerThanContent()
+    {
+        VisualTest.PerformWithDefaultPageSettings(container =>
+        {
+            container
+                .Width(2)
+                .Height(100)
+                .Border(8)
+                .BorderColor(Colors.Black.WithAlpha(0.5f));
+        });
+    }
+
     #endregion
     
     #region Shadow

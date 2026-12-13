@@ -106,7 +106,7 @@ internal class SemanticAwareDrawingCanvas : IDrawingCanvas
             Assert.Fail("Detected a line drawing operation outside of layout artifact");
     }
 
-    public void DrawRectangle(Position vector, Size size, SkPaint paint)
+    public void DrawRectangle(SkRect rect, SkPaint paint)
     {
         if (CurrentSemanticNodeId is not (SkSemanticNodeSpecialId.BackgroundArtifact or SkSemanticNodeSpecialId.LayoutArtifact))
             Assert.Fail("Detected a rectangle drawing operation outside of layout artifact");
