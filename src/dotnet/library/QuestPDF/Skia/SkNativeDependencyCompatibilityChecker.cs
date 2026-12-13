@@ -7,7 +7,7 @@ namespace QuestPDF.Skia;
 
 internal static class SkNativeDependencyCompatibilityChecker
 {
-    private const int ExpectedNativeLibraryVersion = 28;
+    private const int ExpectedNativeLibraryVersion = 29;
     
     private static NativeDependencyCompatibilityChecker Instance { get; } = new()
     {
