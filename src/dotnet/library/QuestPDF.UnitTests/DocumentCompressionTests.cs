@@ -1,7 +1,5 @@
-using System;
 using System.Diagnostics;
 using System.Linq;
-using System.Runtime.InteropServices;
 using NUnit.Framework;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -31,32 +29,33 @@ public class DocumentCompressionTests
             });
         });
 
-        // warmup cache
-        document.GeneratePdf();
+        // A single generation takes only a few milliseconds, and can be easily disturbed by JIT, GC or other processes.
+        // Alternate both variants and compare their fastest runs, as noise can only make a run slower.
+        var runs = Enumerable
+            .Range(0, 10)
+            .Select(_ => (withoutCompression: Measure(compress: false), withCompression: Measure(compress: true)))
+            .ToList();
 
-        var withoutCompression = MeasureDocumentSizeAndGenerationTime(false);
-        var withCompression = MeasureDocumentSizeAndGenerationTime(true);
-        
-        var sizeRatio = withoutCompression.documentSize / (float)withCompression.documentSize;
+        var withoutCompressionSize = runs[0].withoutCompression.size;
+        var withCompressionSize = runs[0].withCompression.size;
+        var sizeRatio = withoutCompressionSize / (float)withCompressionSize;
         Assert.That(sizeRatio, Is.GreaterThan(5));
 
-        var generationTimeRatio = withCompression.generationTime / (float)withoutCompression.generationTime;
-        Assert.That(generationTimeRatio, Is.LessThan(2));
+        var withoutCompressionTime = runs.Min(x => x.withCompression.time);
+        var withCompressionTime = runs.Min(x => x.withoutCompression.time);
+        var generationTimeRatio = withoutCompressionTime / withCompressionTime;
+        Assert.That(generationTimeRatio, Is.LessThan(1.25f));
         
-        (int documentSize, float generationTime) MeasureDocumentSizeAndGenerationTime(bool compress)
+        (int size, double time) Measure(bool compress)
         {
-            var stopwatch = new Stopwatch();
+            var stopwatch = Stopwatch.StartNew();
             
-            stopwatch.Restart();
-            
-            var documentSize = document
+            var size = document
                 .WithSettings(new DocumentSettings { CompressDocument = compress })
                 .GeneratePdf()
                 .Length;
             
-            stopwatch.Stop();
-            
-            return (documentSize, stopwatch.ElapsedMilliseconds);
+            return (size, stopwatch.Elapsed.TotalMilliseconds);
         }
     }
 }
