@@ -55,11 +55,8 @@ internal class HyperlinkInFooterTests : ConformanceTestBase
             
             // the first occurrence of footer content should be treated as content,
             // all subsequent occurrences should be marked as artifacts.
-            root.Child("Link", link =>
-            {
-                link.Alt("Link to the QuestPDF website");
-                link.Child("P");
-            });
+            // Link is an inline element: the text inside it is the link content and gets no paragraph
+            root.Child("Link", link => link.Alt("Link to the QuestPDF website"));
         });
     }
 }

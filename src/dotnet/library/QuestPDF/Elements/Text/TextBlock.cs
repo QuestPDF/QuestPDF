@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using QuestPDF.Drawing;
+using QuestPDF.Drawing.DrawingCanvases;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Elements.Text.Items;
 using QuestPDF.Helpers;
@@ -13,7 +14,7 @@ using QuestPDF.Skia.Text;
 
 namespace QuestPDF.Elements.Text
 {
-    internal sealed class TextBlock : Element, IStateful, IPageContextAware, IContentDirectionAware, IDisposable
+    internal sealed class TextBlock : Element, IStateful, IPageContextAware, IContentDirectionAware, ISemanticAware, IDisposable
     {
         // content
         public List<ITextBlockItem> Items { get; set; } = new();
@@ -22,6 +23,7 @@ namespace QuestPDF.Elements.Text
         public TextHorizontalAlignment? Alignment { get; set; }
         public IPageContext PageContext { get; set; }
         public ContentDirection ContentDirection { get; set; }
+        public SemanticTreeManager? SemanticTreeManager { get; set; }
         
         public int? LineClamp { get; set; }
         public string LineClampEllipsis { get; set; }
@@ -213,11 +215,8 @@ namespace QuestPDF.Elements.Text
                     if (textBlockItem is TextBlockElement textBlockElement)
                         DrawInjectedElement(textBlockElement);
 
-                    else if (textBlockItem is TextBlockHyperlink textBlockHyperlink)
-                        DrawHyperlink(textBlockHyperlink);
-
-                    else if (textBlockItem is TextBlockSectionLink textBlockSectionLink)
-                        DrawSectionLink(textBlockSectionLink);
+                    else if (textBlockItem is TextBlockLinkSpan textBlockLink)
+                        DrawLink(textBlockLink);
                 }
                 
                 if (takesMultiplePages)
@@ -240,47 +239,93 @@ namespace QuestPDF.Elements.Text
                 Canvas.Translate(offset.Reverse());
             }
 
-            void DrawHyperlink(TextBlockHyperlink hyperlink)
+            void DrawLink(TextBlockLinkSpan link)
             {
-                var positions = Paragraph.GetTextRangePositions(hyperlink.ParagraphBeginIndex, hyperlink.ParagraphEndIndex);
+                // consistent with the Hyperlink element: PDF/UA does not allow link annotations in artifacts
+                if (SemanticTreeManager?.IsCurrentContentArtifact() ?? false)
+                    return;
+
+                var positions = Paragraph.GetTextRangePositions(link.ParagraphBeginIndex, link.ParagraphEndIndex);
+
+                var sectionTargetName = link is TextBlockSectionLink sectionLink
+                    ? PageContext.GetDocumentLocationName(sectionLink.SectionName)
+                    : null;
 
                 foreach (var position in positions)
                 {
-                    var offset = new Position(position.Left, position.Top);
-
                     if (!IsPositionVisible(position))
                         continue;
 
-                    Canvas.Translate(offset);
-                    Canvas.DrawHyperlink(new Size(position.Width, position.Height), hyperlink.Url, hyperlink.Text);
-                    Canvas.Translate(offset.Reverse());
+                    var linkNode = GetLinkSemanticNode(link);
+
+                    // without a dedicated Link node (e.g. in untagged documents), the annotation stays with the current node
+                    if (linkNode == null)
+                    {
+                        DrawLinkArea(link, position, sectionTargetName, link.Text);
+                        continue;
+                    }
+
+                    // the annotation description must match the alternate description of the Link owning it (PDF/UA-2, 8.9.4.2),
+                    // which differs from the span text when the text is placed inside a Link tag with its own description
+                    var description = string.IsNullOrWhiteSpace(linkNode.Alt) ? link.Text : linkNode.Alt;
+
+                    using var semanticScope = Canvas.StartSemanticScopeWithNodeId(linkNode.NodeId);
+                    DrawLinkArea(link, position, sectionTargetName, description);
                 }
             }
 
-            void DrawSectionLink(TextBlockSectionLink sectionLink)
+            void DrawLinkArea(TextBlockLinkSpan link, SkRect position, string? sectionTargetName, string description)
             {
-                var positions = Paragraph.GetTextRangePositions(sectionLink.ParagraphBeginIndex, sectionLink.ParagraphEndIndex);
-                var targetName = PageContext.GetDocumentLocationName(sectionLink.SectionName);
+                var offset = new Position(position.Left, position.Top);
+                var size = new Size(position.Width, position.Height);
 
-                foreach (var position in positions)
-                {
-                    var offset = new Position(position.Left, position.Top);
+                Canvas.Translate(offset);
 
-                    if (!IsPositionVisible(position))
-                        continue;
+                if (link is TextBlockHyperlink hyperlink)
+                    Canvas.DrawHyperlink(size, hyperlink.Url, description);
 
-                    Canvas.Translate(offset);
-                    Canvas.DrawSectionLink(new Size(position.Width, position.Height), targetName, sectionLink.Text);
-                    Canvas.Translate(offset.Reverse());
-                }
+                else if (sectionTargetName != null)
+                    Canvas.DrawSectionLink(size, sectionTargetName, description);
+
+                Canvas.Translate(offset.Reverse());
             }
-
+            
             bool IsPositionVisible(SkRect rect)
             {
                 return pageStartTop <= rect.Bottom && rect.Top <= pageStartTop + takenHeight;
             }
         }
         
+        /// <summary>
+        /// Returns the Link structure element owning the annotations of the given span,
+        /// registering it as a child of the current structure element on first use.
+        /// When the text is already inside a Link tag, returns that Link instead.
+        /// Returns null when the annotations should stay with the current structure element.
+        /// </summary>
+        private SemanticTreeNode? GetLinkSemanticNode(TextBlockLinkSpan link)
+        {
+            if (SemanticTreeManager == null || Canvas.Is<DiscardDrawingCanvas>() || SemanticTreeManager.IsCurrentContentArtifact())
+                return null;
+
+            if (link.SemanticTreeNode != null)
+                return link.SemanticTreeNode;
+
+            // the text is already (possibly indirectly) inside a Link tag:
+            // Link elements must not be nested, so that Link owns the annotations
+            if (SemanticTreeManager.TryFindAncestorOfType("Link") is { } ancestorLink)
+                return ancestorLink;
+
+            link.SemanticTreeNode = new SemanticTreeNode
+            {
+                NodeId = SemanticTreeManager.GetNextNodeId(),
+                Type = "Link",
+                Alt = link.Text
+            };
+
+            SemanticTreeManager.AddNode(link.SemanticTreeNode);
+            return link.SemanticTreeNode;
+        }
+
         private void Initialize()
         {
             if (Paragraph != null && !RebuildParagraphForEveryPage)
@@ -388,15 +433,10 @@ namespace QuestPDF.Elements.Text
                         var spanBeginIndex = currentTextIndex;
                         AddSpanText(textBlockSpan);
 
-                        if (textBlockItem is TextBlockSectionLink textBlockSectionLink)
+                        if (textBlockItem is TextBlockLinkSpan textBlockLink)
                         {
-                            textBlockSectionLink.ParagraphBeginIndex = spanBeginIndex;
-                            textBlockSectionLink.ParagraphEndIndex = currentTextIndex;
-                        }
-                        else if (textBlockItem is TextBlockHyperlink textBlockHyperlink)
-                        {
-                            textBlockHyperlink.ParagraphBeginIndex = spanBeginIndex;
-                            textBlockHyperlink.ParagraphEndIndex = currentTextIndex;
+                            textBlockLink.ParagraphBeginIndex = spanBeginIndex;
+                            textBlockLink.ParagraphEndIndex = currentTextIndex;
                         }
                     }
                     else if (textBlockItem is TextBlockElement textBlockElement)

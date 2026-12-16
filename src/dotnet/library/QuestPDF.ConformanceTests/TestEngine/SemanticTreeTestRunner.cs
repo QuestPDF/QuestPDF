@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using QuestPDF.Drawing;
 using QuestPDF.Infrastructure;
 
@@ -14,10 +15,10 @@ internal static class SemanticTreeTestRunner
         var settings = new DocumentSettings { PDFA_Conformance = PDFA_Conformance.PDFA_3A };
         DocumentGenerator.RenderDocument(canvas, document, settings);
 
-        CompareSemanticTrees(canvas.SemanticTree, semanticTreeRootNode);
+        CompareSemanticTrees(canvas.SemanticTree, semanticTreeRootNode, canvas.LinkAnnotations);
     }
 
-    private static void CompareSemanticTrees(SemanticTreeNode? actualRoot, SemanticTreeNode? expectedRoot)
+    private static void CompareSemanticTrees(SemanticTreeNode? actualRoot, SemanticTreeNode? expectedRoot, IReadOnlyList<LinkAnnotation> actualLinkAnnotations)
     {
         if (expectedRoot == null && actualRoot == null)
             return;
@@ -36,9 +37,17 @@ internal static class SemanticTreeTestRunner
         
         var currentPath = new Stack<string>();
         
+        // link annotations are checked only when the expected tree declares at least one,
+        // and then every annotation in the document must be declared on its owning node
+        var expectedLinkAnnotationCount = ExpectedSemanticTree.CountLinkAnnotations(expectedRoot);
+        var checkLinkAnnotations = expectedLinkAnnotationCount > 0;
+        
         try
         {
             Compare(actualRoot, expectedRoot);
+            
+            if (checkLinkAnnotations)
+                Assert.That(actualLinkAnnotations.Count, Is.EqualTo(expectedLinkAnnotationCount), "Link annotations owned by nodes outside the expected tree");
         }
         catch
         {
@@ -62,7 +71,21 @@ internal static class SemanticTreeTestRunner
             Assert.That(actual.Lang, Is.EqualTo(expected.Lang), "Lang mismatch");
 
             CompareAttributes();
+            CompareLinkAnnotations();
             CompareChildren();
+
+            void CompareLinkAnnotations()
+            {
+                if (!checkLinkAnnotations)
+                    return;
+
+                var actualDescriptions = actualLinkAnnotations
+                    .Where(x => x.NodeId == actual.NodeId)
+                    .Select(x => x.Description)
+                    .ToList();
+
+                Assert.That(actualDescriptions, Is.EqualTo(ExpectedSemanticTree.GetLinkAnnotations(expected)), "Link annotations mismatch");
+            }
 
             void CompareChildren()
             {
@@ -114,6 +137,8 @@ internal static class SemanticTreeTestRunner
 
 internal static class ExpectedSemanticTree
 {
+    private static readonly ConditionalWeakTable<SemanticTreeNode, List<string>> ExpectedLinkAnnotations = new();
+    
     public static SemanticTreeNode DocumentRoot(Action<SemanticTreeNode> configuration)
     {
         var root = new SemanticTreeNode
@@ -165,5 +190,25 @@ internal static class ExpectedSemanticTree
     {
         node.Lang = lang;
         return node;
+    }
+    
+    /// <summary>
+    /// Expects the node to own a link annotation with the given description (in the order the annotations are drawn).
+    /// Declaring any link annotation makes the test check the annotations of every node.
+    /// </summary>
+    public static SemanticTreeNode LinkAnnotation(this SemanticTreeNode node, string description)
+    {
+        ExpectedLinkAnnotations.GetOrCreateValue(node).Add(description);
+        return node;
+    }
+
+    internal static IReadOnlyList<string> GetLinkAnnotations(SemanticTreeNode node)
+    {
+        return ExpectedLinkAnnotations.TryGetValue(node, out var descriptions) ? descriptions : [];
+    }
+
+    internal static int CountLinkAnnotations(SemanticTreeNode node)
+    {
+        return GetLinkAnnotations(node).Count + (node.Children ?? []).Sum(CountLinkAnnotations);
     }
 }

@@ -1,11 +1,7 @@
-﻿using QuestPDF.Infrastructure;
-
-namespace QuestPDF.Elements.Text.Items
+﻿namespace QuestPDF.Elements.Text.Items
 {
-    internal sealed class TextBlockSectionLink : TextBlockSpan
+    internal sealed class TextBlockSectionLink : TextBlockLinkSpan
     {
         public string SectionName { get; set; }
-        public int ParagraphBeginIndex { get; set; }
-        public int ParagraphEndIndex { get; set; }
     }
 }
