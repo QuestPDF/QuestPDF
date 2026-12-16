@@ -538,6 +538,7 @@ namespace QuestPDF.Drawing
         internal static void ApplySemanticParagraphs(this Element root)
         {
             var isFooterContext = false;
+            var isInsideLink = false;
             
             Traverse(root);
             
@@ -547,9 +548,13 @@ namespace QuestPDF.Drawing
                 {
                     // the text inside already has a tag that holds text directly, so it must not get a paragraph of its own
                 }
-                else if (element is SemanticTag { TagType: "Link", Child: TextBlock })
+                else if (element is SemanticTag { TagType: "Link" } linkTag && !isInsideLink)
                 {
-                    // the text is the link content itself, and its annotations must stay owned by the Link
+                    // all text inside is the link content itself (Link is an inline element, so it holds no paragraphs),
+                    // and the annotations of inline text links must stay owned by the Link
+                    isInsideLink = true;
+                    TraverseContainer(linkTag);
+                    isInsideLink = false;
                 }
                 else if (element is ArtifactTag)
                 {
@@ -563,31 +568,7 @@ namespace QuestPDF.Drawing
                 }
                 else if (element is ContainerElement container)
                 {
-                    if (container.Child is TextBlock textBlock)
-                    {
-                        var textBlockContainsPageNumber = textBlock.Items.Any(x => x is TextBlockPageNumber);
-
-                        if (isFooterContext && textBlockContainsPageNumber)
-                        {
-                            container.CreateProxy(x => new ArtifactTag
-                            {
-                                Child = x,
-                                Id = SkSemanticNodeSpecialId.PaginationArtifact
-                            });
-                        }
-                        else
-                        {
-                            container.CreateProxy(x => new SemanticTag
-                            {
-                                Child = x,
-                                TagType = "P"
-                            });
-                        }
-                    }
-                    else
-                    {
-                        Traverse(container.Child);
-                    }
+                    TraverseContainer(container);
                 }
                 else
                 {
@@ -595,6 +576,34 @@ namespace QuestPDF.Drawing
 
                     for (var i = 0; i < children.Count; i++)
                         Traverse(children[i]);
+                }
+            }
+
+            void TraverseContainer(ContainerElement container)
+            {
+                if (container.Child is not TextBlock textBlock)
+                {
+                    Traverse(container.Child);
+                    return;
+                }
+                
+                var textBlockContainsPageNumber = textBlock.Items.Any(x => x is TextBlockPageNumber);
+
+                if (isFooterContext && textBlockContainsPageNumber)
+                {
+                    container.CreateProxy(x => new ArtifactTag
+                    {
+                        Child = x,
+                        Id = SkSemanticNodeSpecialId.PaginationArtifact
+                    });
+                }
+                else if (!isInsideLink)
+                {
+                    container.CreateProxy(x => new SemanticTag
+                    {
+                        Child = x,
+                        TagType = "P"
+                    });
                 }
             }
         }

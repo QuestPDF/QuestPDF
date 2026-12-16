@@ -4,15 +4,23 @@ using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Elements
 {
-    internal sealed class SectionLink : ContainerElement, IPageContextAware
+    internal sealed class SectionLink : ContainerElement, IPageContextAware, ISemanticAware
     {
         public IPageContext PageContext { get; set; }
+        public SemanticTreeManager? SemanticTreeManager { get; set; }
         
         public string SectionName { get; set; }
         public string? Description { get; set; }
         
         internal override void Draw(Size availableSpace)
         {
+            // consistent with the Hyperlink element: PDF/UA does not allow link annotations in artifacts
+            if (SemanticTreeManager?.IsCurrentContentArtifact() ?? false)
+            {
+                base.Draw(availableSpace);
+                return;
+            }
+            
             var targetSize = base.Measure(availableSpace);
 
             if (targetSize.Type is SpacePlanType.Empty or SpacePlanType.Wrap)

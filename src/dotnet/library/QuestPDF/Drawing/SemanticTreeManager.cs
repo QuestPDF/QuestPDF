@@ -88,11 +88,31 @@ class SemanticTreeManager
         return Stack.Count > 0 ? Stack.Peek() : null;
     }
     
+    /// <summary>
+    /// Returns the innermost node of the given type that the current content is nested in, or null.
+    /// </summary>
+    public SemanticTreeNode? TryFindAncestorOfType(string type)
+    {
+        // Stack<T> enumerates from the top with a struct enumerator: no allocation
+        foreach (var node in Stack)
+        {
+            if (node.Type == type)
+                return node;
+        }
+
+        return null;
+    }
+    
     public void Reset()
     {
         CurrentNodeId = 0;
         Root = null;
         Stack.Clear();
+
+        // the next rendering pass must start from the same state as the first one:
+        // without the top-level node, the first node registered later (e.g. by Lazy content)
+        // becomes the root and stays on the stack, where it is found as an ancestor of unrelated content
+        PopulateWithTopLevelNode();
     }
 
     public SemanticTreeNode? GetSemanticTree()

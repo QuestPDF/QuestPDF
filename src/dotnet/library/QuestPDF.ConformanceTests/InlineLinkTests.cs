@@ -57,6 +57,22 @@ internal class InlineLinkTests : ConformanceTestBase
                                 .SemanticLink("Link to the QuestPDF website")
                                 .Text(text => text.Hyperlink("QuestPDF website", Url).Underline().FontColor(Colors.Blue.Darken2));
 
+                            // explicit Link tag wrapping the text indirectly: still no paragraph and no nested Link
+                            column.Item()
+                                .SemanticLink("Padded link to the QuestPDF website")
+                                .PaddingLeft(10)
+                                .AlignCenter()
+                                .Text(text => text.Hyperlink("Padded QuestPDF website", Url).Underline().FontColor(Colors.Blue.Darken2));
+
+                            // explicit Link tag wrapping several texts and another semantic tag in between
+                            column.Item()
+                                .SemanticLink("Link group")
+                                .Column(linkColumn =>
+                                {
+                                    linkColumn.Item().Text(text => text.Hyperlink("First line of the link", Url));
+                                    linkColumn.Item().SemanticSpan().Text(text => text.Hyperlink("Second line of the link", Url));
+                                });
+
                             column.Item().Text(text =>
                             {
                                 text.Span("Jump to ");
@@ -93,6 +109,12 @@ internal class InlineLinkTests : ConformanceTestBase
             root.Child("P", p => p.Child("Link", link => link.Alt("the QuestPDF website")));
             root.Child("P", p => p.Child("Link", link => link.Alt("a long hyperlink wrapping onto several lines")));
             root.Child("Link", link => link.Alt("Link to the QuestPDF website"));
+            root.Child("Link", link => link.Alt("Padded link to the QuestPDF website"));
+            root.Child("Link", link =>
+            {
+                link.Alt("Link group");
+                link.Child("Span");
+            });
             root.Child("P", p => p.Child("Link", link => link.Alt("the target section")));
 
             root.Child("P", p => p.Child("Link", link => link.Alt("questpdf.com")));

@@ -8,6 +8,7 @@ namespace QuestPDF.ConformanceTests.TestEngine;
 internal class SemanticAwareDocumentCanvas : IDocumentCanvas
 {
     internal SemanticTreeNode? SemanticTree { get; private set; }
+    internal IReadOnlyList<LinkAnnotation> LinkAnnotations => DrawingCanvas.LinkAnnotations;
     private SemanticAwareDrawingCanvas DrawingCanvas { get; } = new();
     
     public void SetSemanticTree(SemanticTreeNode? semanticTree)
@@ -41,9 +42,15 @@ internal class SemanticAwareDocumentCanvas : IDocumentCanvas
     }
 }
 
+/// <summary>
+/// A link annotation drawn in the final rendering pass, with the id of the structure element that owns it.
+/// </summary>
+internal record LinkAnnotation(int NodeId, string? Description);
+
 internal class SemanticAwareDrawingCanvas : IDrawingCanvas
 {
     private int CurrentSemanticNodeId { get; set; }
+    internal List<LinkAnnotation> LinkAnnotations { get; } = [];
     
     public DocumentPageSnapshot GetSnapshot()
     {
@@ -171,12 +178,12 @@ internal class SemanticAwareDrawingCanvas : IDrawingCanvas
 
     public void DrawHyperlink(Size size, string url, string? description)
     {
-        
+        LinkAnnotations.Add(new LinkAnnotation(CurrentSemanticNodeId, description));
     }
 
     public void DrawSectionLink(Size size, string sectionName, string? description)
     {
-        
+        LinkAnnotations.Add(new LinkAnnotation(CurrentSemanticNodeId, description));
     }
 
     public void DrawSection(string sectionName)

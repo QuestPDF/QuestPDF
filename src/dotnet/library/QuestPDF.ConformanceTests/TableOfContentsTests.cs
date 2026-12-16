@@ -138,13 +138,8 @@ internal class TableOfContentsTests : ConformanceTestBase
                     {
                         toc.Child("TOCI", toci =>
                         {
-                            toci.Child("Link", link =>
-                            {
-                                link.Alt($"Link to section {i}");
-                                link.Child("P"); // Number
-                                link.Child("P"); // Label
-                                link.Child("P"); // Page number
-                            });
+                            // Link is an inline element: the number, label and page number are its content, not paragraphs
+                            toci.Child("Link", link => link.Alt($"Link to section {i}"));
                         });
                     }
                 });

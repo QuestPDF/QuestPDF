@@ -256,24 +256,38 @@ namespace QuestPDF.Elements.Text
                     if (!IsPositionVisible(position))
                         continue;
 
-                    // SemanticScope is a ref struct and cannot be null:
-                    // without a dedicated Link node, the scope keeps the current node
-                    var linkNodeId = GetLinkSemanticNodeId(link) ?? Canvas.GetSemanticNodeId();
-                    using var semanticScope = Canvas.StartSemanticScopeWithNodeId(linkNodeId);
+                    var linkNode = GetLinkSemanticNode(link);
 
-                    var offset = new Position(position.Left, position.Top);
-                    var size = new Size(position.Width, position.Height);
+                    // without a dedicated Link node (e.g. in untagged documents), the annotation stays with the current node
+                    if (linkNode == null)
+                    {
+                        DrawLinkArea(link, position, sectionTargetName, link.Text);
+                        continue;
+                    }
 
-                    Canvas.Translate(offset);
+                    // the annotation description must match the alternate description of the Link owning it (PDF/UA-2, 8.9.4.2),
+                    // which differs from the span text when the text is placed inside a Link tag with its own description
+                    var description = string.IsNullOrWhiteSpace(linkNode.Alt) ? link.Text : linkNode.Alt;
 
-                    if (link is TextBlockHyperlink hyperlink)
-                        Canvas.DrawHyperlink(size, hyperlink.Url, hyperlink.Text);
-
-                    else if (sectionTargetName != null)
-                        Canvas.DrawSectionLink(size, sectionTargetName, link.Text);
-
-                    Canvas.Translate(offset.Reverse());
+                    using var semanticScope = Canvas.StartSemanticScopeWithNodeId(linkNode.NodeId);
+                    DrawLinkArea(link, position, sectionTargetName, description);
                 }
+            }
+
+            void DrawLinkArea(TextBlockLinkSpan link, SkRect position, string? sectionTargetName, string description)
+            {
+                var offset = new Position(position.Left, position.Top);
+                var size = new Size(position.Width, position.Height);
+
+                Canvas.Translate(offset);
+
+                if (link is TextBlockHyperlink hyperlink)
+                    Canvas.DrawHyperlink(size, hyperlink.Url, description);
+
+                else if (sectionTargetName != null)
+                    Canvas.DrawSectionLink(size, sectionTargetName, description);
+
+                Canvas.Translate(offset.Reverse());
             }
             
             bool IsPositionVisible(SkRect rect)
@@ -283,20 +297,23 @@ namespace QuestPDF.Elements.Text
         }
         
         /// <summary>
-        /// Returns the id of the Link structure element owning the annotations of the given span,
+        /// Returns the Link structure element owning the annotations of the given span,
         /// registering it as a child of the current structure element on first use.
+        /// When the text is already inside a Link tag, returns that Link instead.
         /// Returns null when the annotations should stay with the current structure element.
         /// </summary>
-        private int? GetLinkSemanticNodeId(TextBlockLinkSpan link)
+        private SemanticTreeNode? GetLinkSemanticNode(TextBlockLinkSpan link)
         {
             if (SemanticTreeManager == null || Canvas.Is<DiscardDrawingCanvas>() || SemanticTreeManager.IsCurrentContentArtifact())
                 return null;
 
             if (link.SemanticTreeNode != null)
-                return link.SemanticTreeNode.NodeId;
+                return link.SemanticTreeNode;
 
-            if (SemanticTreeManager.TryPeekStack() is { Type: "Link" })
-                return null;
+            // the text is already (possibly indirectly) inside a Link tag:
+            // Link elements must not be nested, so that Link owns the annotations
+            if (SemanticTreeManager.TryFindAncestorOfType("Link") is { } ancestorLink)
+                return ancestorLink;
 
             link.SemanticTreeNode = new SemanticTreeNode
             {
@@ -306,7 +323,7 @@ namespace QuestPDF.Elements.Text
             };
 
             SemanticTreeManager.AddNode(link.SemanticTreeNode);
-            return link.SemanticTreeNode.NodeId;
+            return link.SemanticTreeNode;
         }
 
         private void Initialize()
