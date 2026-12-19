@@ -498,10 +498,21 @@ public sealed class DocumentOperation
     /// <param name="filePath">The path where the output file will be saved.</param>
     public void Save(string filePath)
     {
-        if (File.Exists(filePath))
-            File.Delete(filePath);
-        
-        Configuration.OutputFile = filePath;
+        var pathComparison = Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+        if (string.Equals(Path.GetFullPath(filePath), Path.GetFullPath(Configuration.InputFile), pathComparison))
+        {
+            Configuration.ReplaceInput = string.Empty;
+            Configuration.OutputFile = null;
+        }
+        else
+        {
+            if (File.Exists(filePath))
+                File.Delete(filePath);
+
+            Configuration.OutputFile = filePath;
+        }
+
         var json = QpdfJobSerializer.Serialize(Configuration);
 
         Func<byte[], byte[]>? transformMetadata = MetadataExtensions.Count > 0
