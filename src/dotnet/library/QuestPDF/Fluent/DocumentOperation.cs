@@ -500,14 +500,35 @@ public sealed class DocumentOperation
     {
         if (File.Exists(filePath))
             File.Delete(filePath);
-        
-        Configuration.OutputFile = filePath;
+
+        Save(filePath, outputStream: null);
+    }
+
+    /// <summary>
+    /// Executes the configured operations on the document and writes the resulting PDF to the specified stream.
+    /// The stream is left open.
+    /// </summary>
+    /// <param name="stream">The writable stream that receives the output PDF.</param>
+    public void Save(Stream stream)
+    {
+        if (stream == null)
+            throw new ArgumentNullException(nameof(stream));
+
+        if (!stream.CanWrite)
+            throw new ArgumentException("The stream must be writable.", nameof(stream));
+
+        Save(QpdfAPI.OutputBufferReference, stream);
+    }
+
+    private void Save(string outputFile, Stream? outputStream)
+    {
+        Configuration.OutputFile = outputFile;
         var json = QpdfJobSerializer.Serialize(Configuration);
 
         Func<byte[], byte[]>? transformMetadata = MetadataExtensions.Count > 0
             ? xmp => XmpMetadataExtension.Extend(xmp, MetadataExtensions)
             : null;
 
-        QpdfAPI.ExecuteJob(json, transformMetadata);
+        QpdfAPI.ExecuteJob(json, transformMetadata, outputStream);
     }
 }

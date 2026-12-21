@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text;
 using NUnit.Framework;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -26,6 +27,61 @@ public class DocumentOperationTests
 
         using var inspector = PdfInspector.Load(File.ReadAllBytes("operation-take.pdf"));
         Assert.That(inspector.Pages.Count(), Is.EqualTo(4));
+    }
+
+    [Test]
+    public void SaveToMemoryStream()
+    {
+        GenerateSampleDocument("save-stream-input.pdf", Colors.Red.Medium, 6);
+
+        using var output = new MemoryStream();
+
+        DocumentOperation
+            .LoadFile("save-stream-input.pdf")
+            .TakePages("2-4")
+            .Save(output);
+
+        Assert.That(output.CanWrite, Is.True, "Save(Stream) should leave the stream open");
+        Assert.That(output.Length, Is.GreaterThan(0));
+
+        var pdf = output.ToArray();
+        Assert.That(Encoding.ASCII.GetString(pdf, 0, 5), Is.EqualTo("%PDF-"));
+
+        using var inspector = PdfInspector.Load(pdf);
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(3));
+    }
+
+    [Test]
+    public void SaveToMemoryStreamMatchesFileOutput()
+    {
+        GenerateSampleDocument("save-stream-compare-input.pdf", Colors.Blue.Medium, 4);
+
+        DocumentOperation
+            .LoadFile("save-stream-compare-input.pdf")
+            .TakePages("1-z")
+            .Save("operation-save-stream-compare.pdf");
+
+        using var output = new MemoryStream();
+
+        DocumentOperation
+            .LoadFile("save-stream-compare-input.pdf")
+            .TakePages("1-z")
+            .Save(output);
+
+        using var fileInspector = PdfInspector.Load(File.ReadAllBytes("operation-save-stream-compare.pdf"));
+        using var streamInspector = PdfInspector.Load(output.ToArray());
+        Assert.That(streamInspector.Pages.Count(), Is.EqualTo(fileInspector.Pages.Count()));
+    }
+
+    [Test]
+    public void SaveToStreamRejectsInvalidStreams()
+    {
+        GenerateSampleDocument("save-stream-invalid-input.pdf", Colors.Red.Medium, 1);
+
+        var operation = DocumentOperation.LoadFile("save-stream-invalid-input.pdf");
+
+        Assert.Throws<ArgumentNullException>(() => operation.Save((Stream)null!));
+        Assert.Throws<ArgumentException>(() => operation.Save(new MemoryStream(new byte[16], writable: false)));
     }
     
     [Test]
