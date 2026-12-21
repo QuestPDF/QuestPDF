@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using QuestPDF.Skia;
@@ -7,12 +9,20 @@ namespace QuestPDF.Qpdf;
 
 static class QpdfAPI
 {
+    /// <summary>
+    /// The job configuration references in-memory buffers with this prefix in place of file paths.
+    /// </summary>
+    public const string BufferReferencePrefix = "qpdf-buffer://";
+
+    private const string OutputBufferName = "output";
+    public const string OutputBufferReference = BufferReferencePrefix + OutputBufferName;
+
     public static int GetCompatibilityVersion()
     {
         return API.questpdf_get_compatibility_version();
     }
     
-    public static void ExecuteJob(string jobJson, Func<byte[], byte[]>? transformMetadata = null)
+    public static void ExecuteJob(string jobJson, Func<byte[], byte[]>? transformMetadata = null, Stream? outputStream = null)
     {
         QpdfNativeDependencyCompatibilityChecker.Test();
         
@@ -25,6 +35,9 @@ static class QpdfAPI
         var jobHandle = IntPtr.Zero;
         var documentHandle = IntPtr.Zero;
 
+        var output = outputStream != null ? new OutputStreamWriter(outputStream) : null;
+        var outputHandle = default(GCHandle);
+
         try
         {
             // create logger
@@ -34,6 +47,7 @@ static class QpdfAPI
             // prepare the job
             jobHandle = API.qpdfjob_init();
             API.qpdfjob_set_logger(jobHandle, logger);
+            RegisterOutputBuffer();
             ThrowOnJobError(API.qpdfjob_initialize_from_json(jobHandle, jobJson));
 
             // load the document and apply all operations
@@ -59,7 +73,19 @@ static class QpdfAPI
             if (logger != IntPtr.Zero)
                 API.qpdflogger_cleanup(ref logger);
 
+            if (outputHandle.IsAllocated)
+                outputHandle.Free();
+
             errorHandle.Free();
+        }
+
+        void RegisterOutputBuffer()
+        {
+            if (output == null)
+                return;
+
+            outputHandle = GCHandle.Alloc(output);
+            ThrowOnJobError(API.qpdfjob_register_buffer_output(jobHandle, OutputBufferName, OutputCallbackPointer, GCHandle.ToIntPtr(outputHandle)));
         }
 
         void TransformMetadata(Func<byte[], byte[]> transform)
@@ -93,6 +119,8 @@ static class QpdfAPI
 
         void ThrowOnJobError(int jobResultId)
         {
+            output?.WriteException?.Throw();
+
             // 0 = success, 1 = undefined, 2 = error, 3 = warning
             if (jobResultId == JobResultError)
                 throw new Exception($"QuestPDF could not perform document operation:\n\n{error}");
@@ -100,6 +128,53 @@ static class QpdfAPI
     }
     
     private const int JobResultError = 2;
+
+    #region Output Stream
+
+    private sealed class OutputStreamWriter
+    {
+        private readonly Stream TargetStream;
+
+        public OutputStreamWriter(Stream targetStream)
+        {
+            TargetStream = targetStream;
+        }
+
+        public ExceptionDispatchInfo? WriteException { get; private set; }
+
+        public int Write(IntPtr data, UIntPtr length)
+        {
+            try
+            {
+                var size = checked((int)length.ToUInt64());
+                var buffer = new byte[size];
+                Marshal.Copy(data, buffer, 0, size);
+                TargetStream.Write(buffer, 0, size);
+                return 0;
+            }
+            catch (Exception exception)
+            {
+                WriteException = ExceptionDispatchInfo.Capture(exception);
+                return 1; // any non-zero value aborts the job
+            }
+        }
+    }
+
+    private static int OutputCallback(IntPtr data, UIntPtr length, IntPtr udata)
+    {
+        var handle = GCHandle.FromIntPtr(udata);
+        var writer = (OutputStreamWriter)handle.Target!;
+        return writer.Write(data, length);
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int OutputCallbackDelegate(IntPtr data, UIntPtr length, IntPtr udata);
+
+    private static readonly OutputCallbackDelegate OutputCallbackDelegateInstance = OutputCallback;
+
+    private static readonly IntPtr OutputCallbackPointer = Marshal.GetFunctionPointerForDelegate(OutputCallbackDelegateInstance);
+
+    #endregion
 
     #region Logging
     
@@ -163,6 +238,11 @@ static class QpdfAPI
 
         [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
         public static extern void qpdf_oh_free_buffer(ref IntPtr buffer);
+
+        /* IN-MEMORY BUFFERS */
+
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int qpdfjob_register_buffer_output(IntPtr jobHandle, [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(Utf8StringMarshaller))] string name, IntPtr callback, IntPtr udata);
         
         /* LOGGING */
         
