@@ -38,10 +38,10 @@ public class BarcodeExamples
                                 text.ParagraphSpacing(10);
                                 
                                 text.Span("Product ID: ").Bold();
-                                text.Line(productId.ToString("D7"));
+                                text.Span(productId.ToString("D7") + "\n");
                                 
                                 text.Span("Name: ").Bold();
-                                text.Line(Placeholders.Label());
+                                text.Span(Placeholders.Label() + "\n");
            
                                 text.Span("Description: ").Bold();
                                 text.Span(Placeholders.Sentence());
