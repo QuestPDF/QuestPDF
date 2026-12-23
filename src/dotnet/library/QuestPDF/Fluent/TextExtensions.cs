@@ -304,9 +304,15 @@ namespace QuestPDF.Fluent
         }
 
         /// <summary>
-        /// Appends a line with the provided text followed by an environment-specific newline character.
+        /// Appends the provided text followed by a line break.
         /// </summary>
+        /// <remarks>
+        /// When this is the last item, the text ends with an empty line.
+        /// </remarks>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.returns.spanDescriptor"]/*' />
+        [Obsolete("This method has been deprecated since version 2026.12. It adds a line break after the text, so when it is the last item, the text ends with an empty line. Please use the Span method and put the line break character between lines, for example: text.Span(\"First line\\nSecond line\"). To get exactly the same result as before, use Span(text + \"\\n\").")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
         public TextSpanDescriptor Line(string? text)
         {
             text ??= string.Empty;
@@ -314,9 +320,15 @@ namespace QuestPDF.Fluent
         }
 
         /// <summary>
-        /// Appends a blank line.
+        /// Appends a line break.
         /// </summary>
+        /// <remarks>
+        /// An empty line appears only when the preceding text already ends with a line break.
+        /// </remarks>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.returns.spanDescriptor"]/*' />
+        [Obsolete("This method has been deprecated since version 2026.12. It adds a line break, which produces an empty line only when the preceding text already ends with a line break. Please use the Span method with the line break character, for example: text.Span(\"\\n\"). To add space between paragraphs, use the ParagraphSpacing method.")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
         public TextSpanDescriptor EmptyLine()
         {
             return Span("\n");
