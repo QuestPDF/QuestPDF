@@ -62,6 +62,14 @@ namespace QuestPDF.Infrastructure
         {
             return Locations.Find(x => x.DocumentId == CurrentDocumentId && x.Name == name);
         }
+
+        public IReadOnlyCollection<string> GetLocationNames()
+        {
+            return Locations
+                .Where(x => x.DocumentId == CurrentDocumentId)
+                .Select(x => x.Name)
+                .ToList();
+        }
         
         public string GetDocumentLocationName(string locationName)
         {
