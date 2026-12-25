@@ -54,6 +54,11 @@ namespace QuestPDF.Infrastructure
         public ContentDirection ContentDirection { get; set; } = ContentDirection.LeftToRight;
         
         public static DocumentSettings Default => new DocumentSettings();
+
+        internal DocumentSettings Clone()
+        {
+            return (DocumentSettings)MemberwiseClone();
+        }
     }
     
     public enum PDFA_Conformance

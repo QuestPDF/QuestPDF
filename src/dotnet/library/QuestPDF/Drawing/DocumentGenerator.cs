@@ -41,7 +41,9 @@ namespace QuestPDF.Drawing
         {
             LicenseChecker.ValidateLicense();
             
-            var documentSettings = document.GetSettings();
+            // the settings object belongs to the document and may be shared with other documents,
+            // so the image resolution is applied to its copy
+            var documentSettings = document.GetSettings().Clone();
             documentSettings.ImageRasterDpi = imageGenerationSettings.RasterDpi;
             
             using var canvas = new ImageDocumentCanvas(imageGenerationSettings);

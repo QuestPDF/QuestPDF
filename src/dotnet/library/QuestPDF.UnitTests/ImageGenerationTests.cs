@@ -88,6 +88,26 @@ namespace QuestPDF.UnitTests
             }
         }
         
+        [Test]
+        public void GeneratingImagesDoesNotChangeDocumentSettings()
+        {
+            // the same settings object may be shared by many documents
+            var settings = new DocumentSettings { ImageRasterDpi = 288 };
+            
+            var document = Document
+                .Create(document => document.Page(page =>
+                {
+                    page.Content().Image("Resources/photo.jpg");
+                }))
+                .WithSettings(settings);
+
+            var pdfSizeBefore = document.GeneratePdf().Length;
+            document.GenerateImages(new ImageGenerationSettings { RasterDpi = 36 }).ToList();
+            var pdfSizeAfter = document.GeneratePdf().Length;
+            
+            Assert.That(settings.ImageRasterDpi, Is.EqualTo(288));
+            Assert.That(pdfSizeAfter, Is.EqualTo(pdfSizeBefore));
+        }
         
         [TestCase(ImageFormat.Png)]
         [TestCase(ImageFormat.Jpeg)]
