@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Skia.Text;
 
 namespace QuestPDF.Skia;
@@ -41,7 +42,7 @@ internal sealed class SkSvgImage : IDisposable
 
         // checked before the object is created, so a failed decoding leaves no object for the finalizer
         if (instance == IntPtr.Zero)
-            throw new Exception("Cannot decode the provided SVG image.");
+            throw new DocumentComposeException("Cannot decode the provided SVG image.");
 
         return new SkSvgImage(instance);
     }
