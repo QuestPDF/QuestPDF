@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using QuestPDF.Drawing.Exceptions;
 
 namespace QuestPDF.Qpdf;
 
@@ -27,7 +28,7 @@ static class XmpMetadataExtension
         var document = LoadMetadata(xmp);
 
         var rdf = document.Descendants(RdfElementName).FirstOrDefault()
-            ?? throw new InvalidOperationException("The XMP metadata of the document does not contain the rdf:RDF element.");
+            ?? throw new DocumentOperationException("QuestPDF could not extend the document metadata because the XMP metadata of the document does not contain the rdf:RDF element.");
 
         foreach (var content in contents)
         {
@@ -44,6 +45,22 @@ static class XmpMetadataExtension
         }
 
         return SaveMetadata(document);
+    }
+
+    /// <summary>
+    /// Checks that the content is well-formed XML where it is passed, instead of when the document is saved.
+    /// It is parsed the same way as in <see cref="Extend"/>, so content accepted here is also accepted there.
+    /// </summary>
+    public static void ValidateContent(string content, string parameterName)
+    {
+        try
+        {
+            ParseContent(content);
+        }
+        catch (XmlException exception)
+        {
+            throw new ArgumentException($"The metadata is not well-formed XML. {exception.Message}", parameterName, exception);
+        }
     }
 
     private static bool TryMoveExtensionSchemas(XElement rdf, XElement description)
@@ -67,7 +84,15 @@ static class XmpMetadataExtension
 
         using var stream = new MemoryStream(xmp);
         using var reader = XmlReader.Create(stream, settings);
-        return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+
+        try
+        {
+            return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+        }
+        catch (XmlException exception)
+        {
+            throw new DocumentOperationException($"QuestPDF could not extend the document metadata because the XMP metadata of the document is not well-formed XML. {exception.Message}", exception);
+        }
     }
 
     private static XElement ParseContent(string content)

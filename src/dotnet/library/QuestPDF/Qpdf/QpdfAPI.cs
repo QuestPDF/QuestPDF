@@ -1,21 +1,41 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text;
+using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Skia;
 
 namespace QuestPDF.Qpdf;
 
 static class QpdfAPI
 {
+    /// <summary>
+    /// In the job configuration, this prefix followed by a buffer name replaces a file path.
+    /// </summary>
+    public const string BufferReferencePrefix = "qpdf-buffer://";
+
+    private const string OutputBufferName = "output";
+    public const string OutputBufferReference = BufferReferencePrefix + OutputBufferName;
+
     public static int GetCompatibilityVersion()
     {
         return API.questpdf_get_compatibility_version();
     }
-    
-    public static void ExecuteJob(string jobJson, Func<byte[], byte[]>? transformMetadata = null)
+
+    // inputBuffers: input files that the job refers to by QpdfInputBuffer.Reference
+    // outputStream: receives the output when the job's output file is OutputBufferReference
+    public static void ExecuteJob(
+        string jobJson,
+        Func<byte[], byte[]>? transformMetadata = null,
+        IReadOnlyList<QpdfInputBuffer>? inputBuffers = null,
+        Stream? outputStream = null)
     {
         QpdfNativeDependencyCompatibilityChecker.Test();
-        
+
+        inputBuffers ??= [];
+
         // create StringBuilder that will store the error message
         var error = new StringBuilder();
         var errorHandle = GCHandle.Alloc(error);
@@ -24,6 +44,10 @@ static class QpdfAPI
         var logger = IntPtr.Zero;
         var jobHandle = IntPtr.Zero;
         var documentHandle = IntPtr.Zero;
+
+        var inputHandles = new List<GCHandle>();
+        var output = outputStream != null ? new OutputStreamWriter(outputStream) : null;
+        var outputHandle = default(GCHandle);
 
         try
         {
@@ -34,6 +58,7 @@ static class QpdfAPI
             // prepare the job
             jobHandle = API.qpdfjob_init();
             API.qpdfjob_set_logger(jobHandle, logger);
+            RegisterBuffers();
             ThrowOnJobError(API.qpdfjob_initialize_from_json(jobHandle, jobJson));
 
             // load the document and apply all operations
@@ -59,7 +84,31 @@ static class QpdfAPI
             if (logger != IntPtr.Zero)
                 API.qpdflogger_cleanup(ref logger);
 
+            // qpdf may read the input buffers until the clean-up above, so unpin them only now
+            foreach (var inputHandle in inputHandles)
+                inputHandle.Free();
+
+            if (outputHandle.IsAllocated)
+                outputHandle.Free();
+
             errorHandle.Free();
+        }
+
+        void RegisterBuffers()
+        {
+            foreach (var inputBuffer in inputBuffers)
+            {
+                var inputHandle = GCHandle.Alloc(inputBuffer.Content, GCHandleType.Pinned);
+                inputHandles.Add(inputHandle);
+
+                ThrowOnJobError(API.qpdfjob_register_buffer_input(jobHandle, inputBuffer.Name, inputHandle.AddrOfPinnedObject(), (UIntPtr)inputBuffer.Content.Length));
+            }
+
+            if (output == null)
+                return;
+
+            outputHandle = GCHandle.Alloc(output);
+            ThrowOnJobError(API.qpdfjob_register_buffer_output(jobHandle, OutputBufferName, OutputCallbackPointer, GCHandle.ToIntPtr(outputHandle)));
         }
 
         void TransformMetadata(Func<byte[], byte[]> transform)
@@ -68,7 +117,7 @@ static class QpdfAPI
 
             if (buffer == IntPtr.Zero)
             {
-                throw new Exception(
+                throw new DocumentOperationException(
                     "QuestPDF could not extend the document metadata because the document does not contain any XMP metadata. " +
                     "If the document is generated with QuestPDF, please enable the PDF/A or PDF/UA conformance in the DocumentSettings.");
             }
@@ -93,13 +142,138 @@ static class QpdfAPI
 
         void ThrowOnJobError(int jobResultId)
         {
+            // if writing to the output stream failed, that exception is the real cause
+            output?.WriteException?.Throw();
+            
             // 0 = success, 1 = undefined, 2 = error, 3 = warning
-            if (jobResultId == JobResultError)
-                throw new Exception($"QuestPDF could not perform document operation:\n\n{error}");
+            if (jobResultId != JobResultError)
+                return;
+
+            // the qpdf prefix and the buffer references of in-memory inputs mean nothing to the user
+            var message = error.Replace(JobMessagePrefix, string.Empty).ToString();
+
+            foreach (var inputBuffer in inputBuffers)
+                message = message.Replace(inputBuffer.Reference, inputBuffer.Description);
+
+            throw new DocumentOperationException($"QuestPDF could not perform document operation:\n\n{message}");
         }
     }
-    
+
+    /// <summary>
+    /// Counts the pages of an input file, given as a path or as its content, without changing it.
+    /// Returns null when the file cannot be read, so the job that follows reports the problem with its usual error message.
+    /// </summary>
+    public static int? TryGetPageCount(string? filePath, byte[]? fileContent, string? password)
+    {
+        QpdfNativeDependencyCompatibilityChecker.Test();
+
+        var documentHandle = API.qpdf_init();
+        var contentHandle = default(GCHandle);
+
+        try
+        {
+            // the job reports the problems, so this read must not print them on its own
+            API.qpdf_set_suppress_warnings(documentHandle, 1);
+
+            int readResult;
+
+            if (fileContent != null)
+            {
+                contentHandle = GCHandle.Alloc(fileContent, GCHandleType.Pinned);
+                readResult = API.qpdf_read_memory(documentHandle, "page count", contentHandle.AddrOfPinnedObject(), (ulong)fileContent.Length, password);
+            }
+            else
+            {
+                readResult = API.qpdf_read(documentHandle, filePath, password);
+            }
+
+            // warnings alone mean that qpdf has recovered from a damaged file
+            if ((readResult & ReadResultErrors) != 0)
+                return null;
+
+            var pageCount = API.qpdf_get_num_pages(documentHandle);
+            return pageCount >= 0 ? pageCount : null;
+        }
+        finally
+        {
+            // qpdf prints an error that was not retrieved when cleaning up, and retrieving it clears it
+            if (API.qpdf_has_error(documentHandle) != 0)
+                API.qpdf_get_error(documentHandle);
+
+            API.qpdf_cleanup(ref documentHandle);
+
+            // qpdf may read the content until the clean-up above, so unpin it only now
+            if (contentHandle.IsAllocated)
+                contentHandle.Free();
+        }
+    }
+
+    // a bit flag of the QPDF_ERROR_CODE result, which can be combined with the warnings flag
+    private const int ReadResultErrors = 2;
+
     private const int JobResultError = 2;
+
+    // qpdf starts its messages with this prefix when the job is configured from JSON
+    private const string JobMessagePrefix = "qpdfjob json: ";
+
+    #region Output Stream
+
+    /// <summary>
+    /// Writes the output that qpdf passes in chunks to the target stream.
+    /// Exceptions can't pass through native code, so they are stored and rethrown once qpdf has written the output.
+    /// </summary>
+    private sealed class OutputStreamWriter(Stream targetStream)
+    {
+        public ExceptionDispatchInfo? WriteException { get; private set; }
+
+#if !(NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER)
+        private byte[] Buffer { get; set; } = [];
+#endif
+
+        public int Write(IntPtr data, UIntPtr length)
+        {
+            try
+            {
+                var size = checked((int)length.ToUInt64());
+
+#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+                unsafe
+                {
+                    targetStream.Write(new ReadOnlySpan<byte>((void*)data, size));
+                }
+#else
+                if (Buffer.Length < size)
+                    Buffer = new byte[size];
+
+                Marshal.Copy(data, Buffer, 0, size);
+                targetStream.Write(Buffer, 0, size);
+#endif
+
+                return 0;
+            }
+            catch (Exception exception)
+            {
+                WriteException = ExceptionDispatchInfo.Capture(exception);
+                return 1; // any non-zero value stops the job
+            }
+        }
+    }
+
+    private static int OutputCallback(IntPtr data, UIntPtr length, IntPtr udata)
+    {
+        var handle = GCHandle.FromIntPtr(udata);
+        var writer = (OutputStreamWriter)handle.Target!;
+        return writer.Write(data, length);
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int OutputCallbackDelegate(IntPtr data, UIntPtr length, IntPtr udata);
+
+    private static readonly OutputCallbackDelegate OutputCallbackDelegateInstance = OutputCallback;
+
+    private static readonly IntPtr OutputCallbackPointer = Marshal.GetFunctionPointerForDelegate(OutputCallbackDelegateInstance);
+
+    #endregion
 
     #region Logging
     
@@ -152,6 +326,35 @@ static class QpdfAPI
 
         [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
         public static extern void qpdf_cleanup(ref IntPtr documentHandle);
+
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern IntPtr qpdf_init();
+
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int qpdf_has_error(IntPtr documentHandle);
+
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern IntPtr qpdf_get_error(IntPtr documentHandle);
+
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void qpdf_set_suppress_warnings(IntPtr documentHandle, int value);
+
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int qpdf_read(IntPtr documentHandle, [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(Utf8StringMarshaller))] string? fileName, [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(Utf8StringMarshaller))] string? password);
+
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int qpdf_read_memory(IntPtr documentHandle, [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(Utf8StringMarshaller))] string description, IntPtr buffer, ulong size, [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(Utf8StringMarshaller))] string? password);
+
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int qpdf_get_num_pages(IntPtr documentHandle);
+
+        /* IN-MEMORY BUFFERS */
+
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int qpdfjob_register_buffer_input(IntPtr jobHandle, [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(Utf8StringMarshaller))] string name, IntPtr data, UIntPtr length);
+
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int qpdfjob_register_buffer_output(IntPtr jobHandle, [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(Utf8StringMarshaller))] string name, IntPtr callback, IntPtr udata);
 
         /* METADATA */
 
