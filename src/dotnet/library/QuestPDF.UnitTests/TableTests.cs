@@ -15,15 +15,10 @@ public class TableTests
 {
     #region Columns
     
-    [TestCase(-10)]
-    [TestCase(-float.Epsilon)]
-    public void FixedColumnCannotHaveNegativeWidth(float width)
+    [Test]
+    public void FixedColumnValidatesWidth()
     {
-        var descriptor = new TableColumnsDescriptor();
-
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => descriptor.Fixed(width));
-
-        Assert.That(exception?.Message, Is.EqualTo("The fixed column width cannot be negative. (Parameter 'width')"));
+        AssertGuard.NotNegative(x => new TableColumnsDescriptor().Fixed(x));
     }
 
     [TestCase(0)]
@@ -52,16 +47,10 @@ public class TableTests
         Assert.That(column.RelativeSize, Is.EqualTo(0));
     }
     
-    [TestCase(-10)]
-    [TestCase(-float.Epsilon)]
-    [TestCase(0)]
-    public void FlexColumnCannotHaveWeightSmallerOrEqualToZero(float weight)
+    [Test]
+    public void FlexColumnValidatesWeight()
     {
-        var descriptor = new TableColumnsDescriptor();
-        
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => descriptor.Flex(weight));
-
-        Assert.That(exception?.Message, Is.EqualTo("Flex column weight must be greater than zero. (Parameter 'weight')"));
+        AssertGuard.Positive(x => new TableColumnsDescriptor().Flex(x));
     }
     
     [TestCase(float.Epsilon)]

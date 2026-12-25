@@ -21,6 +21,12 @@ public class RotateTests
         Assert.That(rotation?.Angle, Is.EqualTo(50));
     }
     
+    [Test]
+    public void RotateValidatesAngle()
+    {
+        AssertGuard.Finite(x => EmptyContainer.Create().Rotate(x));
+    }
+    
     [TestCase(0, ExpectedResult = "No rotation")]
     [TestCase(45, ExpectedResult = "45 deg clockwise")]
     [TestCase(-75, ExpectedResult = "75 deg counter-clockwise")]

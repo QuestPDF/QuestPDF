@@ -1,5 +1,4 @@
-﻿using System;
-using NUnit.Framework;
+﻿using NUnit.Framework;
 using QuestPDF.Drawing;
 using QuestPDF.Elements;
 using QuestPDF.Fluent;
@@ -13,47 +12,9 @@ namespace QuestPDF.UnitTests
         #region Ratio Validation
         
         [Test]
-        public void RatioCannotBeZero()
+        public void AspectRatioValidatesRatio()
         {
-            var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            {
-                EmptyContainer.Create().AspectRatio(0);
-            });
-            
-            Assert.That(exception.Message, Is.EqualTo("The aspect ratio must be greater than zero. (Parameter 'ratio')"));
-        }
-        
-        [Test]
-        public void RatioCannotBeNegative()
-        {
-            var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            {
-                EmptyContainer.Create().AspectRatio(-1.5f);
-            });
-            
-            Assert.That(exception.Message, Is.EqualTo("The aspect ratio must be greater than zero. (Parameter 'ratio')"));
-        }
-        
-        [Test]
-        public void RatioCannotBeNaN()
-        {
-            var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            {
-                EmptyContainer.Create().AspectRatio(float.NaN);
-            });
-            
-            Assert.That(exception.Message, Is.EqualTo("The aspect ratio must be a finite number. (Parameter 'ratio')"));
-        }
-        
-        [Test]
-        public void RatioCannotBeInfinite()
-        {
-            var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            {
-                EmptyContainer.Create().AspectRatio(float.PositiveInfinity);
-            });
-            
-            Assert.That(exception.Message, Is.EqualTo("The aspect ratio must be a finite number. (Parameter 'ratio')"));
+            AssertGuard.Positive(x => EmptyContainer.Create().AspectRatio(x));
         }
         
         #endregion

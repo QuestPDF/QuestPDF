@@ -87,6 +87,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public void MarginLeft(float value)
         {
+            Guard.Finite(value);
             Page.MarginLeft = value;
         }
         
@@ -96,6 +97,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public void MarginRight(float value)
         {
+            Guard.Finite(value);
             Page.MarginRight = value;
         }
         
@@ -105,6 +107,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public void MarginTop(float value)
         {
+            Guard.Finite(value);
             Page.MarginTop = value;
         }
         
@@ -114,6 +117,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public void MarginBottom(float value)
         {
+            Guard.Finite(value);
             Page.MarginBottom = value;
         }
         
@@ -123,6 +127,8 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public void MarginVertical(float value)
         {
+            Guard.Finite(value);
+            
             MarginTop(value);
             MarginBottom(value);
         }
@@ -133,6 +139,8 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public void MarginHorizontal(float value)
         {
+            Guard.Finite(value);
+            
             MarginLeft(value);
             MarginRight(value);
         }
@@ -143,6 +151,8 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public void Margin(float value)
         {
+            Guard.Finite(value);
+            
             MarginVertical(value);
             MarginHorizontal(value);
         }

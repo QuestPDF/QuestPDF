@@ -1,4 +1,3 @@
-using System;
 using QuestPDF.Helpers;
 
 namespace QuestPDF.Infrastructure;
@@ -42,9 +41,11 @@ public sealed class BoxShadowStyle
     /// </summary>
     public Color Color { get; set; } = Colors.Grey.Medium;
 
-    internal void Validate()
+    internal void Validate(string parameterName)
     {
-        if (Blur < 0)
-            throw new ArgumentException("Shadow blur radius cannot be negative.");
+        Guard.Finite(OffsetX, "BoxShadowStyle.OffsetX", parameterName);
+        Guard.Finite(OffsetY, "BoxShadowStyle.OffsetY", parameterName);
+        Guard.Finite(Spread, "BoxShadowStyle.Spread", parameterName);
+        Guard.NotNegative(Blur, "BoxShadowStyle.Blur", parameterName: parameterName);
     }
 }

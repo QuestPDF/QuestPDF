@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Elements;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
@@ -13,15 +14,6 @@ namespace QuestPDF.Fluent
         {
             var constrained = element as Constrained ?? new Constrained();
 
-            if (min < 0)
-                throw new ArgumentOutOfRangeException(nameof(min), "The minimum width cannot be negative.");
-            
-            if (max < 0)
-                throw new ArgumentOutOfRangeException(nameof(max), "The maximum width cannot be negative.");
-            
-            if (min > max)
-                throw new ArgumentOutOfRangeException(nameof(min), "The minimum width cannot be greater than the maximum width.");
-            
             if (min.HasValue)
                 constrained.MinWidth = min.Value;
 
@@ -39,6 +31,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer Width(this IContainer element, float value)
         {
+            Guard.NotNegative(value);
             return element.ConstrainedWidth(min: value, max: value);
         }
         
@@ -50,6 +43,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer MinWidth(this IContainer element, float value)
         {
+            Guard.NotNegative(value);
             return element.ConstrainedWidth(min: value);
         }
         
@@ -61,6 +55,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer MaxWidth(this IContainer element, float value)
         {
+            Guard.NotNegative(value, allowInfinity: true);
             return element.ConstrainedWidth(max: value);
         }
         
@@ -71,16 +66,7 @@ namespace QuestPDF.Fluent
         private static IContainer ConstrainedHeight(this IContainer element, float? min = null, float? max = null)
         {
             var constrained = element as Constrained ?? new Constrained();
-            
-            if (min < 0)
-                throw new ArgumentOutOfRangeException(nameof(min), "The minimum height cannot be negative.");
-            
-            if (max < 0)
-                throw new ArgumentOutOfRangeException(nameof(max), "The maximum height cannot be negative.");
-            
-            if (min > max)
-                throw new ArgumentOutOfRangeException(nameof(min), "The minimum height cannot be greater than the maximum height.");
-            
+
             if (min.HasValue)
                 constrained.MinHeight = min.Value;
 
@@ -98,6 +84,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer Height(this IContainer element, float value)
         {
+            Guard.NotNegative(value);
             return element.ConstrainedHeight(min: value, max: value);
         }
         
@@ -109,6 +96,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer MinHeight(this IContainer element, float value)
         {
+            Guard.NotNegative(value);
             return element.ConstrainedHeight(min: value);
         }
         
@@ -120,6 +108,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer MaxHeight(this IContainer element, float value)
         {
+            Guard.NotNegative(value, allowInfinity: true);
             return element.ConstrainedHeight(max: value);
         }
         

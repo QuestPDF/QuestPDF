@@ -5,6 +5,7 @@ using System.Linq;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Elements;
 using QuestPDF.Elements.Table;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
@@ -28,9 +29,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
         public void Fixed(float width)
         {
-            if (width < 0)
-                throw new ArgumentOutOfRangeException(nameof(width), "The fixed column width cannot be negative.");
-            
+            Guard.NotNegative(width);
             Columns.Add(new TableColumnDefinition(constantSize: width, relativeSize: 0));
         }
         
@@ -44,9 +43,7 @@ namespace QuestPDF.Fluent
         /// <param name="weight">Decides how the width left by fixed columns is shared between flex columns. A column of weight 2 is twice as wide as a column of weight 1.</param>
         public void Flex(float weight = 1)
         {
-            if (weight <= 0)
-                throw new ArgumentOutOfRangeException(nameof(weight), "Flex column weight must be greater than zero.");
-            
+            Guard.Positive(weight);
             Columns.Add(new TableColumnDefinition(constantSize: 0, relativeSize: weight));
         }
     }
@@ -71,9 +68,7 @@ namespace QuestPDF.Fluent
         [ExcludeFromCodeCoverage]
         public void ConstantColumn(float width, Unit unit = Unit.Point)
         {
-            if (width <= 0)
-                throw new ArgumentOutOfRangeException(nameof(width), "Constant column width must be greater than zero.");
-
+            Guard.Positive(width);
             ComplexColumn(constantWidth: width.ToPoints(unit));
         }
         
@@ -90,9 +85,7 @@ namespace QuestPDF.Fluent
         [ExcludeFromCodeCoverage]
         public void RelativeColumn(float width = 1)
         {
-            if (width <= 0)
-                throw new ArgumentOutOfRangeException(nameof(width), "Relative column width must be greater than zero.");
-            
+            Guard.Positive(width);
             ComplexColumn(relativeWidth: width);
         }
         

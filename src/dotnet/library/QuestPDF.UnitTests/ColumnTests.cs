@@ -1,5 +1,4 @@
-﻿using System;
-using System.Linq;
+﻿using System.Linq;
 using NUnit.Framework;
 using QuestPDF.Drawing;
 using QuestPDF.Elements;
@@ -14,40 +13,10 @@ namespace QuestPDF.UnitTests
     {
         #region Fluent API
 
-        [TestCase(float.MinValue)]
-        [TestCase(-5)]
-        [TestCase(-float.Epsilon)]
-        public void NegativeSpacingThrowsException(float spacingValue)
+        [Test]
+        public void SpacingValidatesValue()
         {
-            var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            {
-                EmptyContainer
-                    .Create()
-                    .Column(column =>
-                    {
-                        column.Spacing(spacingValue);
-                    });
-            });
-
-            Assert.That(exception.Message, Does.Contain("The column spacing cannot be negative."));
-        }
-
-        [TestCase(float.NaN)]
-        [TestCase(float.PositiveInfinity)]
-        [TestCase(float.NegativeInfinity)]
-        public void SpacingMustBeFiniteNumber(float spacingValue)
-        {
-            var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            {
-                EmptyContainer
-                    .Create()
-                    .Column(column =>
-                    {
-                        column.Spacing(spacingValue);
-                    });
-            });
-
-            Assert.That(exception.Message, Does.Contain("The column spacing must be a finite number."));
+            AssertGuard.NotNegative(x => EmptyContainer.Create().Column(column => column.Spacing(x)));
         }
 
         [TestCase(0)]

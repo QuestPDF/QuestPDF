@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Elements;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
@@ -22,9 +23,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
         public void Spacing(float spacing)
         {
-            if (spacing < 0)
-                throw new ArgumentOutOfRangeException(nameof(spacing), "The row spacing cannot be negative.");
-            
+            Guard.NotNegative(spacing);
             Row.Spacing = spacing;
         }
 
@@ -45,6 +44,7 @@ namespace QuestPDF.Fluent
         [ExcludeFromCodeCoverage]
         public IContainer RelativeColumn(float size = 1)
         {
+            Guard.NotNegative(size);
             return Item(RowItemType.Flex, size);
         }
         
@@ -53,6 +53,7 @@ namespace QuestPDF.Fluent
         [ExcludeFromCodeCoverage]
         public IContainer ConstantColumn(float size)
         {
+            Guard.NotNegative(size);
             return Item(RowItemType.Fixed, size);
         }
 
@@ -67,9 +68,7 @@ namespace QuestPDF.Fluent
         /// <returns>The container of the newly added item.</returns>
         public IContainer FlexItem(float weight = 1)
         {
-            if (weight <= 0)
-                throw new ArgumentOutOfRangeException(nameof(weight), "The flex item weight must be greater than zero.");
-            
+            Guard.Positive(weight);
             return Item(RowItemType.Flex, weight);
         }
         
@@ -81,9 +80,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
         public IContainer FixedItem(float width)
         {
-            if (width < 0)
-                throw new ArgumentOutOfRangeException(nameof(width), "The fixed item width cannot be negative.");
-            
+            Guard.NotNegative(width);
             return Item(RowItemType.Fixed, width);
         }
 

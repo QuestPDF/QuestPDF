@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Elements;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
@@ -26,8 +27,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.rasterDPI"]/*' />
         public DynamicImageDescriptor WithRasterDpi(int dpi)
         {
-            if (dpi <= 0)
-                throw new DocumentComposeException("DPI value must be greater than 0.");
+            Guard.Positive(dpi);
             
             ImageElement.TargetDpi = dpi;
             return this;
@@ -60,8 +60,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.rasterDPI"]/*' />
         public ImageDescriptor WithRasterDpi(int dpi)
         {
-            if (dpi <= 0)
-                throw new DocumentComposeException("DPI value must be greater than 0.");
+            Guard.Positive(dpi);
             
             ImageElement.TargetDpi = dpi;
             return this;

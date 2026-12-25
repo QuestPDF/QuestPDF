@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Elements;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
@@ -24,12 +25,7 @@ namespace QuestPDF.Fluent
         /// <param name="value">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
         public void Spacing(float value)
         {
-            if (float.IsNaN(value) || float.IsInfinity(value))
-                throw new ArgumentOutOfRangeException(nameof(value), "The column spacing must be a finite number.");
-            
-            if (value < 0)
-                throw new ArgumentOutOfRangeException(nameof(value), "The column spacing cannot be negative.");
-            
+            Guard.NotNegative(value);
             Column.Spacing = value;
         }
         

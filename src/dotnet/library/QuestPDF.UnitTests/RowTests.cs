@@ -14,22 +14,10 @@ public class RowTests
 {
     #region Spacing
     
-    [TestCase(float.MinValue)]
-    [TestCase(-5)]
-    [TestCase(-float.Epsilon)]
-    public void NegativeSpacingThrowsException(float spacingValue)
+    [Test]
+    public void SpacingValidatesValue()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer
-                .Create()
-                .Row(row =>
-                {
-                    row.Spacing(spacingValue);
-                });
-        });
-        
-        Assert.That(exception.Message, Is.EqualTo("The row spacing cannot be negative. (Parameter 'spacing')"));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().Row(row => row.Spacing(x)));
     }
     
     [TestCase(0)]
@@ -66,22 +54,10 @@ public class RowTests
     
     #region Flex Item
     
-    [TestCase(-10)]
-    [TestCase(-float.Epsilon)]
-    [TestCase(0)]
-    public void FlexItemCannotHaveWeightSmallerOrEqualToZero(float weight)
+    [Test]
+    public void FlexItemValidatesWeight()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer
-                .Create()
-                .Row(row =>
-                {
-                    row.FlexItem(weight);
-                });
-        });
-
-        Assert.That(exception?.Message, Is.EqualTo("The flex item weight must be greater than zero. (Parameter 'weight')"));
+        AssertGuard.Positive(x => EmptyContainer.Create().Row(row => row.FlexItem(x)));
     }
     
     [TestCase(float.Epsilon)]
@@ -144,21 +120,10 @@ public class RowTests
     
     #region Fixed Item
     
-    [TestCase(-10)]
-    [TestCase(-float.Epsilon)]
-    public void FixedItemCannotHaveWidthSmallerThanZero(float width)
+    [Test]
+    public void FixedItemValidatesWidth()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer
-                .Create()
-                .Row(row =>
-                {
-                    row.FixedItem(width);
-                });
-        });
-
-        Assert.That(exception?.Message, Is.EqualTo("The fixed item width cannot be negative. (Parameter 'width')"));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().Row(row => row.FixedItem(x)));
     }
     
     [TestCase(0)]

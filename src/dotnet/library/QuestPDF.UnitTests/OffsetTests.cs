@@ -50,6 +50,18 @@ namespace QuestPDF.UnitTests
         }
 
         [Test]
+        public void OffsetXValidatesValue()
+        {
+            AssertGuard.Finite(x => EmptyContainer.Create().OffsetX(x));
+        }
+
+        [Test]
+        public void OffsetYValidatesValue()
+        {
+            AssertGuard.Finite(x => EmptyContainer.Create().OffsetY(x));
+        }
+
+        [Test]
         public void HorizontalOffsetSupportsUnitConversion()
         {
             var container = EmptyContainer.Create();

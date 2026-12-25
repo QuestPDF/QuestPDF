@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Elements;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using QuestPDF.Skia;
 
@@ -29,6 +30,7 @@ public sealed class MultiColumnDescriptor
     /// <param name="value">The length in points. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>.</param>
     public void Spacing(float value)
     {
+        Guard.NotNegative(value);
         MultiColumn.Spacing = value;
     }
     
@@ -55,7 +57,7 @@ public sealed class MultiColumnDescriptor
     public void Columns(int value = 2)
     {
         if (value < 2)
-            throw new DocumentComposeException("The 'MultiColumn.Columns' value should be higher than 1.");
+            throw new ArgumentOutOfRangeException(nameof(value), value, "The MultiColumn element must have at least 2 columns.");
         
         MultiColumn.ColumnCount = value;
     }

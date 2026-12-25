@@ -1,5 +1,4 @@
-﻿using System;
-using NUnit.Framework;
+﻿using NUnit.Framework;
 using QuestPDF.Drawing;
 using QuestPDF.Elements;
 using QuestPDF.Fluent;
@@ -107,39 +106,24 @@ namespace QuestPDF.UnitTests
         
         #endregion
 
-        #region Zero Scale Validation
+        #region Scale Validation
 
         [Test]
-        public void ScaleCannotBeZero()
+        public void ScaleValidatesFactor()
         {
-            var exception = Assert.Throws<ArgumentException>(() =>
-            {
-                EmptyContainer.Create().Scale(0);
-            });
-            
-            Assert.That(exception.Message, Is.EqualTo("Vertical scale factor cannot be zero. (Parameter 'factor')"));
+            AssertGuard.NotZero(x => EmptyContainer.Create().Scale(x));
         }
-        
+
         [Test]
-        public void VerticalScaleCannotBeZero()
+        public void ScaleVerticalValidatesFactor()
         {
-            var exception = Assert.Throws<ArgumentException>(() =>
-            {
-                EmptyContainer.Create().ScaleVertical(0);
-            });
-            
-            Assert.That(exception.Message, Is.EqualTo("Vertical scale factor cannot be zero. (Parameter 'factor')"));
+            AssertGuard.NotZero(x => EmptyContainer.Create().ScaleVertical(x));
         }
-        
+
         [Test]
-        public void HorizontalScaleCannotBeZero()
+        public void ScaleHorizontalValidatesFactor()
         {
-            var exception = Assert.Throws<ArgumentException>(() =>
-            {
-                EmptyContainer.Create().ScaleHorizontal(0);
-            });
-            
-            Assert.That(exception.Message, Is.EqualTo("Vertical scale factor cannot be zero. (Parameter 'factor')"));
+            AssertGuard.NotZero(x => EmptyContainer.Create().ScaleHorizontal(x));
         }
 
         #endregion

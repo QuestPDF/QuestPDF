@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Elements;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using QuestPDF.Skia;
 
@@ -269,11 +270,7 @@ namespace QuestPDF.Fluent
         /// <param name="option">Determines the approach the component should adopt when maintaining the specified aspect ratio.</param>
         public static IContainer AspectRatio(this IContainer element, float ratio, AspectRatioOption option = AspectRatioOption.FitWidth)
         {
-            if (float.IsNaN(ratio) || float.IsInfinity(ratio))
-                throw new ArgumentOutOfRangeException(nameof(ratio), "The aspect ratio must be a finite number.");
-
-            if (ratio <= 0)
-                throw new ArgumentOutOfRangeException(nameof(ratio), "The aspect ratio must be greater than zero.");
+            Guard.Positive(ratio);
             
             return element.Element(new AspectRatio
             {
@@ -393,8 +390,7 @@ namespace QuestPDF.Fluent
         /// <param name="minHeight">The minimum height, in points, that the element should occupy before a page break.</param>
         public static IContainer EnsureSpace(this IContainer element, float minHeight = Elements.EnsureSpace.DefaultMinHeight)
         {
-            if (minHeight < 0)
-                throw new ArgumentOutOfRangeException(nameof(minHeight), "The EnsureSpace minimum height cannot be negative.");
+            Guard.NotNegative(minHeight);
             
             return element.Element(new EnsureSpace
             {

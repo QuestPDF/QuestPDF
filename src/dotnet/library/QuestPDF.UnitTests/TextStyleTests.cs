@@ -109,18 +109,10 @@ namespace QuestPDF.UnitTests
             Assert.That(textStyle.Size, Is.EqualTo(18));
         }
         
-        [TestCase(-10)]
-        [TestCase(-5)]
-        [TestCase(-float.Epsilon)]
-        [TestCase(0)]
-        public void FontSize_MustBePositive(float fontSize)
+        [Test]
+        public void FontSize_ValidatesValue()
         {
-            var exception = Assert.Throws<ArgumentException>(() =>
-            {
-                TextStyle.Default.FontSize(fontSize);
-            });
-            
-            Assert.That(exception.Message, Is.EqualTo("Font size must be greater than 0."));
+            AssertGuard.Positive(x => TextStyle.Default.FontSize(x));
         }
 
         #endregion
@@ -150,16 +142,10 @@ namespace QuestPDF.UnitTests
             Assert.That(textStyle.LineHeight, Is.EqualTo(TextStyle.NormalLineHeightCalculatedFromFontMetrics));
         }
         
-        [TestCase(-5)]
-        [TestCase(-float.Epsilon)]
-        public void LineHeightMustBePositive(float lineHeight)
+        [Test]
+        public void LineHeight_ValidatesFactor()
         {
-            var exception = Assert.Throws<ArgumentException>(() =>
-            {
-                TextStyle.Default.LineHeight(lineHeight);
-            });
-            
-            Assert.That(exception.Message, Is.EqualTo("Line height must be greater than 0."));
+            AssertGuard.NotNegative(x => TextStyle.Default.LineHeight(x));
         }
         
         [Test]
@@ -200,6 +186,12 @@ namespace QuestPDF.UnitTests
             var textStyle = TextStyle.Default.LetterSpacing();
             Assert.That(textStyle.LetterSpacing, Is.Zero);
         }
+
+        [Test]
+        public void LetterSpacing_ValidatesFactor()
+        {
+            AssertGuard.Finite(x => TextStyle.Default.LetterSpacing(x));
+        }
         
         #endregion
         
@@ -231,6 +223,12 @@ namespace QuestPDF.UnitTests
         {
             var textStyle = TextStyle.Default.WordSpacing();
             Assert.That(textStyle.WordSpacing, Is.Zero);
+        }
+
+        [Test]
+        public void WordSpacing_ValidatesFactor()
+        {
+            AssertGuard.Finite(x => TextStyle.Default.WordSpacing(x));
         }
         
         #endregion
@@ -328,6 +326,12 @@ namespace QuestPDF.UnitTests
         {
             var textStyle = TextStyle.Default.DecorationThickness(1.5f);
             Assert.That(textStyle.DecorationThickness, Is.EqualTo(1.5f));
+        }
+
+        [Test]
+        public void DecorationThickness_ValidatesFactor()
+        {
+            AssertGuard.Finite(x => TextStyle.Default.DecorationThickness(x));
         }
         
         [Test]

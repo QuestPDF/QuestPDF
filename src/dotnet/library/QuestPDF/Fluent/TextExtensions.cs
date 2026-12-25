@@ -6,6 +6,7 @@ using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Elements;
 using QuestPDF.Elements.Text;
 using QuestPDF.Elements.Text.Items;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
@@ -114,8 +115,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.clampLines"]/*' />
         public TextBlockDescriptor ClampLines(int maxLines, string ellipsis = TextDescriptor.DefaultLineClampEllipsis)
         {
-            if (maxLines < 0)
-                throw new ArgumentException("Line clamp must be greater or equal to zero", nameof(maxLines));
+            Guard.NotNegative(maxLines);
             
             TextBlock.LineClamp = maxLines;
             TextBlock.LineClampEllipsis = ellipsis ?? TextDescriptor.DefaultLineClampEllipsis;
@@ -126,9 +126,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public TextBlockDescriptor ParagraphSpacing(float value)
         {
-            if (value < 0)
-                throw new ArgumentException("Paragraph spacing must be greater or equal to zero", nameof(value));
-            
+            Guard.NotNegative(value);
             TextBlock.ParagraphSpacing = value;
             return this;
         }
@@ -137,9 +135,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public TextBlockDescriptor ParagraphFirstLineIndentation(float value)
         {
-            if (value < 0)
-                throw new ArgumentException("Paragraph indentation must be greater or equal to zero", nameof(value));
-            
+            Guard.NotNegative(value);
             TextBlock.ParagraphFirstLineIndentation = value;
             return this;
         }
@@ -244,9 +240,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public void ParagraphSpacing(float value)
         {
-            if (value < 0)
-                throw new ArgumentException("Paragraph spacing must be greater or equal to zero", nameof(value));
-            
+            Guard.NotNegative(value);
             TextBlock.ParagraphSpacing = value;
         }
 
@@ -254,9 +248,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public void ParagraphFirstLineIndentation(float value)
         {
-            if (value < 0)
-                throw new ArgumentException("Paragraph indentation must be greater or equal to zero", nameof(value));
-            
+            Guard.NotNegative(value);
             TextBlock.ParagraphFirstLineIndentation = value;
         }
 
