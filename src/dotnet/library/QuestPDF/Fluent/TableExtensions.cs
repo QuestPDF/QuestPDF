@@ -66,6 +66,9 @@ namespace QuestPDF.Fluent
         /// Defines a column of constant size that occupies the specified horizontal space.
         /// </summary>
         /// <returns>The container of the newly created column.</returns>
+        [Obsolete("This method has been renamed since version 2026.12. Please use the Fixed method inside the Columns method, with a value in points, for example: columns.Fixed(50) or columns.Fixed(2.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
         public void ConstantColumn(float width, Unit unit = Unit.Point)
         {
             if (width <= 0)
@@ -82,6 +85,9 @@ namespace QuestPDF.Fluent
         /// For a table 100 points wide with three columns: a relative size of 1, a relative size of 5, and a constant size of 10 points, they will span 15 points, 75 points, and 10 points respectively.
         /// </example>
         /// <returns>The container for the newly defined column.</returns>
+        [Obsolete("This method has been renamed since version 2026.12. Please use the Flex method inside the Columns method, for example: columns.Flex() or columns.Flex(2).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
         public void RelativeColumn(float width = 1)
         {
             if (width <= 0)
