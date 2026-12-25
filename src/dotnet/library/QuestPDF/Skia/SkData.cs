@@ -55,6 +55,15 @@ internal sealed class SkData : IDisposable
         return result;
     }
     
+    /// <summary>
+    /// Provides access to the content without copying it. The result is valid only until this object is disposed.
+    /// </summary>
+    public unsafe ReadOnlySpan<byte> AsSpan()
+    {
+        API.questpdf_skia_data_get_bytes(Instance, out var content);
+        return new ReadOnlySpan<byte>(content.bytes.ToPointer(), content.length);
+    }
+    
     ~SkData()
     {
         this.WarnThatFinalizerIsReached();

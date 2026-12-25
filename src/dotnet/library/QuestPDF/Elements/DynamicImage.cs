@@ -100,7 +100,7 @@ namespace QuestPDF.Elements
                 return null;
 
             using var imageData = SkData.FromBinary(imageBytes);
-            var originalImage = SkImage.FromData(imageData);
+            var originalImage = ImageDecoder.Decode(imageData);
 
             if (UseOriginalImage)
                 return originalImage;

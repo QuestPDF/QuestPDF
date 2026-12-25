@@ -79,7 +79,7 @@
                 It defaults to <see cref="DocumentSettings">global document's settings</see>.
             </para>
             
-            <para>Supported formats: PNG, JPEG and WEBP.</para>
+            <para>Supported formats: PNG, JPEG and WEBP. To draw an SVG image, use the Svg method.</para>
         </remarks>
     </doc>
 
