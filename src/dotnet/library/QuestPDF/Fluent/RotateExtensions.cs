@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Elements;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
@@ -49,6 +50,8 @@ namespace QuestPDF.Fluent
         /// <param name="angle">Rotation angle in degrees. Positive values rotate clockwise, negative values counterclockwise.</param>
         public static IContainer Rotate(this IContainer element, float angle)
         {
+            Guard.Finite(angle);
+            
             var rotate = element as Rotate ?? new Rotate();
             rotate.Angle += angle;
             return element.Element(rotate);

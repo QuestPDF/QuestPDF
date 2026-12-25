@@ -153,19 +153,12 @@ public class TextSpanTests
         Assert.That(textBlockSpan.Style.Size, Is.EqualTo(18));
     }
     
-    [TestCase(-10)]
-    [TestCase(-5)]
-    [TestCase(-float.Epsilon)]
-    [TestCase(0)]
-    public void FontSize_MustBePositive(float fontSize)
+    [Test]
+    public void FontSize_ValidatesValue()
     {
-        var exception = Assert.Throws<ArgumentException>(() =>
-        {
-            var (descriptor, textBlockSpan) = CreateTextBlockSpan();
-            descriptor.FontSize(fontSize);
-        });
-        
-        Assert.That(exception.Message, Is.EqualTo("Font size must be greater than 0."));
+        var (descriptor, _) = CreateTextBlockSpan();
+
+        AssertGuard.Positive(x => descriptor.FontSize(x));
     }
 
     #endregion
@@ -188,17 +181,12 @@ public class TextSpanTests
         Assert.That(textBlockSpan.Style.LineHeight, Is.EqualTo(TextStyle.NormalLineHeightCalculatedFromFontMetrics));
     }
     
-    [TestCase(-5)]
-    [TestCase(-float.Epsilon)]
-    public void LineHeightMustBePositive(float lineHeight)
+    [Test]
+    public void LineHeight_ValidatesFactor()
     {
-        var exception = Assert.Throws<ArgumentException>(() =>
-        {
-            var (descriptor, textBlockSpan) = CreateTextBlockSpan();
-            descriptor.LineHeight(lineHeight);
-        });
-        
-        Assert.That(exception.Message, Is.EqualTo("Line height must be greater than 0."));
+        var (descriptor, _) = CreateTextBlockSpan();
+
+        AssertGuard.NotNegative(x => descriptor.LineHeight(x));
     }
     
     [Test]
@@ -236,6 +224,14 @@ public class TextSpanTests
         descriptor.LetterSpacing();
         Assert.That(textBlockSpan.Style.LetterSpacing, Is.Zero);
     }
+
+    [Test]
+    public void LetterSpacing_ValidatesFactor()
+    {
+        var (descriptor, _) = CreateTextBlockSpan();
+
+        AssertGuard.Finite(x => descriptor.LetterSpacing(x));
+    }
     
     #endregion
     
@@ -263,6 +259,14 @@ public class TextSpanTests
         var (descriptor, textBlockSpan) = CreateTextBlockSpan();
         descriptor.WordSpacing();
         Assert.That(textBlockSpan.Style.WordSpacing, Is.Zero);
+    }
+
+    [Test]
+    public void WordSpacing_ValidatesFactor()
+    {
+        var (descriptor, _) = CreateTextBlockSpan();
+
+        AssertGuard.Finite(x => descriptor.WordSpacing(x));
     }
     
     #endregion
@@ -351,6 +355,14 @@ public class TextSpanTests
         var (descriptor, textBlockSpan) = CreateTextBlockSpan();
         descriptor.DecorationThickness(1.5f);
         Assert.That(textBlockSpan.Style.DecorationThickness, Is.EqualTo(1.5f));
+    }
+
+    [Test]
+    public void DecorationThickness_ValidatesFactor()
+    {
+        var (descriptor, _) = CreateTextBlockSpan();
+
+        AssertGuard.Finite(x => descriptor.DecorationThickness(x));
     }
     
     [Test]

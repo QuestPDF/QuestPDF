@@ -17,7 +17,7 @@ namespace QuestPDF.Fluent
             return descriptor;
         }
         
-        [Obsolete("This setting is not supported since the 2024.3 version. Please use the FontFamilyFallback method or rely on the new automated fallback mechanism.")]
+        [Obsolete("This setting is not supported since the 2024.3 version. Please list the fallback fonts after the primary font in the FontFamily method, for example FontFamily(\"Lato\", \"Noto Sans\"), or rely on the automated fallback mechanism.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static T Fallback<T>(this T descriptor, TextStyle? value = null) where T : TextSpanDescriptor
@@ -26,7 +26,7 @@ namespace QuestPDF.Fluent
             return descriptor;
         }
         
-        [Obsolete("This setting is not supported since the 2024.3 version. Please use the FontFamilyFallback method or rely on the new automated fallback mechanism.")]
+        [Obsolete("This setting is not supported since the 2024.3 version. Please list the fallback fonts after the primary font in the FontFamily method, for example FontFamily(\"Lato\", \"Noto Sans\"), or rely on the automated fallback mechanism.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static T Fallback<T>(this T descriptor, Func<TextStyle, TextStyle> handler) where T : TextSpanDescriptor

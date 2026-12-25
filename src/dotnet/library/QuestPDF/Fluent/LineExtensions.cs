@@ -2,6 +2,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using QuestPDF.Elements;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
@@ -42,6 +43,9 @@ namespace QuestPDF.Fluent
             if (dashPattern.Length % 2 != 0)
                 throw new ArgumentException("The dash pattern must contain an even number of elements.", nameof(dashPattern));
             
+            foreach (var length in dashPattern)
+                Guard.NotNegative(length, parameterName: nameof(dashPattern));
+            
             Line.DashPattern = dashPattern.ToArray();
             return this;
         }
@@ -80,9 +84,6 @@ namespace QuestPDF.Fluent
     {
         private static LineDescriptor Line(this IContainer element, LineType type, float thickness)
         {
-            if (thickness < 0)
-                throw new ArgumentOutOfRangeException(nameof(thickness), "The Line thickness cannot be negative.");
-            
             var descriptor = new LineDescriptor();
             descriptor.Line.Thickness = thickness;
             descriptor.Line.Type = type;
@@ -104,6 +105,7 @@ namespace QuestPDF.Fluent
         /// <returns>A descriptor to modify line attributes.</returns>
         public static LineDescriptor LineVertical(this IContainer element, float thickness)
         {
+            Guard.NotNegative(thickness);
             return element.Line(LineType.Vertical, thickness);
         }
         
@@ -120,6 +122,7 @@ namespace QuestPDF.Fluent
         /// <returns>A descriptor to modify line attributes.</returns>
         public static LineDescriptor LineHorizontal(this IContainer element, float thickness)
         {
+            Guard.NotNegative(thickness);
             return element.Line(LineType.Horizontal, thickness);
         }
         

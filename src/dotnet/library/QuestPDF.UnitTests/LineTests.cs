@@ -47,18 +47,16 @@ public class LineTests
         Assert.That(line?.Thickness, Is.EqualTo(144));
     }
     
-    [TestCase(-5f)]
-    [TestCase(-float.Epsilon)]
-    public void LineThicknessCannotBeNegative(float thickness)
+    [Test]
+    public void LineVerticalValidatesThickness()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer
-                .Create()
-                .LineVertical(thickness);
-        });
-        
-        Assert.That(exception.Message, Is.EqualTo("The Line thickness cannot be negative. (Parameter 'thickness')"));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().LineVertical(x));
+    }
+
+    [Test]
+    public void LineHorizontalValidatesThickness()
+    {
+        AssertGuard.NotNegative(x => EmptyContainer.Create().LineHorizontal(x));
     }
     
     [Test]
@@ -137,6 +135,23 @@ public class LineTests
         });
         
         Assert.That(exception.Message, Is.EqualTo("The dash pattern must contain an even number of elements. (Parameter 'dashPattern')"));
+    }
+    
+    [TestCase(-1, "cannot be negative.")]
+    [TestCase(float.NaN, "must be a finite number.")]
+    [TestCase(float.PositiveInfinity, "must be a finite number.")]
+    public void LineDashPatternCannotContainInvalidLength(float length, string expectedMessage)
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            EmptyContainer
+                .Create()
+                .LineVertical(1)
+                .LineDashPattern([ 2, length ]);
+        });
+        
+        Assert.That(exception.ParamName, Is.EqualTo("dashPattern"));
+        Assert.That(exception.Message, Does.StartWith($"The LineDashPattern value {expectedMessage}"));
     }
     
     [Test]

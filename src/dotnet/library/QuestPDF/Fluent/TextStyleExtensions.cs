@@ -61,9 +61,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.fontSize"]/*' />
         public static TextStyle FontSize(this TextStyle style, float value)
         {
-            if (value <= 0)
-                throw new ArgumentException("Font size must be greater than 0.");
-            
+            Guard.Positive(value);
             return style.Mutate(TextStyleProperty.Size, value);
         }
         
@@ -72,8 +70,7 @@ namespace QuestPDF.Fluent
         {
             factor ??= TextStyle.NormalLineHeightCalculatedFromFontMetrics;
             
-            if (factor < 0)
-                throw new ArgumentException("Line height must be greater than 0.");
+            Guard.NotNegative(factor.Value, parameterName: nameof(factor));
             
             return style.Mutate(TextStyleProperty.LineHeight, factor);
         }
@@ -81,12 +78,14 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.letterSpacing"]/*' />
         public static TextStyle LetterSpacing(this TextStyle style, float factor = 0)
         {
+            Guard.Finite(factor);
             return style.Mutate(TextStyleProperty.LetterSpacing, factor);
         }
         
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.wordSpacing"]/*' />
         public static TextStyle WordSpacing(this TextStyle style, float factor = 0)
         {
+            Guard.Finite(factor);
             return style.Mutate(TextStyleProperty.WordSpacing, factor);
         }
 
@@ -145,6 +144,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.decoration.applicability"]/*' />
         public static TextStyle DecorationThickness(this TextStyle style, float factor)
         {
+            Guard.Finite(factor);
             return style.Mutate(TextStyleProperty.DecorationThickness, factor);
         }
         
@@ -293,7 +293,7 @@ namespace QuestPDF.Fluent
 
         #region Fallback
         
-        [Obsolete("This setting is not supported since the 2024.3 version. Please use the FontFamilyFallback method or rely on the new automated fallback mechanism.")]
+        [Obsolete("This setting is not supported since the 2024.3 version. Please list the fallback fonts after the primary font in the FontFamily method, for example FontFamily(\"Lato\", \"Noto Sans\"), or rely on the automated fallback mechanism.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static TextStyle Fallback(this TextStyle style, TextStyle? value = null)
@@ -310,7 +310,7 @@ namespace QuestPDF.Fluent
             return style.FontFamily(targetFontFamilies);
         }
         
-        [Obsolete("This setting is not supported since the 2024.3 version. Please use the FontFamilyFallback method or rely on the new automated fallback mechanism.")]
+        [Obsolete("This setting is not supported since the 2024.3 version. Please list the fallback fonts after the primary font in the FontFamily method, for example FontFamily(\"Lato\", \"Noto Sans\"), or rely on the automated fallback mechanism.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static TextStyle Fallback(this TextStyle style, Func<TextStyle, TextStyle> handler)

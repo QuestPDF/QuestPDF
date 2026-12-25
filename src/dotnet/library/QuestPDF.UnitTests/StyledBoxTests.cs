@@ -30,6 +30,12 @@ public class StyledBoxTests
         // simple styling should not allocate the extended configuration
         Assert.That(styledBox?.ExtendedConfiguration, Is.Null);
     }
+
+    [Test]
+    public void BorderShorthandValidatesThickness()
+    {
+        AssertGuard.NotNegative(x => EmptyContainer.Create().Border(x, Colors.Black));
+    }
     
     #region Background
 
@@ -55,19 +61,10 @@ public class StyledBoxTests
         Assert.That(exception.Message, Does.Contain("The background linear-gradient colors cannot be empty. (Parameter 'colors')"));
     }
     
-    [TestCase(float.NaN)]
-    [TestCase(float.PositiveInfinity)]
-    [TestCase(float.NegativeInfinity)]
-    public void BackgroundLinearGradientAngleMustBeFinite(float angle)
+    [Test]
+    public void BackgroundLinearGradientValidatesAngle()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer.Create().BackgroundLinearGradient(angle, [ Colors.Red.Lighten3, Colors.Orange.Lighten3 ]);
-        });
-        
-        Assert.That(exception.ParamName, Is.EqualTo("angle"));
-        Assert.That(exception.ActualValue, Is.EqualTo(angle));
-        Assert.That(exception.Message, Does.StartWith("The background linear-gradient angle must be a finite number."));
+        AssertGuard.Finite(x => EmptyContainer.Create().BackgroundLinearGradient(x, new[] { Colors.Red.Lighten3, Colors.Orange.Lighten3 }));
     }
     
     [Test]
@@ -203,6 +200,12 @@ public class StyledBoxTests
         Assert.That(styledBox?.BorderTop, Is.EqualTo(18));
         Assert.That(styledBox?.BorderBottom, Is.EqualTo(18));
     }
+
+    [Test]
+    public void BorderAllValidatesThickness()
+    {
+        AssertGuard.NotNegative(x => EmptyContainer.Create().Border(x));
+    }
     
     [Test] 
     public void BorderVerticalSetsCorrectValue()
@@ -231,6 +234,12 @@ public class StyledBoxTests
         Assert.That(styledBox?.BorderTop, Is.Zero);
         Assert.That(styledBox?.BorderBottom, Is.Zero);
     }
+
+    [Test]
+    public void BorderVerticalValidatesThickness()
+    {
+        AssertGuard.NotNegative(x => EmptyContainer.Create().BorderVertical(x));
+    }
     
     [Test] 
     public void BorderHorizontalSetsCorrectValue()
@@ -258,6 +267,12 @@ public class StyledBoxTests
         Assert.That(styledBox?.BorderRight, Is.Zero);
         Assert.That(styledBox?.BorderTop, Is.EqualTo(54));
         Assert.That(styledBox?.BorderBottom, Is.EqualTo(54));
+    }
+
+    [Test]
+    public void BorderHorizontalValidatesThickness()
+    {
+        AssertGuard.NotNegative(x => EmptyContainer.Create().BorderHorizontal(x));
     }
     
     [Test]
@@ -288,16 +303,10 @@ public class StyledBoxTests
         Assert.That(styledBox?.BorderBottom, Is.Zero);
     }
     
-    [TestCase(-5)]
-    [TestCase(-Size.Epsilon)]
-    public void BorderLeftCannotBeNegative(float border)
+    [Test]
+    public void BorderLeftValidatesThickness()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer.Create().BorderLeft(border);
-        });
-        
-        Assert.That(exception.Message, Does.Contain("The left border cannot be negative."));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().BorderLeft(x));
     }
     
     [Test]
@@ -328,16 +337,10 @@ public class StyledBoxTests
         Assert.That(styledBox?.BorderBottom, Is.Zero);
     }
     
-    [TestCase(-5)]
-    [TestCase(-Size.Epsilon)]
-    public void BorderRightCannotBeNegative(float border)
+    [Test]
+    public void BorderRightValidatesThickness()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer.Create().BorderRight(border);
-        });
-        
-        Assert.That(exception.Message, Does.Contain("The right border cannot be negative."));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().BorderRight(x));
     }
     
     [Test]
@@ -368,16 +371,10 @@ public class StyledBoxTests
         Assert.That(styledBox?.BorderBottom, Is.Zero);
     }
     
-    [TestCase(-5)]
-    [TestCase(-Size.Epsilon)]
-    public void BorderTopCannotBeNegative(float border)
+    [Test]
+    public void BorderTopValidatesThickness()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer.Create().BorderTop(border);
-        });
-        
-        Assert.That(exception.Message, Does.Contain("The top border cannot be negative."));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().BorderTop(x));
     }
     
     [Test]
@@ -408,16 +405,10 @@ public class StyledBoxTests
         Assert.That(styledBox?.BorderBottom, Is.EqualTo(72f));
     }
     
-    [TestCase(-5)]
-    [TestCase(-Size.Epsilon)]
-    public void BorderBottomCannotBeNegative(float border)
+    [Test]
+    public void BorderBottomValidatesThickness()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer.Create().BorderBottom(border);
-        });
-        
-        Assert.That(exception.Message, Does.Contain("The bottom border cannot be negative."));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().BorderBottom(x));
     }
     
     [Test]
@@ -499,16 +490,10 @@ public class StyledBoxTests
         Assert.That(styledBox?.ExtendedConfiguration?.BorderRadiusBottomRight, Is.EqualTo(108));
     }
 
-    [TestCase(-5)]
-    [TestCase(-Size.Epsilon)]
-    public void CornerRadiusAllCannotBeNegative(float cornerRadius)
+    [Test]
+    public void CornerRadiusAllValidatesValue()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer.Create().CornerRadius(cornerRadius);
-        });
-        
-        Assert.That(exception.Message, Does.Contain("The top-left corner radius cannot be negative."));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().CornerRadius(x));
     }
     
     [Test] 
@@ -539,16 +524,10 @@ public class StyledBoxTests
         Assert.That(styledBox?.ExtendedConfiguration?.BorderRadiusBottomRight, Is.Zero);
     }
 
-    [TestCase(-5)]
-    [TestCase(-Size.Epsilon)]
-    public void CornerRadiusTopLeftCannotBeNegative(float cornerRadius)
+    [Test]
+    public void CornerRadiusTopLeftValidatesValue()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer.Create().CornerRadiusTopLeft(cornerRadius);
-        });
-        
-        Assert.That(exception.Message, Does.Contain("The top-left corner radius cannot be negative."));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().CornerRadiusTopLeft(x));
     }
     
     [Test] 
@@ -579,16 +558,10 @@ public class StyledBoxTests
         Assert.That(styledBox?.ExtendedConfiguration?.BorderRadiusBottomRight, Is.Zero);
     }
 
-    [TestCase(-5)]
-    [TestCase(-Size.Epsilon)]
-    public void CornerRadiusTopRightCannotBeNegative(float cornerRadius)
+    [Test]
+    public void CornerRadiusTopRightValidatesValue()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer.Create().CornerRadiusTopRight(cornerRadius);
-        });
-        
-        Assert.That(exception.Message, Does.Contain("The top-right corner radius cannot be negative."));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().CornerRadiusTopRight(x));
     }
     
     [Test] 
@@ -619,16 +592,10 @@ public class StyledBoxTests
         Assert.That(styledBox?.ExtendedConfiguration?.BorderRadiusBottomRight, Is.Zero);
     }
 
-    [TestCase(-5)]
-    [TestCase(-Size.Epsilon)]
-    public void CornerRadiusBottomLeftCannotBeNegative(float cornerRadius)
+    [Test]
+    public void CornerRadiusBottomLeftValidatesValue()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer.Create().CornerRadiusBottomLeft(cornerRadius);
-        });
-        
-        Assert.That(exception.Message, Does.Contain("The bottom-left corner radius cannot be negative."));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().CornerRadiusBottomLeft(x));
     }
     
     [Test] 
@@ -659,16 +626,10 @@ public class StyledBoxTests
         Assert.That(styledBox?.ExtendedConfiguration?.BorderRadiusBottomRight, Is.EqualTo(72));
     }
 
-    [TestCase(-5)]
-    [TestCase(-Size.Epsilon)]
-    public void CornerRadiusBottomRightCannotBeNegative(float cornerRadius)
+    [Test]
+    public void CornerRadiusBottomRightValidatesValue()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer.Create().CornerRadiusBottomRight(cornerRadius);
-        });
-        
-        Assert.That(exception.Message, Does.Contain("The bottom-right corner radius cannot be negative."));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().CornerRadiusBottomRight(x));
     }
     
     [Test]
@@ -717,19 +678,10 @@ public class StyledBoxTests
         Assert.That(exception.Message, Does.Contain("The border linear-gradient colors cannot be empty. (Parameter 'colors')"));
     }
     
-    [TestCase(float.NaN)]
-    [TestCase(float.PositiveInfinity)]
-    [TestCase(float.NegativeInfinity)]
-    public void BorderLinearGradientAngleMustBeFinite(float angle)
+    [Test]
+    public void BorderLinearGradientValidatesAngle()
     {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-        {
-            EmptyContainer.Create().BorderLinearGradient(angle, [ Colors.Red.Darken3, Colors.Orange.Darken3 ]);
-        });
-        
-        Assert.That(exception.ParamName, Is.EqualTo("angle"));
-        Assert.That(exception.ActualValue, Is.EqualTo(angle));
-        Assert.That(exception.Message, Does.StartWith("The border linear-gradient angle must be a finite number."));
+        AssertGuard.Finite(x => EmptyContainer.Create().BorderLinearGradient(x, new[] { Colors.Red.Darken3, Colors.Orange.Darken3 }));
     }
     
     [Test]
@@ -810,7 +762,7 @@ public class StyledBoxTests
         
         container.Shadow(new BoxShadowStyle
         {
-            Color = Colors.Black.WithAlpha(0.5f),
+            Color = Colors.Black.WithOpacity(0.5f),
             OffsetX = 5,
             OffsetY = 10,
             Blur = 15,
@@ -842,12 +794,64 @@ public class StyledBoxTests
     [TestCase(-Size.Epsilon)]
     public void ShadowBlurCannotBeNegative(float blur)
     {
-        var exception = Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
             EmptyContainer.Create().Shadow(new BoxShadowStyle { Blur = blur });
         });
         
-        Assert.That(exception.Message, Does.Contain("Shadow blur radius cannot be negative."));
+        Assert.That(exception.Message, Does.StartWith("The BoxShadowStyle.Blur value cannot be negative. (Parameter 'style')"));
+    }
+    
+    [TestCase(float.NaN)]
+    [TestCase(float.PositiveInfinity)]
+    [TestCase(float.NegativeInfinity)]
+    public void ShadowOffsetXMustBeFinite(float offsetX)
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            EmptyContainer.Create().Shadow(new BoxShadowStyle { OffsetX = offsetX });
+        });
+        
+        Assert.That(exception.Message, Does.StartWith("The BoxShadowStyle.OffsetX value must be a finite number."));
+    }
+
+    [TestCase(float.NaN)]
+    [TestCase(float.PositiveInfinity)]
+    [TestCase(float.NegativeInfinity)]
+    public void ShadowOffsetYMustBeFinite(float offsetY)
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            EmptyContainer.Create().Shadow(new BoxShadowStyle { OffsetY = offsetY });
+        });
+        
+        Assert.That(exception.Message, Does.StartWith("The BoxShadowStyle.OffsetY value must be a finite number."));
+    }
+
+    [TestCase(float.NaN)]
+    [TestCase(float.PositiveInfinity)]
+    [TestCase(float.NegativeInfinity)]
+    public void ShadowSpreadMustBeFinite(float spread)
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            EmptyContainer.Create().Shadow(new BoxShadowStyle { Spread = spread });
+        });
+        
+        Assert.That(exception.Message, Does.StartWith("The BoxShadowStyle.Spread value must be a finite number."));
+    }
+
+    [TestCase(float.NaN)]
+    [TestCase(float.PositiveInfinity)]
+    [TestCase(float.NegativeInfinity)]
+    public void ShadowBlurMustBeFinite(float blur)
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            EmptyContainer.Create().Shadow(new BoxShadowStyle { Blur = blur });
+        });
+        
+        Assert.That(exception.Message, Does.StartWith("The BoxShadowStyle.Blur value must be a finite number."));
     }
 
     #endregion

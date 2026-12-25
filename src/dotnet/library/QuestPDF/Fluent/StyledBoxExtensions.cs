@@ -11,10 +11,12 @@ namespace QuestPDF.Fluent
         /// <summary>
         /// Sets a uniform border around the container with the specified thickness and color.
         /// </summary>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="colorParam"]/*' />
-        public static IContainer Border(this IContainer element, float all, Color color)
+        public static IContainer Border(this IContainer element, float thickness, Color color)
         {
-            return element.Border(left: all, top: all, right: all, bottom: all).BorderColor(color);
+            Guard.NotNegative(thickness);
+            return element.Border(left: thickness, top: thickness, right: thickness, bottom: thickness).BorderColor(color);
         }
         
         /// <summary>
@@ -37,8 +39,7 @@ namespace QuestPDF.Fluent
         /// <param name="colors">An array of <see cref="Color"/> representing the gradient colors.</param>
         public static IContainer BackgroundLinearGradient(this IContainer element, float angle, Color[] colors)
         {
-            if (float.IsNaN(angle) || float.IsInfinity(angle))
-                throw new ArgumentOutOfRangeException(nameof(angle), angle, "The background linear-gradient angle must be a finite number.");
+            Guard.Finite(angle);
             
             if (colors == null || colors.Length == 0)
                 throw new ArgumentException("The background linear-gradient colors cannot be empty.", nameof(colors));
@@ -57,18 +58,6 @@ namespace QuestPDF.Fluent
         private static IContainer Border(this IContainer element, float? top = null, float? bottom = null, float? left = null, float? right = null)
         {
             var styledBox = element as StyledBox ?? new StyledBox();
-
-            if (top < 0)
-                throw new ArgumentOutOfRangeException(nameof(top), "The top border cannot be negative.");
-            
-            if (bottom < 0)
-                throw new ArgumentOutOfRangeException(nameof(bottom), "The bottom border cannot be negative.");
-            
-            if (left < 0)
-                throw new ArgumentOutOfRangeException(nameof(left), "The left border cannot be negative.");
-            
-            if (right < 0)
-                throw new ArgumentOutOfRangeException(nameof(right), "The right border cannot be negative.");
 
             if (styledBox.BorderColor == Colors.Transparent.Hex)
                 styledBox.BorderColor = Colors.Black;
@@ -92,88 +81,97 @@ namespace QuestPDF.Fluent
         /// Sets a uniform border (all edges) for its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer Border(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer Border(this IContainer element, float thickness)
         {
-            return element.Border(top: value, bottom: value, left: value, right: value);
+            Guard.NotNegative(thickness);
+            return element.Border(top: thickness, bottom: thickness, left: thickness, right: thickness);
         }
         
         /// <summary>
         /// Sets a vertical border (left and right) for its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer BorderVertical(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer BorderVertical(this IContainer element, float thickness)
         {
-            return element.Border(left: value, right: value);
+            Guard.NotNegative(thickness);
+            return element.Border(left: thickness, right: thickness);
         }
         
         /// <summary>
         /// Sets a horizontal border (top and bottom) for its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer BorderHorizontal(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer BorderHorizontal(this IContainer element, float thickness)
         {
-            return element.Border(top: value, bottom: value);
+            Guard.NotNegative(thickness);
+            return element.Border(top: thickness, bottom: thickness);
         }
         
         /// <summary>
         /// Sets a border on the left side of its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer BorderLeft(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer BorderLeft(this IContainer element, float thickness)
         {
-            return element.Border(left: value);
+            Guard.NotNegative(thickness);
+            return element.Border(left: thickness);
         }
         
         /// <summary>
         /// Sets a border on the right side of its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer BorderRight(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer BorderRight(this IContainer element, float thickness)
         {
-            return element.Border(right: value);
+            Guard.NotNegative(thickness);
+            return element.Border(right: thickness);
         }
         
         /// <summary>
         /// Sets a border on the top side of its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer BorderTop(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer BorderTop(this IContainer element, float thickness)
         {
-            return element.Border(top: value);
+            Guard.NotNegative(thickness);
+            return element.Border(top: thickness);
         }
         
         /// <summary>
         /// Sets a border on the bottom side of its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>        
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer BorderBottom(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer BorderBottom(this IContainer element, float thickness)
         {
-            return element.Border(bottom: value);
+            Guard.NotNegative(thickness);
+            return element.Border(bottom: thickness);
         }
         
         #region Obsolete
+        
+        // These overloads keep their original argument names and the optional unit, so that calls such as Border(value: 5) still compile.
         
         /// <inheritdoc cref="Border(IContainer, float)" />
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "Border(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer Border(this IContainer element, float value, Unit unit)
+        public static IContainer Border(this IContainer element, float value, Unit unit = Unit.Point)
         {
-            return element.Border(value: value.ToPoints(unit));
+            return element.Border(thickness: value.ToPoints(unit));
         }
         
         /// <inheritdoc cref="BorderVertical(IContainer, float)" />
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderVertical(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer BorderVertical(this IContainer element, float value, Unit unit)
+        public static IContainer BorderVertical(this IContainer element, float value, Unit unit = Unit.Point)
         {
             return element.BorderVertical(value.ToPoints(unit));
         }
@@ -182,7 +180,7 @@ namespace QuestPDF.Fluent
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderHorizontal(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer BorderHorizontal(this IContainer element, float value, Unit unit)
+        public static IContainer BorderHorizontal(this IContainer element, float value, Unit unit = Unit.Point)
         {
             return element.BorderHorizontal(value.ToPoints(unit));
         }
@@ -191,7 +189,7 @@ namespace QuestPDF.Fluent
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderLeft(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer BorderLeft(this IContainer element, float value, Unit unit)
+        public static IContainer BorderLeft(this IContainer element, float value, Unit unit = Unit.Point)
         {
             return element.BorderLeft(value.ToPoints(unit));
         }
@@ -200,7 +198,7 @@ namespace QuestPDF.Fluent
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderRight(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer BorderRight(this IContainer element, float value, Unit unit)
+        public static IContainer BorderRight(this IContainer element, float value, Unit unit = Unit.Point)
         {
             return element.BorderRight(value.ToPoints(unit));
         }
@@ -209,7 +207,7 @@ namespace QuestPDF.Fluent
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderTop(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer BorderTop(this IContainer element, float value, Unit unit)
+        public static IContainer BorderTop(this IContainer element, float value, Unit unit = Unit.Point)
         {
             return element.BorderTop(value.ToPoints(unit));
         }
@@ -218,7 +216,7 @@ namespace QuestPDF.Fluent
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderBottom(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer BorderBottom(this IContainer element, float value, Unit unit)
+        public static IContainer BorderBottom(this IContainer element, float value, Unit unit = Unit.Point)
         {
             return element.BorderBottom(value.ToPoints(unit));
         }
@@ -232,18 +230,6 @@ namespace QuestPDF.Fluent
         private static IContainer CornerRadius(this IContainer element, float? topLeft = null, float? topRight = null, float? bottomRight = null, float? bottomLeft = null)
         {
             var styledBox = element as StyledBox ?? new StyledBox();
-            
-            if (topLeft < 0)
-                throw new ArgumentOutOfRangeException(nameof(topLeft), "The top-left corner radius cannot be negative.");
-            
-            if (topRight < 0)
-                throw new ArgumentOutOfRangeException(nameof(topRight), "The top-right corner radius cannot be negative.");
-            
-            if (bottomRight < 0)
-                throw new ArgumentOutOfRangeException(nameof(bottomRight), "The bottom-right corner radius cannot be negative.");
-            
-            if (bottomLeft < 0)
-                throw new ArgumentOutOfRangeException(nameof(bottomLeft), "The bottom-left corner radius cannot be negative.");
             
             var configuration = styledBox.GetOrCreateExtendedConfiguration();
 
@@ -268,6 +254,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer CornerRadius(this IContainer element, float value)
         {
+            Guard.NotNegative(value);
             return element.CornerRadius(topLeft: value, topRight: value, bottomRight: value, bottomLeft: value);
         }
 
@@ -277,6 +264,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer CornerRadiusTopLeft(this IContainer element, float value)
         {
+            Guard.NotNegative(value);
             return element.CornerRadius(topLeft: value);
         }
         
@@ -286,6 +274,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer CornerRadiusTopRight(this IContainer element, float value)
         {
+            Guard.NotNegative(value);
             return element.CornerRadius(topRight: value);
         }
         
@@ -295,6 +284,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer CornerRadiusBottomLeft(this IContainer element, float value)
         {
+            Guard.NotNegative(value);
             return element.CornerRadius(bottomLeft: value);
         }
         
@@ -304,6 +294,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer CornerRadiusBottomRight(this IContainer element, float value)
         {
+            Guard.NotNegative(value);
             return element.CornerRadius(bottomRight: value);
         }
         
@@ -381,8 +372,7 @@ namespace QuestPDF.Fluent
         /// <param name="colors">An array of <see cref="Color"/> objects representing the gradient colors.</param>
         public static IContainer BorderLinearGradient(this IContainer element, float angle, Color[] colors)
         {
-            if (float.IsNaN(angle) || float.IsInfinity(angle))
-                throw new ArgumentOutOfRangeException(nameof(angle), angle, "The border linear-gradient angle must be a finite number.");
+            Guard.Finite(angle);
             
             if (colors == null || colors.Length == 0)
                 throw new ArgumentException("The border linear-gradient colors cannot be empty.", nameof(colors));
@@ -445,7 +435,7 @@ namespace QuestPDF.Fluent
             if (style == null)
                 throw new ArgumentNullException(nameof(style), "The box shadow style cannot be null.");
             
-            style.Validate();
+            style.Validate(nameof(style));
             
             var styledBox = element as StyledBox ?? new StyledBox();
             styledBox.GetOrCreateExtendedConfiguration().Shadow = style;

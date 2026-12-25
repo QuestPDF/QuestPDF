@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Elements;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
@@ -28,6 +29,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer Padding(this IContainer element, float value)
         {
+            Guard.Finite(value);
             return element.Padding(top: value, bottom: value, left: value, right: value);
         }
 
@@ -40,6 +42,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer PaddingHorizontal(this IContainer element, float value)
         {
+            Guard.Finite(value);
             return element.Padding(left: value, right: value);
         }
 
@@ -52,6 +55,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer PaddingVertical(this IContainer element, float value)
         {
+            Guard.Finite(value);
             return element.Padding(top: value, bottom: value);
         }
 
@@ -64,6 +68,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer PaddingTop(this IContainer element, float value)
         {
+            Guard.Finite(value);
             return element.Padding(top: value);
         }
 
@@ -76,6 +81,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer PaddingBottom(this IContainer element, float value)
         {
+            Guard.Finite(value);
             return element.Padding(bottom: value);
         }
 
@@ -88,6 +94,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer PaddingLeft(this IContainer element, float value)
         {
+            Guard.Finite(value);
             return element.Padding(left: value);
         }
 
@@ -100,6 +107,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer PaddingRight(this IContainer element, float value)
         {
+            Guard.Finite(value);
             return element.Padding(right: value);
         }
 

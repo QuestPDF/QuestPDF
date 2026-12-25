@@ -5,6 +5,7 @@ using System.Linq;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Elements;
 using QuestPDF.Elements.Table;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
@@ -28,9 +29,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks"]/*' />
         public void Fixed(float width)
         {
-            if (width < 0)
-                throw new ArgumentOutOfRangeException(nameof(width), "The fixed column width cannot be negative.");
-            
+            Guard.NotNegative(width);
             Columns.Add(new TableColumnDefinition(constantSize: width, relativeSize: 0));
         }
         
@@ -44,9 +43,7 @@ namespace QuestPDF.Fluent
         /// <param name="weight">Decides how the width left by fixed columns is shared between flex columns. A column of weight 2 is twice as wide as a column of weight 1.</param>
         public void Flex(float weight = 1)
         {
-            if (weight <= 0)
-                throw new ArgumentOutOfRangeException(nameof(weight), "Flex column weight must be greater than zero.");
-            
+            Guard.Positive(weight);
             Columns.Add(new TableColumnDefinition(constantSize: 0, relativeSize: weight));
         }
     }
@@ -66,11 +63,12 @@ namespace QuestPDF.Fluent
         /// Defines a column of constant size that occupies the specified horizontal space.
         /// </summary>
         /// <returns>The container of the newly created column.</returns>
+        [Obsolete("This method has been renamed since version 2026.12. Please use the Fixed method inside the Columns method, with a value in points, for example: columns.Fixed(50) or columns.Fixed(2.Cm()).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
         public void ConstantColumn(float width, Unit unit = Unit.Point)
         {
-            if (width <= 0)
-                throw new ArgumentOutOfRangeException(nameof(width), "Constant column width must be greater than zero.");
-
+            Guard.Positive(width);
             ComplexColumn(constantWidth: width.ToPoints(unit));
         }
         
@@ -82,11 +80,12 @@ namespace QuestPDF.Fluent
         /// For a table 100 points wide with three columns: a relative size of 1, a relative size of 5, and a constant size of 10 points, they will span 15 points, 75 points, and 10 points respectively.
         /// </example>
         /// <returns>The container for the newly defined column.</returns>
+        [Obsolete("This method has been renamed since version 2026.12. Please use the Flex method inside the Columns method, for example: columns.Flex() or columns.Flex(2).")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
         public void RelativeColumn(float width = 1)
         {
-            if (width <= 0)
-                throw new ArgumentOutOfRangeException(nameof(width), "Relative column width must be greater than zero.");
-            
+            Guard.Positive(width);
             ComplexColumn(relativeWidth: width);
         }
         
@@ -287,14 +286,14 @@ namespace QuestPDF.Fluent
         /// Specifies the column position (horizontal axis) of the cell.
         /// <a href="https://www.questpdf.com/api-reference/table/basics.html">Learn more</a>
         /// </summary>
-        /// <param name="value">Columns are numbered starting with 1. The value 0 is not allowed. To let the table choose the column, do not call this method.</param>
-        public static ITableCellContainer Column(this ITableCellContainer tableCellContainer, uint value)
+        /// <param name="value">Columns are numbered starting with 1. Values smaller than 1 are not allowed. To let the table choose the column, do not call this method.</param>
+        public static ITableCellContainer Column(this ITableCellContainer tableCellContainer, int value)
         {
-            if (value == 0)
-                throw new ArgumentOutOfRangeException(nameof(value), "The cell column position cannot be 0. Columns are numbered starting with 1. To let the table choose the column, do not call the Column method.");
+            if (value < 1)
+                throw new ArgumentOutOfRangeException(nameof(value), "The cell column position must be 1 or greater. Columns are numbered starting with 1. To let the table choose the column, do not call the Column method.");
             
             if (tableCellContainer is TableCell tableCell)
-                tableCell.Column = (int)value;
+                tableCell.Column = value;
 
             return tableCellContainer;
         }
@@ -307,13 +306,13 @@ namespace QuestPDF.Fluent
         /// Useful when creating complex layouts.
         /// </remarks>
         /// <param name="value">The number of columns, at least 1. A cell spans one column when this method is not called.</param>
-        public static ITableCellContainer ColumnSpan(this ITableCellContainer tableCellContainer, uint value)
+        public static ITableCellContainer ColumnSpan(this ITableCellContainer tableCellContainer, int value)
         {
-            if (value == 0)
-                throw new ArgumentOutOfRangeException(nameof(value), "The cell column span cannot be 0. A cell spans at least one column.");
+            if (value < 1)
+                throw new ArgumentOutOfRangeException(nameof(value), "The cell column span must be 1 or greater. A cell spans at least one column.");
 
             if (tableCellContainer is TableCell tableCell)
-                tableCell.ColumnSpan = (int)value;
+                tableCell.ColumnSpan = value;
 
             return tableCellContainer;
         }
@@ -322,14 +321,14 @@ namespace QuestPDF.Fluent
         /// Specifies the row position (vertical axis) of the cell.
         /// <a href="https://www.questpdf.com/api-reference/table/basics.html">Learn more</a>
         /// </summary>
-        /// <param name="value">Rows are numbered starting with 1. The value 0 is not allowed. To let the table choose the row, do not call this method.</param>
-        public static ITableCellContainer Row(this ITableCellContainer tableCellContainer, uint value)
+        /// <param name="value">Rows are numbered starting with 1. Values smaller than 1 are not allowed. To let the table choose the row, do not call this method.</param>
+        public static ITableCellContainer Row(this ITableCellContainer tableCellContainer, int value)
         {
-            if (value == 0)
-                throw new ArgumentOutOfRangeException(nameof(value), "The cell row position cannot be 0. Rows are numbered starting with 1. To let the table choose the row, do not call the Row method.");
+            if (value < 1)
+                throw new ArgumentOutOfRangeException(nameof(value), "The cell row position must be 1 or greater. Rows are numbered starting with 1. To let the table choose the row, do not call the Row method.");
             
             if (tableCellContainer is TableCell tableCell)
-                tableCell.Row = (int)value;
+                tableCell.Row = value;
 
             return tableCellContainer;
         }
@@ -342,16 +341,57 @@ namespace QuestPDF.Fluent
         /// Useful when creating complex layouts.
         /// </remarks>
         /// <param name="value">The number of rows, at least 1. A cell spans one row when this method is not called.</param>
-        public static ITableCellContainer RowSpan(this ITableCellContainer tableCellContainer, uint value)
+        public static ITableCellContainer RowSpan(this ITableCellContainer tableCellContainer, int value)
         {
-            if (value == 0)
-                throw new ArgumentOutOfRangeException(nameof(value), "The cell row span cannot be 0. A cell spans at least one row.");
+            if (value < 1)
+                throw new ArgumentOutOfRangeException(nameof(value), "The cell row span must be 1 or greater. A cell spans at least one row.");
 
             if (tableCellContainer is TableCell tableCell)
-                tableCell.RowSpan = (int)value;
+                tableCell.RowSpan = value;
 
             return tableCellContainer;
         }
+
+        #region Obsolete overloads that accept unsigned integers
+
+        private const string UnsignedIntegerOverloadObsoleteMessage = "This overload has been deprecated since version 2026.12. Please pass the value as an int, for example Row(2). If the value is stored in a variable of the uint type, convert it first, for example Row((int)value).";
+
+        // values that do not fit in the int type are far beyond any real table size, so they are limited to the largest supported value
+        private static int ToSupportedTableIndex(uint value) => (int)Math.Min(value, int.MaxValue);
+
+        [Obsolete(UnsignedIntegerOverloadObsoleteMessage)]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static ITableCellContainer Column(this ITableCellContainer tableCellContainer, uint value)
+        {
+            return tableCellContainer.Column(ToSupportedTableIndex(value));
+        }
+
+        [Obsolete(UnsignedIntegerOverloadObsoleteMessage)]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static ITableCellContainer ColumnSpan(this ITableCellContainer tableCellContainer, uint value)
+        {
+            return tableCellContainer.ColumnSpan(ToSupportedTableIndex(value));
+        }
+
+        [Obsolete(UnsignedIntegerOverloadObsoleteMessage)]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static ITableCellContainer Row(this ITableCellContainer tableCellContainer, uint value)
+        {
+            return tableCellContainer.Row(ToSupportedTableIndex(value));
+        }
+
+        [Obsolete(UnsignedIntegerOverloadObsoleteMessage)]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public static ITableCellContainer RowSpan(this ITableCellContainer tableCellContainer, uint value)
+        {
+            return tableCellContainer.RowSpan(ToSupportedTableIndex(value));
+        }
+
+        #endregion
 
         [Obsolete("This method has been deprecated since version 2026.8. Please use the SemanticHorizontalHeader method instead.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]

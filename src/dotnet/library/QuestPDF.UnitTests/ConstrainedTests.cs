@@ -1,6 +1,7 @@
 ﻿using NUnit.Framework;
 using QuestPDF.Drawing;
 using QuestPDF.Elements;
+using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 using QuestPDF.UnitTests.TestEngine;
 
@@ -181,6 +182,70 @@ namespace QuestPDF.UnitTests
                 .ExpectChildMeasure(Size.Zero, SpacePlan.PartialRender(Size.Zero))
                 .ExpectChildMeasure(new Size(100, 400), SpacePlan.Wrap("Mock"))
                 .CheckMeasureResult(SpacePlan.Wrap("Forwarded from child"));
+        }
+        
+        #endregion
+        
+        #region Validation
+        
+        [Test]
+        public void WidthValidatesValue()
+        {
+            AssertGuard.NotNegative(x => EmptyContainer.Create().Width(x));
+        }
+        
+        [Test]
+        public void MinWidthValidatesValue()
+        {
+            AssertGuard.NotNegative(x => EmptyContainer.Create().MinWidth(x));
+        }
+        
+        [Test]
+        public void MaxWidthValidatesValue()
+        {
+            AssertGuard.NotNegative(x => EmptyContainer.Create().MaxWidth(x), allowInfinity: true);
+        }
+        
+        [Test]
+        public void HeightValidatesValue()
+        {
+            AssertGuard.NotNegative(x => EmptyContainer.Create().Height(x));
+        }
+        
+        [Test]
+        public void MinHeightValidatesValue()
+        {
+            AssertGuard.NotNegative(x => EmptyContainer.Create().MinHeight(x));
+        }
+        
+        [Test]
+        public void MaxHeightValidatesValue()
+        {
+            AssertGuard.NotNegative(x => EmptyContainer.Create().MaxHeight(x), allowInfinity: true);
+        }
+        
+        [Test]
+        public void MaxWidthCanBeInfinite()
+        {
+            // infinity stands for no limit
+            
+            var container = EmptyContainer.Create();
+            container.MaxWidth(float.PositiveInfinity);
+            
+            var constrained = container.Child as Constrained;
+            Assert.That(constrained?.MaxWidth, Is.EqualTo(float.PositiveInfinity));
+        }
+
+        [Test]
+        public void MaxHeightCanBeInfinite()
+        {
+            // infinity stands for no limit
+            
+            var container = EmptyContainer.Create();
+            container.MaxHeight(float.PositiveInfinity);
+            
+            var constrained = container.Child as Constrained;
+            Assert.That(constrained?.MaxHeight, Is.EqualTo(float.PositiveInfinity));
         }
         
         #endregion

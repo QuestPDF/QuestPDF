@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Elements;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
@@ -20,6 +21,8 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public void Spacing(float value)
         {
+            Guard.NotNegative(value);
+            
             VerticalSpacing(value);
             HorizontalSpacing(value);
         }
@@ -30,9 +33,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public void VerticalSpacing(float value)
         {
-            if (value < 0)
-                throw new ArgumentOutOfRangeException(nameof(value), "The Grid vertical spacing cannot be negative.");
-            
+            Guard.NotNegative(value);
             Grid.VerticalSpacing = value;
         }
          
@@ -42,9 +43,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value"]/*' />
         public void HorizontalSpacing(float value)
         {
-            if (value < 0)
-                throw new ArgumentOutOfRangeException(nameof(value), "The Grid horizontal spacing cannot be negative.");
-            
+            Guard.NotNegative(value);
             Grid.HorizontalSpacing = value;
         }
         

@@ -55,7 +55,7 @@ public sealed class SvgImage : IDisposable
     }
 
     /// <summary>
-    /// Loads the SVG image from a stream.
+    /// Loads the SVG image from a text that contains the SVG content.
     /// <a href="https://www.questpdf.com/api-reference/image/svg.html">Learn more</a>
     /// </summary>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.remarks"]/*' />

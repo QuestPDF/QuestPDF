@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using NUnit.Framework;
 using QuestPDF.Elements.Text;
@@ -9,6 +10,30 @@ namespace QuestPDF.UnitTests;
 
 public class TextDescriptorTests
 {
+    [Test]
+    public void ParagraphSpacingOfSimpleTextValidatesValue()
+    {
+        AssertGuard.NotNegative(x => EmptyContainer.Create().Text("text").ParagraphSpacing(x));
+    }
+
+    [Test]
+    public void ParagraphSpacingOfRichTextValidatesValue()
+    {
+        AssertGuard.NotNegative(x => EmptyContainer.Create().Text(text => text.ParagraphSpacing(x)));
+    }
+
+    [Test]
+    public void ParagraphFirstLineIndentationOfSimpleTextValidatesValue()
+    {
+        AssertGuard.NotNegative(x => EmptyContainer.Create().Text("text").ParagraphFirstLineIndentation(x));
+    }
+
+    [Test]
+    public void ParagraphFirstLineIndentationOfRichTextValidatesValue()
+    {
+        AssertGuard.NotNegative(x => EmptyContainer.Create().Text(text => text.ParagraphFirstLineIndentation(x)));
+    }
+
     #region Obsolete Line And EmptyLine
 
     // The Line and EmptyLine methods are obsolete, but existing code must keep producing the same documents.

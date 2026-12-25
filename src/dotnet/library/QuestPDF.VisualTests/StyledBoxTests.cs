@@ -281,7 +281,7 @@ public class StyledBoxTests
                 .Height(100)
                 .Border(10)
                 .CornerRadius(10)
-                .BorderColor(Colors.Black.WithAlpha(0.5f))
+                .BorderColor(Colors.Black.WithOpacity(0.5f))
                 .Apply(configuration)
                 .Background(Colors.Blue.Lighten3);
         });
@@ -316,7 +316,7 @@ public class StyledBoxTests
                 .Width(200)
                 .Height(100)
                 .Border(10)
-                .BorderColor(Colors.Black.WithAlpha(0.5f))
+                .BorderColor(Colors.Black.WithOpacity(0.5f))
                 .BorderAlignmentInside()
                 .Background(Colors.Blue.Lighten3);
         });
@@ -331,7 +331,7 @@ public class StyledBoxTests
                 .Width(200)
                 .Height(100)
                 .Border(10)
-                .BorderColor(Colors.Black.WithAlpha(0.5f))
+                .BorderColor(Colors.Black.WithOpacity(0.5f))
                 .BorderAlignmentMiddle()
                 .Background(Colors.Blue.Lighten3);
         });
@@ -346,7 +346,7 @@ public class StyledBoxTests
                 .Width(200)
                 .Height(100)
                 .Border(10)
-                .BorderColor(Colors.Black.WithAlpha(0.5f))
+                .BorderColor(Colors.Black.WithOpacity(0.5f))
                 .BorderAlignmentOutside()
                 .Background(Colors.Blue.Lighten3);
         });
@@ -364,7 +364,7 @@ public class StyledBoxTests
                 .BorderTop(4)
                 .BorderRight(6)
                 .BorderBottom(8)
-                .BorderColor(Colors.Black.WithAlpha(0.5f))
+                .BorderColor(Colors.Black.WithOpacity(0.5f))
                 .Background(Colors.Grey.Lighten2);
         });
     }
@@ -377,7 +377,7 @@ public class StyledBoxTests
             container
                 .Width(200)
                 .Border(4)
-                .BorderColor(Colors.Black.WithAlpha(0.5f));
+                .BorderColor(Colors.Black.WithOpacity(0.5f));
         });
     }
 
@@ -389,7 +389,7 @@ public class StyledBoxTests
             container
                 .Width(200)
                 .BorderBottom(4)
-                .BorderColor(Colors.Black.WithAlpha(0.5f));
+                .BorderColor(Colors.Black.WithOpacity(0.5f));
         });
     }
 
@@ -401,7 +401,7 @@ public class StyledBoxTests
             container
                 .Height(100)
                 .BorderLeft(4)
-                .BorderColor(Colors.Black.WithAlpha(0.5f));
+                .BorderColor(Colors.Black.WithOpacity(0.5f));
         });
     }
 
@@ -414,7 +414,7 @@ public class StyledBoxTests
                 .Width(2)
                 .Height(100)
                 .Border(8)
-                .BorderColor(Colors.Black.WithAlpha(0.5f));
+                .BorderColor(Colors.Black.WithOpacity(0.5f));
         });
     }
 

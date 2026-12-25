@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
-using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Helpers;
 using QuestPDF.Skia;
 
@@ -50,22 +49,15 @@ static class StaticImageCache
         filePath = PathHelpers.ResolveResourceFilePath(filePath);
         
         using var imageData = SkData.FromFile(filePath);
-        return DecodeImage(imageData, isShared);
+        return DecodeImage(imageData, isShared, filePath);
     }
     
-    public static Image DecodeImage(SkData imageData, bool isShared)
+    public static Image DecodeImage(SkData imageData, bool isShared, string? filePath = null)
     {
-        try
-        {
-            var skImage = SkImage.FromData(imageData);
-            var image = new Image(skImage);
-            image.IsShared = isShared;
-            
-            return image;
-        }
-        catch
-        {
-            throw new DocumentComposeException("Cannot decode the provided image.");
-        }
+        var skImage = ImageDecoder.Decode(imageData, filePath);
+        var image = new Image(skImage);
+        image.IsShared = isShared;
+
+        return image;
     }
 }

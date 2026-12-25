@@ -218,6 +218,48 @@ namespace QuestPDF.UnitTests
         #endregion
         
         [Test]
+        public void PaddingValidatesValue()
+        {
+            AssertGuard.Finite(x => EmptyContainer.Create().Padding(x));
+        }
+
+        [Test]
+        public void PaddingHorizontalValidatesValue()
+        {
+            AssertGuard.Finite(x => EmptyContainer.Create().PaddingHorizontal(x));
+        }
+
+        [Test]
+        public void PaddingVerticalValidatesValue()
+        {
+            AssertGuard.Finite(x => EmptyContainer.Create().PaddingVertical(x));
+        }
+
+        [Test]
+        public void PaddingLeftValidatesValue()
+        {
+            AssertGuard.Finite(x => EmptyContainer.Create().PaddingLeft(x));
+        }
+
+        [Test]
+        public void PaddingTopValidatesValue()
+        {
+            AssertGuard.Finite(x => EmptyContainer.Create().PaddingTop(x));
+        }
+
+        [Test]
+        public void PaddingRightValidatesValue()
+        {
+            AssertGuard.Finite(x => EmptyContainer.Create().PaddingRight(x));
+        }
+
+        [Test]
+        public void PaddingBottomValidatesValue()
+        {
+            AssertGuard.Finite(x => EmptyContainer.Create().PaddingBottom(x));
+        }
+        
+        [Test]
         public void PaddingAppliesCorrectValues()
         {
             var container = EmptyContainer.Create();

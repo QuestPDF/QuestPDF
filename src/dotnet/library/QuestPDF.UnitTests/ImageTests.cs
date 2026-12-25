@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Text;
 using System.Linq;
 using System.Net.Mime;
 using System.Threading;
@@ -237,8 +238,8 @@ namespace QuestPDF.UnitTests
             var container = EmptyContainer.Create();
             var descriptor = container.Image(File.ReadAllBytes("Resources/photo.jpg"));
 
-            var exception = Assert.Throws<DocumentComposeException>(() => descriptor.WithRasterDpi(dpi));
-            Assert.That(exception.Message, Is.EqualTo("DPI value must be greater than 0."));
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() => descriptor.WithRasterDpi(dpi));
+            Assert.That(exception.Message, Does.StartWith("The WithRasterDpi value must be greater than zero. (Parameter 'dpi')"));
 
             // the image is not part of any generated document, so it is released manually
             ((Element)container).ReleaseDisposableChildren();
@@ -305,6 +306,169 @@ namespace QuestPDF.UnitTests
             Assert.That(location.Right, Is.EqualTo(300));
             Assert.That(location.Bottom, Is.EqualTo(52));
         }
+
+        #region File Cache
+
+        private static string CreateTemporaryFilePath(string extension)
+        {
+            return Path.Combine(Path.GetTempPath(), $"questpdf-test-{Guid.NewGuid():N}{extension}");
+        }
+
+        [Test]
+        public void ImageFileIsReadOnceAndKeptInMemory()
+        {
+            var filePath = CreateTemporaryFilePath(".jpg");
+            File.WriteAllBytes(filePath, Placeholders.Image(20, 10));
+
+            try
+            {
+                var first = StaticImageCache.LoadFromCache(filePath);
+                var second = StaticImageCache.LoadFromCache(filePath);
+                
+                Assert.That(second, Is.SameAs(first));
+            }
+            finally
+            {
+                File.Delete(filePath);
+            }
+        }
+
+        #endregion
+
+        #region SVG Files
+
+        private const string SvgCircle =
+            """
+            <svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">
+                <circle cx="100" cy="50" r="40" fill="#2196F3" />
+            </svg>
+            """;
+
+        private const string SvgContentMessage = "The provided image data is SVG content, but the Image method supports only raster images, such as PNG, JPEG or WebP. Please use the Svg method instead and pass the content as text, for example container.Svg(Encoding.UTF8.GetString(imageData)).";
+
+        // the format is recognized by the file name or by the content
+        [TestCase(".svg", SvgCircle)]
+        [TestCase(".SVG", SvgCircle)]
+        [TestCase(".svg", "incorrect content")]
+        [TestCase(".svg", "")]
+        [TestCase(".png", SvgCircle)]
+        [TestCase("", SvgCircle)]
+        public void SvgFileIsReportedWithGuidance(string extension, string content)
+        {
+            var filePath = CreateTemporaryFilePath(extension);
+            File.WriteAllText(filePath, content);
+
+            try
+            {
+                var expectedMessage = $"The image '{filePath}' is an SVG file, but the Image method supports only raster images, such as PNG, JPEG or WebP. Please use the Svg method instead, for example container.Svg(\"logo.svg\").";
+                
+                Assert.That(() => EmptyContainer.Create().Image(filePath), Throws.Exception.TypeOf<DocumentComposeException>().With.Message.EqualTo(expectedMessage));
+                Assert.That(() => Infrastructure.Image.FromFile(filePath), Throws.Exception.TypeOf<DocumentComposeException>().With.Message.EqualTo(expectedMessage));
+            }
+            finally
+            {
+                File.Delete(filePath);
+            }
+        }
+
+        [Test]
+        public void SvgContentIsReportedWithGuidance()
+        {
+            var content = Encoding.UTF8.GetBytes(SvgCircle);
+            const string expectedMessage = SvgContentMessage;
+            
+            Assert.That(() => EmptyContainer.Create().Image(content), Throws.Exception.TypeOf<DocumentComposeException>().With.Message.EqualTo(expectedMessage));
+            Assert.That(() => EmptyContainer.Create().Image(new MemoryStream(content)), Throws.Exception.TypeOf<DocumentComposeException>().With.Message.EqualTo(expectedMessage));
+            Assert.That(() => Infrastructure.Image.FromBinaryData(content), Throws.Exception.TypeOf<DocumentComposeException>().With.Message.EqualTo(expectedMessage));
+        }
+
+        // the exception recommends this conversion, so it has to work also for files saved with the byte order mark
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SvgContentConvertedToTextIsAcceptedBySvgMethod(bool withByteOrderMark)
+        {
+            var filePath = CreateTemporaryFilePath(".svg");
+            File.WriteAllText(filePath, SvgCircle, new UTF8Encoding(withByteOrderMark));
+
+            try
+            {
+                var imageData = File.ReadAllBytes(filePath);
+                Assert.That(() => EmptyContainer.Create().Image(imageData), Throws.Exception.With.Message.EqualTo(SvgContentMessage));
+                
+                var size = TestDocument.GetPdfSize(container => container.Svg(Encoding.UTF8.GetString(imageData)));
+                var expectedSize = TestDocument.GetPdfSize(container => container.Svg(filePath));
+                Assert.That(size, Is.EqualTo(expectedSize));
+            }
+            finally
+            {
+                File.Delete(filePath);
+            }
+        }
+
+        [Test]
+        public void SvgContentReturnedByDynamicImageIsReportedWithGuidance()
+        {
+            var document = Document.Create(document =>
+            {
+                document.Page(page => page.Content().Image((GenerateDynamicImageDelegate)(_ => Encoding.UTF8.GetBytes(SvgCircle))));
+            });
+
+            var exception = Assert.Catch(() => document.GeneratePdf());
+            Assert.That(exception?.ToString(), Does.Contain(SvgContentMessage));
+        }
+
+        [Test]
+        public void RasterImageWithSvgFileExtensionIsLoaded()
+        {
+            var filePath = CreateTemporaryFilePath(".svg");
+            File.WriteAllBytes(filePath, Placeholders.Image(20, 10));
+
+            try
+            {
+                using var image = Infrastructure.Image.FromFile(filePath);
+                Assert.That(image.Size.Width, Is.EqualTo(20));
+            }
+            finally
+            {
+                File.Delete(filePath);
+            }
+        }
+
+        [TestCase("<svg>", true)]
+        [TestCase("<svg/>", true)]
+        [TestCase("<svg\nwidth='10'>", true)]
+        [TestCase("<svg:svg xmlns:svg='http://www.w3.org/2000/svg'>", true)]
+        [TestCase("\uFEFF  \r\n\t<svg>", true)]
+        [TestCase("<?xml version='1.0'?><svg>", true)]
+        [TestCase("<?xml version='1.0'?>\n<!-- <html> -->\n<!-- Generator -->\n<svg>", true)]
+        [TestCase("<!DOCTYPE svg PUBLIC '-//W3C//DTD SVG 1.1//EN' [ <!ENTITY ns 'http://www.w3.org/'> ]><svg>", true)]
+        [TestCase("", false)]
+        [TestCase("   ", false)]
+        [TestCase("<", false)]
+        [TestCase("<svg", false)]
+        [TestCase("svg", false)]
+        [TestCase("<svgfoo>", false)]
+        [TestCase("<svg:rect>", false)]
+        [TestCase("<?xml version='1.0'", false)]
+        [TestCase("<!-- <svg>", false)]
+        [TestCase("<html><svg></svg></html>", false)]
+        [TestCase("<!DOCTYPE html><svg>", false)]
+        [TestCase("<?xml version='1.0'?><feed><svg></svg></feed>", false)]
+        public void SvgContentIsRecognizedByRootElement(string content, bool expected)
+        {
+            Assert.That(SvgFormatDetector.IsSvgContent(Encoding.UTF8.GetBytes(content)), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void MissingSvgFileIsReported()
+        {
+            var action = () => EmptyContainer.Create().Image("non-existing-file.svg");
+
+            Assert.That(action, Throws.Exception.TypeOf<FileNotFoundException>()
+                .With.Message.StartsWith("File not found under the provided relative path: non-existing-file.svg"));
+        }
+
+        #endregion
 
         #region Obsolete methods
 

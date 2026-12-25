@@ -164,8 +164,8 @@ namespace QuestPDF.UnitTests
             var container = EmptyContainer.Create();
             var descriptor = container.Image((GenerateDynamicImageDelegatePayload _) => null);
 
-            var exception = Assert.Throws<DocumentComposeException>(() => descriptor.WithRasterDpi(dpi));
-            Assert.That(exception!.Message, Is.EqualTo("DPI value must be greater than 0."));
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() => descriptor.WithRasterDpi(dpi));
+            Assert.That(exception!.Message, Does.StartWith("The WithRasterDpi value must be greater than zero. (Parameter 'dpi')"));
 
             // the image is not part of any generated document, so it is released manually
             ((Element)container).ReleaseDisposableChildren();

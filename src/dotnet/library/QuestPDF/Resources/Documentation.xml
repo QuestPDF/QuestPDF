@@ -45,6 +45,14 @@
         </remarks>
     </doc>
 
+    <doc for="border.thickness">
+        <param name="element">The container that the setting is applied to.</param>
+        <param name="thickness">The border thickness in points. To use another unit, convert the number, for example <c>1.Mm()</c>.</param>
+        <remarks>
+            The value is expressed in points, where 72 points equal 1 inch. To use another unit, convert the number, for example <c>2.Cm()</c>, <c>5.Mm()</c> or <c>0.5.Inch()</c>. The same conversions are available in the <see cref="QuestPDF.Infrastructure.Length" /> class, for example <c>Length.Cm(2)</c>.
+        </remarks>
+    </doc>
+
     <!-- SCALE -->
     
     <doc for="scale.remarks">
@@ -79,7 +87,7 @@
                 It defaults to <see cref="DocumentSettings">global document's settings</see>.
             </para>
             
-            <para>Supported formats: PNG, JPEG and WEBP.</para>
+            <para>Supported formats: PNG, JPEG and WEBP. To draw an SVG image, use the Svg method.</para>
         </remarks>
     </doc>
 

@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using QuestPDF.Elements;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
@@ -27,6 +28,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer OffsetX(this IContainer element, float value)
         {
+            Guard.Finite(value);
             return element.Offset(x: value);
         }
 
@@ -40,6 +42,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
         public static IContainer OffsetY(this IContainer element, float value)
         {
+            Guard.Finite(value);
             return element.Offset(y: value);
         }
 

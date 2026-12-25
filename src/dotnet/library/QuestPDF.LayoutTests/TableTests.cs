@@ -183,7 +183,7 @@ public class TableTests
 
                         // Seven rows in column 2. Only the first five overlap the spanning cell.
                         foreach (var i in Enumerable.Range(1, 7))
-                            table.Cell().Row((uint)i).Column(2).Mock($"line-{i}").SolidBlock(100, 100);
+                            table.Cell().Row(i).Column(2).Mock($"line-{i}").SolidBlock(100, 100);
                     });
             })
             .ExpectDrawResult(document =>

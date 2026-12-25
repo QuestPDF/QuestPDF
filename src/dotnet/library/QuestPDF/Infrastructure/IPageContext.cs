@@ -36,6 +36,7 @@ namespace QuestPDF.Infrastructure
         int CurrentPage { get; }
         void SetSectionPage(string name);
         DocumentLocation? GetLocation(string name);
+        IReadOnlyCollection<string> GetLocationNames();
         string GetDocumentLocationName(string locationName);
         
         void CaptureContentPosition(PageElementLocation location);

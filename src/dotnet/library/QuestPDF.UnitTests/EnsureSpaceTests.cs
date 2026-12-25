@@ -1,6 +1,7 @@
 ﻿using NUnit.Framework;
 using QuestPDF.Drawing;
 using QuestPDF.Elements;
+using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 using QuestPDF.UnitTests.TestEngine;
 
@@ -9,6 +10,12 @@ namespace QuestPDF.UnitTests
     [TestFixture]
     public class EnsureSpaceTests
     {
+        [Test]
+        public void EnsureSpaceValidatesMinHeight()
+        {
+            AssertGuard.NotNegative(x => EmptyContainer.Create().EnsureSpace(x));
+        }
+        
         [Test]
         public void Measure_ReturnsPartialRenderWithZeroSize_WhenChildReturnsWrap()
         {
