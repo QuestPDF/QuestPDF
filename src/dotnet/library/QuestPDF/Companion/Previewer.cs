@@ -10,7 +10,7 @@ namespace QuestPDF.Previewer;
 
 public static class PreviewerExtensions
 {
-    private const string ObsoleteMessage = "The Previewer application is no longer supprted. Please use a new QuestPDF Companion application by calling ShowInCompanion() or ShowInCompanionAsync() methods.";
+    private const string ObsoleteMessage = "The Previewer application is no longer supported. Please use a new QuestPDF Companion application by calling ShowInCompanion() or ShowInCompanionAsync() methods.";
     
     [Obsolete(ObsoleteMessage)]
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]

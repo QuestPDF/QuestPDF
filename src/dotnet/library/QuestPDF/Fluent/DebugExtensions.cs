@@ -42,7 +42,7 @@ namespace QuestPDF.Fluent
         /// <remarks>
         /// This debug element does not appear in the final PDF output.
         /// </remarks>
-        /// <param name="elementTraceText">Text visible somewhere in the "element trace" content identifying given document fragment.</param>
+        /// <param name="label">Text visible somewhere in the "element trace" content identifying given document fragment.</param>
         public static IContainer DebugPointer(this IContainer parent, string label)
         {
             return parent.DebugPointer(DebugPointerType.UserDefined, label);

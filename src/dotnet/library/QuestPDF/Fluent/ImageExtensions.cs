@@ -158,8 +158,11 @@ namespace QuestPDF.Fluent
         }
         
         /// <summary>
+        /// <para>
         /// Draws the image loaded from a file located at the provided path.
         /// <a href="https://www.questpdf.com/api-reference/image/basics.html">Learn more</a>
+        /// </para>
+        /// <para>The file is treated as a static resource: it may be read only once and kept in memory for as long as the application runs, so later changes to the file may not be visible. For an image that is different in each document, use the overload that takes a byte array or a stream.</para>
         /// </summary>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.remarks"]/*' />
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.descriptor"]/*' />

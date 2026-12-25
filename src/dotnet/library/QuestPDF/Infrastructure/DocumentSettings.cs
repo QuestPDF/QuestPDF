@@ -6,7 +6,7 @@ namespace QuestPDF.Infrastructure
     {
         public const int DefaultRasterDpi = 72;
 
-        [Obsolete("Please use the ConformanceLevel property instead.")]
+        [Obsolete("Please use the PDFA_Conformance property instead. Setting PdfA to true is the same as PDFA_Conformance = PDFA_Conformance.PDFA_3B.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         public bool PdfA
         {
@@ -22,7 +22,7 @@ namespace QuestPDF.Infrastructure
 
         /// <summary>
         /// Gets or sets the conformance level for PDF/UA (Universal Accessibility) compliance.
-        /// Warning: this setting makes the document non-reproducable.
+        /// Warning: this setting makes the document non-reproducible.
         /// </summary>
         public PDFUA_Conformance PDFUA_Conformance { get; set; } = PDFUA_Conformance.None;
         

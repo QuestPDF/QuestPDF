@@ -135,7 +135,7 @@ namespace QuestPDF.Fluent
         }
 
         /// <summary>
-        /// Aligns items horizontally to the left right.
+        /// Aligns items horizontally to the right side.
         /// </summary>
         public void AlignRight()
         {

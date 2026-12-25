@@ -249,7 +249,7 @@ namespace QuestPDF.Fluent
         }
         
         /// <summary>
-        /// Applies a default text style to all <see cref="MediaTypeNames.Text">Text</see> elements within the page set.
+        /// Applies a default text style to all <see cref="TextExtensions.Text(IContainer, string)">Text</see> elements within the page set.
         /// </summary>
         /// <remarks>
         /// Use this method to achieve consistent text styling across entire document.

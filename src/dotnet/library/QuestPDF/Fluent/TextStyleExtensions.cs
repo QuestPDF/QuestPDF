@@ -293,7 +293,7 @@ namespace QuestPDF.Fluent
 
         #region Fallback
         
-        [Obsolete("This setting is not supported since the 2024.3 version. Please use the FontFamilyFallback method or rely on the new automated fallback mechanism.")]
+        [Obsolete("This setting is not supported since the 2024.3 version. Please list the fallback fonts after the primary font in the FontFamily method, for example FontFamily(\"Lato\", \"Noto Sans\"), or rely on the automated fallback mechanism.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static TextStyle Fallback(this TextStyle style, TextStyle? value = null)
@@ -310,7 +310,7 @@ namespace QuestPDF.Fluent
             return style.FontFamily(targetFontFamilies);
         }
         
-        [Obsolete("This setting is not supported since the 2024.3 version. Please use the FontFamilyFallback method or rely on the new automated fallback mechanism.")]
+        [Obsolete("This setting is not supported since the 2024.3 version. Please list the fallback fonts after the primary font in the FontFamily method, for example FontFamily(\"Lato\", \"Noto Sans\"), or rely on the automated fallback mechanism.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static TextStyle Fallback(this TextStyle style, Func<TextStyle, TextStyle> handler)

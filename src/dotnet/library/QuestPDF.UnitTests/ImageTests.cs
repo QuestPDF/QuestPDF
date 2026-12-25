@@ -306,6 +306,34 @@ namespace QuestPDF.UnitTests
             Assert.That(location.Bottom, Is.EqualTo(52));
         }
 
+        #region File Cache
+
+        private static string CreateTemporaryFilePath(string extension)
+        {
+            return Path.Combine(Path.GetTempPath(), $"questpdf-test-{Guid.NewGuid():N}{extension}");
+        }
+
+        [Test]
+        public void ImageFileIsReadOnceAndKeptInMemory()
+        {
+            var filePath = CreateTemporaryFilePath(".jpg");
+            File.WriteAllBytes(filePath, Placeholders.Image(20, 10));
+
+            try
+            {
+                var first = StaticImageCache.LoadFromCache(filePath);
+                var second = StaticImageCache.LoadFromCache(filePath);
+                
+                Assert.That(second, Is.SameAs(first));
+            }
+            finally
+            {
+                File.Delete(filePath);
+            }
+        }
+
+        #endregion
+
         #region Obsolete methods
 
         [Test]
