@@ -268,6 +268,28 @@ public class ObsoleteUnitOverloadTests
     #region Border
 
     [Test]
+    public void BorderMethodsAcceptOriginalArgumentName()
+    {
+        // the argument has been renamed to thickness, code that uses the original name still compiles
+        var container = EmptyContainer.Create();
+
+        container
+            .Border(value: 1)
+            .BorderVertical(value: 2)
+            .BorderHorizontal(value: 3)
+            .BorderLeft(value: 4)
+            .BorderRight(value: 5)
+            .BorderTop(value: 6)
+            .BorderBottom(value: 7);
+
+        var box = (StyledBox)container.Child;
+        Assert.That(box.BorderLeft, Is.EqualTo(4));
+        Assert.That(box.BorderRight, Is.EqualTo(5));
+        Assert.That(box.BorderTop, Is.EqualTo(6));
+        Assert.That(box.BorderBottom, Is.EqualTo(7));
+    }
+
+    [Test]
     public void BorderOfAllSidesIsConvertedToPoints()
     {
         var container = EmptyContainer.Create();

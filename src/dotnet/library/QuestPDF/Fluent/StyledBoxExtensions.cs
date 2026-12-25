@@ -11,10 +11,11 @@ namespace QuestPDF.Fluent
         /// <summary>
         /// Sets a uniform border around the container with the specified thickness and color.
         /// </summary>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="colorParam"]/*' />
-        public static IContainer Border(this IContainer element, float all, Color color)
+        public static IContainer Border(this IContainer element, float thickness, Color color)
         {
-            return element.Border(left: all, top: all, right: all, bottom: all).BorderColor(color);
+            return element.Border(left: thickness, top: thickness, right: thickness, bottom: thickness).BorderColor(color);
         }
         
         /// <summary>
@@ -92,88 +93,90 @@ namespace QuestPDF.Fluent
         /// Sets a uniform border (all edges) for its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer Border(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer Border(this IContainer element, float thickness)
         {
-            return element.Border(top: value, bottom: value, left: value, right: value);
+            return element.Border(top: thickness, bottom: thickness, left: thickness, right: thickness);
         }
         
         /// <summary>
         /// Sets a vertical border (left and right) for its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer BorderVertical(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer BorderVertical(this IContainer element, float thickness)
         {
-            return element.Border(left: value, right: value);
+            return element.Border(left: thickness, right: thickness);
         }
         
         /// <summary>
         /// Sets a horizontal border (top and bottom) for its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer BorderHorizontal(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer BorderHorizontal(this IContainer element, float thickness)
         {
-            return element.Border(top: value, bottom: value);
+            return element.Border(top: thickness, bottom: thickness);
         }
         
         /// <summary>
         /// Sets a border on the left side of its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer BorderLeft(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer BorderLeft(this IContainer element, float thickness)
         {
-            return element.Border(left: value);
+            return element.Border(left: thickness);
         }
         
         /// <summary>
         /// Sets a border on the right side of its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer BorderRight(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer BorderRight(this IContainer element, float thickness)
         {
-            return element.Border(right: value);
+            return element.Border(right: thickness);
         }
         
         /// <summary>
         /// Sets a border on the top side of its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer BorderTop(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer BorderTop(this IContainer element, float thickness)
         {
-            return element.Border(top: value);
+            return element.Border(top: thickness);
         }
         
         /// <summary>
         /// Sets a border on the bottom side of its content.
         /// <a href="https://www.questpdf.com/api-reference/border.html">Learn more</a>
         /// </summary>        
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.value.container"]/*' />
-        public static IContainer BorderBottom(this IContainer element, float value)
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="border.thickness"]/*' />
+        public static IContainer BorderBottom(this IContainer element, float thickness)
         {
-            return element.Border(bottom: value);
+            return element.Border(bottom: thickness);
         }
         
         #region Obsolete
+        
+        // These overloads keep their original argument names and the optional unit, so that calls such as Border(value: 5) still compile.
         
         /// <inheritdoc cref="Border(IContainer, float)" />
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "Border(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer Border(this IContainer element, float value, Unit unit)
+        public static IContainer Border(this IContainer element, float value, Unit unit = Unit.Point)
         {
-            return element.Border(value: value.ToPoints(unit));
+            return element.Border(thickness: value.ToPoints(unit));
         }
         
         /// <inheritdoc cref="BorderVertical(IContainer, float)" />
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderVertical(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer BorderVertical(this IContainer element, float value, Unit unit)
+        public static IContainer BorderVertical(this IContainer element, float value, Unit unit = Unit.Point)
         {
             return element.BorderVertical(value.ToPoints(unit));
         }
@@ -182,7 +185,7 @@ namespace QuestPDF.Fluent
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderHorizontal(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer BorderHorizontal(this IContainer element, float value, Unit unit)
+        public static IContainer BorderHorizontal(this IContainer element, float value, Unit unit = Unit.Point)
         {
             return element.BorderHorizontal(value.ToPoints(unit));
         }
@@ -191,7 +194,7 @@ namespace QuestPDF.Fluent
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderLeft(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer BorderLeft(this IContainer element, float value, Unit unit)
+        public static IContainer BorderLeft(this IContainer element, float value, Unit unit = Unit.Point)
         {
             return element.BorderLeft(value.ToPoints(unit));
         }
@@ -200,7 +203,7 @@ namespace QuestPDF.Fluent
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderRight(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer BorderRight(this IContainer element, float value, Unit unit)
+        public static IContainer BorderRight(this IContainer element, float value, Unit unit = Unit.Point)
         {
             return element.BorderRight(value.ToPoints(unit));
         }
@@ -209,7 +212,7 @@ namespace QuestPDF.Fluent
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderTop(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer BorderTop(this IContainer element, float value, Unit unit)
+        public static IContainer BorderTop(this IContainer element, float value, Unit unit = Unit.Point)
         {
             return element.BorderTop(value.ToPoints(unit));
         }
@@ -218,7 +221,7 @@ namespace QuestPDF.Fluent
         [Obsolete(UnitExtensions.ObsoleteOverloadMessage + "BorderBottom(1.Mm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
-        public static IContainer BorderBottom(this IContainer element, float value, Unit unit)
+        public static IContainer BorderBottom(this IContainer element, float value, Unit unit = Unit.Point)
         {
             return element.BorderBottom(value.ToPoints(unit));
         }
