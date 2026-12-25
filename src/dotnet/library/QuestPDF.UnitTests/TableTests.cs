@@ -166,8 +166,10 @@ public class TableTests
         Assert.That(cell.Column, Is.EqualTo(2));
     }
 
-    [Test]
-    public void CellRowCannotBeZero()
+    [TestCase(0)]
+    [TestCase(-1)]
+    [TestCase(int.MinValue)]
+    public void CellRowCannotBeSmallerThanOne(int value)
     {
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
@@ -176,15 +178,17 @@ public class TableTests
                 .Table(table =>
                 {
                     table.Columns(columns => columns.Flex());
-                    table.Cell().Row(0);
+                    table.Cell().Row(value);
                 });
         });
 
-        Assert.That(exception?.Message, Is.EqualTo("The cell row position cannot be 0. Rows are numbered starting with 1. To let the table choose the row, do not call the Row method. (Parameter 'value')"));
+        Assert.That(exception?.Message, Is.EqualTo("The cell row position must be 1 or greater. Rows are numbered starting with 1. To let the table choose the row, do not call the Row method. (Parameter 'value')"));
     }
 
-    [Test]
-    public void CellColumnCannotBeZero()
+    [TestCase(0)]
+    [TestCase(-1)]
+    [TestCase(int.MinValue)]
+    public void CellColumnCannotBeSmallerThanOne(int value)
     {
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
@@ -193,11 +197,11 @@ public class TableTests
                 .Table(table =>
                 {
                     table.Columns(columns => columns.Flex());
-                    table.Cell().Column(0);
+                    table.Cell().Column(value);
                 });
         });
 
-        Assert.That(exception?.Message, Is.EqualTo("The cell column position cannot be 0. Columns are numbered starting with 1. To let the table choose the column, do not call the Column method. (Parameter 'value')"));
+        Assert.That(exception?.Message, Is.EqualTo("The cell column position must be 1 or greater. Columns are numbered starting with 1. To let the table choose the column, do not call the Column method. (Parameter 'value')"));
     }
 
     #endregion
@@ -230,8 +234,10 @@ public class TableTests
         Assert.That(cell.ColumnSpan, Is.EqualTo(2));
     }
 
-    [Test]
-    public void CellRowSpanCannotBeZero()
+    [TestCase(0)]
+    [TestCase(-1)]
+    [TestCase(int.MinValue)]
+    public void CellRowSpanCannotBeSmallerThanOne(int value)
     {
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
@@ -240,15 +246,17 @@ public class TableTests
                 .Table(table =>
                 {
                     table.Columns(columns => columns.Flex());
-                    table.Cell().RowSpan(0);
+                    table.Cell().RowSpan(value);
                 });
         });
 
-        Assert.That(exception?.Message, Is.EqualTo("The cell row span cannot be 0. A cell spans at least one row. (Parameter 'value')"));
+        Assert.That(exception?.Message, Is.EqualTo("The cell row span must be 1 or greater. A cell spans at least one row. (Parameter 'value')"));
     }
 
-    [Test]
-    public void CellColumnSpanCannotBeZero()
+    [TestCase(0)]
+    [TestCase(-1)]
+    [TestCase(int.MinValue)]
+    public void CellColumnSpanCannotBeSmallerThanOne(int value)
     {
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
@@ -257,12 +265,82 @@ public class TableTests
                 .Table(table =>
                 {
                     table.Columns(columns => columns.Flex());
-                    table.Cell().ColumnSpan(0);
+                    table.Cell().ColumnSpan(value);
                 });
         });
 
-        Assert.That(exception?.Message, Is.EqualTo("The cell column span cannot be 0. A cell spans at least one column. (Parameter 'value')"));
+        Assert.That(exception?.Message, Is.EqualTo("The cell column span must be 1 or greater. A cell spans at least one column. (Parameter 'value')"));
     }
+
+    #endregion
+
+    #region Cell Position And Span Given As Variables
+
+    [Test]
+    public void CellPositionAndSpanAcceptIntegerVariables()
+    {
+        var cells = new List<TableCell>();
+        var descriptor = new TableCellDescriptor(cells);
+
+        // a loop counter or a collection index is an int, so it should be accepted without a cast
+        var row = 3;
+        var column = 2;
+        var rowSpan = 4;
+        var columnSpan = 5;
+        
+        descriptor.Cell().Row(row).Column(column).RowSpan(rowSpan).ColumnSpan(columnSpan);
+
+        var cell = cells.Single();
+        Assert.That(cell.Row, Is.EqualTo(3));
+        Assert.That(cell.Column, Is.EqualTo(2));
+        Assert.That(cell.RowSpan, Is.EqualTo(4));
+        Assert.That(cell.ColumnSpan, Is.EqualTo(5));
+    }
+
+#pragma warning disable CS0618
+    [Test]
+    public void ObsoleteUnsignedIntegerOverloadsStillConfigureCell()
+    {
+        var cells = new List<TableCell>();
+        var descriptor = new TableCellDescriptor(cells);
+
+        uint row = 3;
+        uint column = 2;
+        uint rowSpan = 4;
+        uint columnSpan = 5;
+        
+        descriptor.Cell().Row(row).Column(column).RowSpan(rowSpan).ColumnSpan(columnSpan);
+
+        var cell = cells.Single();
+        Assert.That(cell.Row, Is.EqualTo(3));
+        Assert.That(cell.Column, Is.EqualTo(2));
+        Assert.That(cell.RowSpan, Is.EqualTo(4));
+        Assert.That(cell.ColumnSpan, Is.EqualTo(5));
+    }
+
+    [Test]
+    public void ObsoleteUnsignedIntegerOverloadsRejectZero()
+    {
+        uint zero = 0;
+        var cell = new TableCellDescriptor(new List<TableCell>()).Cell();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => cell.Row(zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() => cell.Column(zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() => cell.RowSpan(zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() => cell.ColumnSpan(zero));
+    }
+
+    [Test]
+    public void ObsoleteUnsignedIntegerOverloadsLimitValuesBeyondIntRange()
+    {
+        var cells = new List<TableCell>();
+        var descriptor = new TableCellDescriptor(cells);
+
+        descriptor.Cell().Row(uint.MaxValue);
+
+        Assert.That(cells.Single().Row, Is.EqualTo(int.MaxValue));
+    }
+#pragma warning restore CS0618
 
     #endregion
 }
