@@ -4,9 +4,11 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
 using QuestPDF.Qpdf;
 
 namespace QuestPDF.Fluent;
@@ -16,226 +18,6 @@ namespace QuestPDF.Fluent;
 /// </summary>
 public sealed class DocumentOperation
 {
-    /// <summary>
-    /// Represents configuration options for applying an overlay or underlay to a PDF document using qpdf.
-    /// </summary>
-    public sealed class LayerConfiguration
-    {
-        /// <summary>
-        /// The file path of the overlay or underlay PDF file to be used.
-        /// To pass the file from memory, use <see cref="FileContent"/> instead.
-        /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
-        public string? FilePath { get; set; }
-
-        /// <summary>
-        /// The overlay or underlay PDF file, passed from memory instead of <see cref="FilePath"/>.
-        /// Don't change the array before the operation is saved.
-        /// </summary>
-        public byte[]? FileContent { get; set; }
-
-        /// <summary>
-        /// Specifies the range of pages in the output document where the overlay or underlay will be applied.
-        /// If not specified, the overlay or underlay is applied to all output pages.
-        /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
-        public string? TargetPages { get; set; }
-
-        /// <summary>
-        /// Specifies the range of pages in the overlay or underlay file to be used initially, each page once.
-        /// When neither this property nor <see cref="RepeatSourcePages"/> is set, all pages of the overlay or underlay file are used in sequence, each once,
-        /// except that a one-page file repeats on every target page, so for example a one-page watermark covers every page.
-        /// When only <see cref="RepeatSourcePages"/> is set, no pages are used initially.
-        /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
-        public string? SourcePages { get; set; }
-
-        /// <summary>
-        /// Specifies an optional range of pages in the overlay or underlay file that will repeat after the initial source pages are exhausted.
-        /// Useful for repeating certain pages of the overlay or underlay file across multiple pages of the output.
-        /// When <see cref="SourcePages"/> is not set, only these pages are used, for example to draw a single page of the overlay or underlay file on every target page.
-        /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
-        public string? RepeatSourcePages { get; set; }
-
-        /// <summary>
-        /// The password for the overlay or underlay PDF file, if it is password-protected. Optional.
-        /// </summary>
-        public string? Password { get; set; }
-    }
-
-    public enum DocumentAttachmentRelationship
-    {
-        /// <summary>
-        /// Indicates data files relevant to the document (e.g., supporting datasets or data tables).
-        /// </summary>
-        Data,
-        
-        /// <summary>
-        /// Represents a source file directly used to create the document.
-        /// </summary>
-        Source,
-        
-        /// <summary>
-        /// An alternative representation of the document content (e.g., XML, HTML).
-        /// </summary>
-        Alternative,
-        
-        /// <summary>
-        /// A file supplementing the content, like additional resources.
-        /// </summary>
-        Supplement,
-        
-        /// <summary>
-        /// No specific relationship is defined.
-        /// </summary>
-        Unspecified
-    }
-    
-    public sealed class DocumentAttachment
-    {
-        /// <summary>
-        /// Sets the key for the attachment, specific to the PDF format.
-        /// Defaults to the file name without its path, or to <see cref="AttachmentName"/> when <see cref="FileContent"/> is used.
-        /// </summary>
-        public string? Key { get; set; }
-    
-        /// <summary>
-        /// The file path of the attachment. Ensure that the specified file exists.
-        /// To pass the file from memory, use <see cref="FileContent"/> instead.
-        /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
-        public string? FilePath { get; set; }
-
-        /// <summary>
-        /// The attachment, passed from memory instead of <see cref="FilePath"/>.
-        /// Requires <see cref="AttachmentName"/>. The creation and modification dates default to the current time.
-        /// The array is read only when the operation is saved, so don't change it before then.
-        /// </summary>
-        public byte[]? FileContent { get; set; }
-
-        /// <summary>
-        /// Specifies the display name for the attachment.
-        /// This name is typically shown to the user and used by most graphical PDF viewers when saving the file.
-        /// Defaults to the file name without its path. Required, and must not be empty, when <see cref="FileContent"/> is used.
-        /// </summary>
-        public string? AttachmentName { get; set; }
-    
-        /// <summary>
-        /// Specifies the creation date of the attachment. 
-        /// Defaults to the file's creation time.
-        /// </summary>
-        public DateTime? CreationDate { get; set; }
-    
-        /// <summary>
-        /// Specifies the modification date of the attachment.
-        /// Defaults to the file's last modified time.
-        /// </summary>
-        public DateTime? ModificationDate { get; set; }
-    
-        /// <summary>
-        /// Specifies the MIME type of the attachment, such as "text/plain", "application/pdf", "image/png", etc.
-        /// Defaults to the type matching the file extension, or to "application/octet-stream" when the extension is unknown.
-        /// </summary>
-        public string? MimeType { get; set; }
-    
-        /// <summary>
-        /// Sets a description for the attachment, which may be displayed by some PDF viewers.
-        /// </summary>
-        public string? Description { get; set; }
-    
-        /// <summary>
-        /// Indicates whether to replace an existing attachment with the same key.
-        /// If false, an exception is thrown if an attachment with the same key already exists.
-        /// </summary>
-        public bool Replace { get; set; } = true;
-        
-        /// <summary>
-        /// Specifies the relationship of the embedded file to the document for PDF/A-3b compliance.
-        /// </summary>
-        public DocumentAttachmentRelationship? Relationship { get; set; } = null;
-    }
-
-    public class EncryptionBase
-    {
-        /// <summary>
-        /// The user password for the PDF, allowing restricted access based on encryption settings. 
-        /// May be left null to enable opening the PDF without a password, though this may restrict certain operations.
-        /// With 256-bit encryption, it may take at most 127 bytes in the UTF-8 encoding, which is 127 characters of plain English text.
-        /// </summary>
-        public string? UserPassword { get; set; }
-        
-        /// <summary>
-        /// The owner password for the PDF, granting full access to all document features. This property is required.
-        /// An empty owner password is considered insecure, as is using the same value for both user and owner passwords.
-        /// With 256-bit encryption, it may take at most 127 bytes in the UTF-8 encoding, which is 127 characters of plain English text.
-        /// </summary>
-        public string OwnerPassword { get; set; }
-    }
-    
-    public sealed class Encryption40Bit : EncryptionBase
-    {
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.annotation"]/*' />
-        public bool AllowAnnotation { get; set; } = true;
-        
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.contentExtraction"]/*' />
-        public bool AllowContentExtraction { get; set; } = true;
-        
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.modification"]/*' />
-        public bool AllowModification { get; set; } = true;
-
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.printing"]/*' />
-        public bool AllowPrinting { get; set; } = true;
-    }
-
-    public sealed class Encryption128Bit : EncryptionBase
-    {
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.annotation"]/*' />
-        public bool AllowAnnotation { get; set; } = true;
-    
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.assembly"]/*' />
-        public bool AllowAssembly { get; set; } = true;
-    
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.contentExtraction"]/*' />
-        public bool AllowContentExtraction { get; set; } = true;
-    
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.fillingForms"]/*' />
-        public bool AllowFillingForms { get; set; } = true;
-
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.modification"]/*' />
-        public bool AllowModification { get; set; } = true;
-
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.printing"]/*' />
-        public bool AllowPrinting { get; set; } = true;
-    
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.encryptMetadata"]/*' />
-        public bool EncryptMetadata { get; set; } = true;
-    }
-
-    public sealed class Encryption256Bit : EncryptionBase
-    {
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.annotation"]/*' />
-        public bool AllowAnnotation { get; set; } = true;
-    
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.assembly"]/*' />
-        public bool AllowAssembly { get; set; } = true;
-    
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.contentExtraction"]/*' />
-        public bool AllowContentExtraction { get; set; } = true;
-    
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.fillingForms"]/*' />
-        public bool AllowFillingForms { get; set; } = true;
-
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.modification"]/*' />
-        public bool AllowModification { get; set; } = true;
-
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.printing"]/*' />
-        public bool AllowPrinting { get; set; } = true;
-    
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.encryptMetadata"]/*' />
-        public bool EncryptMetadata { get; set; } = true;
-    }
-    
     internal JobConfiguration Configuration { get; private set; }
     private List<string> MetadataExtensions { get; } = new();
 
@@ -409,17 +191,18 @@ public sealed class DocumentOperation
     /// Applies an underlay to the document using the specified configuration.
     /// The underlay pages are drawn beneath the target pages in the output file, potentially obscured by the original content.
     /// Unless the underlay pages are selected, a one-page underlay covers every target page, and a longer one is applied page by page, each page once.
+    /// The method can be called several times. Each call adds one more underlay, drawn on top of the underlays added before it and still beneath the original content.
     /// </summary>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     [OverloadResolutionPriority(1)]
-    public DocumentOperation Underlay(LayerConfiguration configuration)
+    public DocumentOperation AddUnderlay(DocumentOverlay configuration)
     {
         if (configuration == null)
             throw new ArgumentNullException(nameof(configuration));
 
         Configuration.Underlay ??= new List<JobConfiguration.LayerConfiguration>();
 
-        Configuration.Underlay.Add(CreateLayer(configuration, nameof(Underlay)));
+        Configuration.Underlay.Add(CreateLayer(configuration, nameof(AddUnderlay)));
 
         return this;
     }
@@ -427,49 +210,52 @@ public sealed class DocumentOperation
     /// <summary>
     /// Draws the pages of the specified PDF file beneath the pages of the document, where they may be obscured by the original content.
     /// A one-page underlay covers every page. A longer one is applied page by page, each page once: its first page beneath the first page of the document, and so on.
-    /// To select the underlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="LayerConfiguration"/>.
+    /// The method can be called several times. Each call adds one more underlay, drawn on top of the underlays added before it and still beneath the original content.
+    /// To select the underlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="DocumentOverlay"/>.
     /// </summary>
     /// <param name="filePath">The path to the PDF file to draw beneath the pages.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
-    public DocumentOperation Underlay(string filePath)
+    public DocumentOperation AddUnderlay(string filePath)
     {
         if (filePath == null)
             throw new ArgumentNullException(nameof(filePath));
 
-        return Underlay(new LayerConfiguration { FilePath = filePath });
+        return AddUnderlay(new DocumentOverlay { FilePath = filePath });
     }
 
     /// <summary>
     /// Draws the pages of a PDF file in memory beneath the pages of the document, where they may be obscured by the original content.
     /// A one-page underlay covers every page. A longer one is applied page by page, each page once: its first page beneath the first page of the document, and so on.
-    /// To select the underlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="LayerConfiguration"/>.
+    /// The method can be called several times. Each call adds one more underlay, drawn on top of the underlays added before it and still beneath the original content.
+    /// To select the underlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="DocumentOverlay"/>.
     /// </summary>
     /// <param name="fileContent">The PDF file to draw beneath the pages. Don't change the array before the operation is saved.</param>
-    public DocumentOperation Underlay(byte[] fileContent)
+    public DocumentOperation AddUnderlay(byte[] fileContent)
     {
         if (fileContent == null)
             throw new ArgumentNullException(nameof(fileContent));
 
         ValidatePdfFileContent(fileContent, nameof(fileContent));
 
-        return Underlay(new LayerConfiguration { FileContent = fileContent });
+        return AddUnderlay(new DocumentOverlay { FileContent = fileContent });
     }
 
     /// <summary>
     /// Applies an overlay to the document using the specified configuration.
     /// The overlay pages are drawn on top of the target pages in the output file, potentially obscuring the original content.
     /// Unless the overlay pages are selected, a one-page overlay, such as a watermark, covers every target page, and a longer one is applied page by page, each page once.
+    /// The method can be called several times. Each call adds one more overlay, drawn on top of the overlays added before it.
     /// </summary>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     [OverloadResolutionPriority(1)]
-    public DocumentOperation Overlay(LayerConfiguration configuration)
+    public DocumentOperation AddOverlay(DocumentOverlay configuration)
     {
         if (configuration == null)
             throw new ArgumentNullException(nameof(configuration));
 
         Configuration.Overlay ??= new List<JobConfiguration.LayerConfiguration>();
 
-        Configuration.Overlay.Add(CreateLayer(configuration, nameof(Overlay)));
+        Configuration.Overlay.Add(CreateLayer(configuration, nameof(AddOverlay)));
 
         return this;
     }
@@ -477,36 +263,38 @@ public sealed class DocumentOperation
     /// <summary>
     /// Draws the pages of the specified PDF file on top of the pages of the document, where they may obscure the original content.
     /// A one-page overlay, such as a watermark, covers every page. A longer one is applied page by page, each page once: its first page on top of the first page of the document, and so on.
-    /// To select the overlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="LayerConfiguration"/>.
+    /// The method can be called several times. Each call adds one more overlay, drawn on top of the overlays added before it.
+    /// To select the overlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="DocumentOverlay"/>.
     /// </summary>
     /// <param name="filePath">The path to the PDF file to draw on top of the pages.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
-    public DocumentOperation Overlay(string filePath)
+    public DocumentOperation AddOverlay(string filePath)
     {
         if (filePath == null)
             throw new ArgumentNullException(nameof(filePath));
 
-        return Overlay(new LayerConfiguration { FilePath = filePath });
+        return AddOverlay(new DocumentOverlay { FilePath = filePath });
     }
 
     /// <summary>
     /// Draws the pages of a PDF file in memory on top of the pages of the document, where they may obscure the original content.
     /// A one-page overlay, such as a watermark, covers every page. A longer one is applied page by page, each page once: its first page on top of the first page of the document, and so on.
-    /// To select the overlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="LayerConfiguration"/>.
+    /// The method can be called several times. Each call adds one more overlay, drawn on top of the overlays added before it.
+    /// To select the overlay pages or the target pages, or to pass a password, use the overload that takes a <see cref="DocumentOverlay"/>.
     /// </summary>
     /// <param name="fileContent">The PDF file to draw on top of the pages. Don't change the array before the operation is saved.</param>
-    public DocumentOperation Overlay(byte[] fileContent)
+    public DocumentOperation AddOverlay(byte[] fileContent)
     {
         if (fileContent == null)
             throw new ArgumentNullException(nameof(fileContent));
 
         ValidatePdfFileContent(fileContent, nameof(fileContent));
 
-        return Overlay(new LayerConfiguration { FileContent = fileContent });
+        return AddOverlay(new DocumentOverlay { FileContent = fileContent });
     }
 
     // qpdf picks the layer pages with three settings: "to" (TargetPages, the document pages that get the layer),
-    // "from" (SourcePages, layer pages used once each, in order) and "repeat" (RepeatSourcePages, layer pages cycled
+    // "from" (SourcePages, layer pages used once each, in order) and "repeat" (RepeatingSourcePages, layer pages cycled
     // after the "from" pages run out). Its defaults use every layer page once and then stop. That suits page-for-page
     // layers, such as a filled form laid over the matching pages, but not the most common case: a one-page stamp or
     // background that should cover the whole document. So when SourcePages is not set, the two rules below change
@@ -514,16 +302,16 @@ public sealed class DocumentOperation
     //
     // useQpdfPageDefaults turns both rules off. Only the obsolete OverlayFile and UnderlayFile methods set it,
     // to keep the behaviour they were released with.
-    private JobConfiguration.LayerConfiguration CreateLayer(LayerConfiguration configuration, string methodName, bool useQpdfPageDefaults = false)
+    private JobConfiguration.LayerConfiguration CreateLayer(DocumentOverlay configuration, string methodName, bool useQpdfPageDefaults = false)
     {
         ValidateInputSource(configuration.FilePath, configuration.FileContent);
 
         if (configuration.FileContent != null)
-            ValidatePdfFileContent(configuration.FileContent, nameof(LayerConfiguration.FileContent));
+            ValidatePdfFileContent(configuration.FileContent, nameof(DocumentOverlay.FileContent));
 
-        PageSelectorValidator.Validate(configuration.TargetPages, nameof(LayerConfiguration.TargetPages));
-        PageSelectorValidator.Validate(configuration.SourcePages, nameof(LayerConfiguration.SourcePages));
-        PageSelectorValidator.Validate(configuration.RepeatSourcePages, nameof(LayerConfiguration.RepeatSourcePages));
+        PageSelectorValidator.Validate(configuration.TargetPages, nameof(DocumentOverlay.TargetPages));
+        PageSelectorValidator.Validate(configuration.SourcePages, nameof(DocumentOverlay.SourcePages));
+        PageSelectorValidator.Validate(configuration.RepeatingSourcePages, nameof(DocumentOverlay.RepeatingSourcePages));
 
         // the rules apply only when the caller has not selected the layer pages
         var choosesSourcePages = configuration.SourcePages == null && !useQpdfPageDefaults;
@@ -533,13 +321,13 @@ public sealed class DocumentOperation
         // - a one-page watermark, "DRAFT" stamp or page background: it covers every page, not only the first one.
         // A longer layer file keeps qpdf's rule, each page once, so a page-for-page layer, such as a filled form
         // followed by more pages, never puts its last page on pages it was not made for.
-        var repeatsSinglePage = choosesSourcePages && configuration.RepeatSourcePages == null;
+        var repeatsSinglePage = choosesSourcePages && configuration.RepeatingSourcePages == null;
 
-        // Rule 2, only RepeatSourcePages selected: only the repeated pages are used (an empty "from" means no initial pages).
+        // Rule 2, only RepeatingSourcePages selected: only the repeated pages are used (an empty "from" means no initial pages).
         // qpdf alone would first use every layer page once and only then start repeating. Helps with:
-        // - a file holding several page designs: RepeatSourcePages = "3" draws its third page on every target page,
+        // - a file holding several page designs: RepeatingSourcePages = "3" draws its third page on every target page,
         //   instead of pages 1, 2 and 3 followed by page 3 on the rest.
-        var repeatedPagesOnly = choosesSourcePages && configuration.RepeatSourcePages != null;
+        var repeatedPagesOnly = choosesSourcePages && configuration.RepeatingSourcePages != null;
 
         var file = GetInputFile(configuration.FilePath, configuration.FileContent, methodName);
 
@@ -549,13 +337,13 @@ public sealed class DocumentOperation
             Password = configuration.Password,
             To = configuration.TargetPages,
             From = repeatedPagesOnly ? string.Empty : configuration.SourcePages,
-            Repeat = repeatsSinglePage && IsSinglePageFile(configuration, file) ? "1" : configuration.RepeatSourcePages
+            Repeat = repeatsSinglePage && IsSinglePageFile(configuration, file) ? "1" : configuration.RepeatingSourcePages
         };
     }
 
     // An unreadable file, for example one with a wrong password, counts as not a one-page file here:
     // the job then reports it with its usual error message when saving.
-    private static bool IsSinglePageFile(LayerConfiguration configuration, string resolvedFilePath)
+    private static bool IsSinglePageFile(DocumentOverlay configuration, string resolvedFilePath)
     {
         // with FileContent, the bytes are read and the resolved path, which then names an input buffer, is not used
         return QpdfAPI.TryGetPageCount(resolvedFilePath, configuration.FileContent, configuration.Password) == 1;
@@ -584,7 +372,7 @@ public sealed class DocumentOperation
     /// Adds an attachment to the document, with specified metadata and configuration options.
     /// </summary>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
-    public DocumentOperation AddAttachment(DocumentAttachment attachment)
+    public DocumentOperation AddAttachment(QuestPDF.Infrastructure.DocumentAttachment attachment)
     {
         if (attachment == null)
             throw new ArgumentNullException(nameof(attachment));
@@ -621,7 +409,8 @@ public sealed class DocumentOperation
 
         string GetDefaultMimeType(string fileName)
         {
-            var fileExtension = Path.GetExtension(fileName);
+            // an attachment name is a display name, so it may contain characters that are not allowed in a path
+            var fileExtension = PathHelpers.GetFileExtension(fileName);
             fileExtension = fileExtension.TrimStart('.').ToLowerInvariant();
             return MimeHelper.FileExtensionToMimeConversionTable.TryGetValue(fileExtension, out var value) ? value : "application/octet-stream";
         }
@@ -631,15 +420,15 @@ public sealed class DocumentOperation
             return $"D:{(value ?? defaultValue).ToUniversalTime():yyyyMMddHHmmss}Z";
         }
         
-        string? GetRelationship(DocumentAttachmentRelationship? relationship)
+        string? GetRelationship(QuestPDF.Infrastructure.DocumentAttachmentRelationship? relationship)
         {
             return relationship switch
             {
-                DocumentAttachmentRelationship.Data => "/Data",
-                DocumentAttachmentRelationship.Source => "/Source",
-                DocumentAttachmentRelationship.Alternative => "/Alternative",
-                DocumentAttachmentRelationship.Supplement => "/Supplement",
-                DocumentAttachmentRelationship.Unspecified => "/Unspecified",
+                QuestPDF.Infrastructure.DocumentAttachmentRelationship.Data => "/Data",
+                QuestPDF.Infrastructure.DocumentAttachmentRelationship.Source => "/Source",
+                QuestPDF.Infrastructure.DocumentAttachmentRelationship.Alternative => "/Alternative",
+                QuestPDF.Infrastructure.DocumentAttachmentRelationship.Supplement => "/Supplement",
+                QuestPDF.Infrastructure.DocumentAttachmentRelationship.Unspecified => "/Unspecified",
                 null => null,
                 _ => throw new ArgumentOutOfRangeException(nameof(relationship), relationship, null)
             };
@@ -679,103 +468,142 @@ public sealed class DocumentOperation
     }
 
     /// <summary>
-    /// Encrypts the output using 40-bit encryption, applying specified owner and user passwords along with defined permissions.
+    /// Encrypts the output, applying specified owner and user passwords along with defined permissions.
+    /// It uses 256-bit AES encryption, unless another algorithm is selected with the <see cref="DocumentEncryption.Algorithm"/> property.
+    /// When the owner password is not specified, a random one is generated, so the permissions apply to everyone who opens the document.
     /// It replaces the encryption of the loaded file, if any, so calling <see cref="Decrypt"/> first is not needed.
     /// The Encrypt and Decrypt methods set the same thing, the protection of the output, so when more than one of them is called, the last call decides.
+    /// With 256-bit encryption, each password may take at most 127 bytes in the UTF-8 encoding, which is 127 characters of plain English text.
     /// </summary>
-    public DocumentOperation Encrypt(Encryption40Bit encryption)
+    [OverloadResolutionPriority(1)]
+    public DocumentOperation Encrypt(DocumentEncryption encryption)
     {
-        ValidateEncryption(encryption);
+        if (encryption == null)
+            throw new ArgumentNullException(nameof(encryption));
 
-        Configuration.Encrypt = new JobConfiguration.EncryptionSettings
-        {
-            UserPassword = encryption.UserPassword ?? string.Empty,
-            OwnerPassword = encryption.OwnerPassword,
-            Options40Bit = new JobConfiguration.Encryption40Bit
-            {
-                Annotate = FormatBooleanFlag(encryption.AllowAnnotation),
-                Extract = FormatBooleanFlag(encryption.AllowContentExtraction),
-                Modify = encryption.AllowModification ? null : "none",
-                Print = encryption.AllowPrinting ? null : "none",
-            }
-        };
-        
-        return this;
-    }
-    
-    /// <summary>
-    /// Encrypts the output using 128-bit encryption, applying specified owner and user passwords along with defined permissions.
-    /// It replaces the encryption of the loaded file, if any, so calling <see cref="Decrypt"/> first is not needed.
-    /// The Encrypt and Decrypt methods set the same thing, the protection of the output, so when more than one of them is called, the last call decides.
-    /// </summary>
-    public DocumentOperation Encrypt(Encryption128Bit encryption)
-    {
-        ValidateEncryption(encryption);
+        var useAes256 = encryption.Algorithm == DocumentEncryptionAlgorithm.Aes256;
+        var useAes128 = encryption.Algorithm == DocumentEncryptionAlgorithm.Aes128;
 
-        Configuration.Encrypt = new JobConfiguration.EncryptionSettings
-        {
-            UserPassword = encryption.UserPassword ?? string.Empty,
-            OwnerPassword = encryption.OwnerPassword,
-            Options128Bit = new JobConfiguration.Encryption128Bit
-            {
-                Annotate = FormatBooleanFlag(encryption.AllowAnnotation),
-                Assemble = FormatBooleanFlag(encryption.AllowAssembly),
-                Extract = FormatBooleanFlag(encryption.AllowContentExtraction),
-                Form = FormatBooleanFlag(encryption.AllowFillingForms),
-                ModifyOther = FormatBooleanFlag(encryption.AllowModification),
-                Print = encryption.AllowPrinting ? "full" : "none",
-                CleartextMetadata = encryption.EncryptMetadata ? null : string.Empty
-            }
-        };
-        
-        return this;
-    }
-    
-    /// <summary>
-    /// Encrypts the output using 256-bit encryption, applying specified owner and user passwords along with defined permissions.
-    /// It replaces the encryption of the loaded file, if any, so calling <see cref="Decrypt"/> first is not needed.
-    /// The Encrypt and Decrypt methods set the same thing, the protection of the output, so when more than one of them is called, the last call decides.
-    /// Each password may take at most 127 bytes in the UTF-8 encoding, which is 127 characters of plain English text.
-    /// </summary>
-    public DocumentOperation Encrypt(Encryption256Bit encryption)
-    {
-        ValidateEncryption(encryption);
+        if (!useAes256 && !useAes128)
+            throw new ArgumentOutOfRangeException(nameof(encryption), encryption.Algorithm, "The Algorithm property has an unsupported value.");
 
-        // unlike the older methods, 256-bit encryption doesn't use the user password in place of an empty owner password,
-        // so the document would open with full rights without any password (qpdf rejects it only when the document is saved)
-        if (encryption.OwnerPassword.Length == 0 && !string.IsNullOrEmpty(encryption.UserPassword))
+        var hasUserPassword = !string.IsNullOrEmpty(encryption.UserPassword);
+        var hasOwnerPassword = !string.IsNullOrEmpty(encryption.OwnerPassword);
+
+        var deniesPermission = !encryption.AllowAnnotation
+            || !encryption.AllowAssembly
+            || !encryption.AllowContentExtraction
+            || !encryption.AllowFillingForms
+            || !encryption.AllowModification
+            || !encryption.AllowPrinting;
+
+        if (!hasUserPassword && !hasOwnerPassword && !deniesPermission)
         {
             throw new ArgumentException(
-                "The OwnerPassword property must not be empty when the UserPassword property is set. " +
-                "With 256-bit encryption, an empty owner password would let anyone open the document with full rights, without any password.",
+                "The encryption configuration does not protect the document: it sets no password and denies no permission. " +
+                "Please set the UserPassword property to require a password to open the document, or deny at least one permission.",
                 nameof(encryption));
         }
 
-        ValidatePasswordLength(encryption.UserPassword, nameof(Encryption256Bit.UserPassword));
-        ValidatePasswordLength(encryption.OwnerPassword, nameof(Encryption256Bit.OwnerPassword));
+        // PDF readers cannot tell two equal passwords apart: some treat the typed password as the owner password and give full access to the document
+        if (deniesPermission && hasOwnerPassword && encryption.OwnerPassword == encryption.UserPassword)
+        {
+            throw new ArgumentException(
+                "The OwnerPassword property must differ from the UserPassword property when any permission is denied. " +
+                "With equal passwords, PDF readers may give full access to everyone who opens the document, ignoring the denied permissions. " +
+                "To apply the permissions to everyone, leave the OwnerPassword property empty: a random owner password is then generated.",
+                nameof(encryption));
+        }
 
+        // the same problem, hidden: two longer passwords that start with the same 32 bytes are one password to 128-bit encryption
+        if (useAes128 && deniesPermission && hasOwnerPassword && StartWithSameBytes(encryption.OwnerPassword!, encryption.UserPassword ?? string.Empty))
+        {
+            throw new ArgumentException(
+                "The OwnerPassword and UserPassword properties must differ within their first 32 bytes when any permission is denied. " +
+                "128-bit encryption uses only the first 32 bytes of each password, so these two passwords work as one password, " +
+                "and PDF readers may give full access to everyone who opens the document, ignoring the denied permissions. " +
+                "Please change the beginning of one of the passwords, or leave the OwnerPassword property empty: a random owner password is then generated.",
+                nameof(encryption));
+        }
+
+        if (useAes256)
+        {
+            ValidatePasswordLength(encryption.UserPassword, nameof(DocumentEncryption.UserPassword));
+            ValidatePasswordLength(encryption.OwnerPassword, nameof(DocumentEncryption.OwnerPassword));
+        }
+
+        // Either password opens the document, and the permissions bind only those who use the user password.
+        // Without an owner password given, a random one is used, so that nobody has it. The alternatives are not safe:
+        // with the user password in its place, PDF readers may give full access to everyone who opens the document,
+        // and with 256-bit encryption, an empty owner password gives full access without any password.
+        var ownerPassword = hasOwnerPassword ? encryption.OwnerPassword! : GenerateRandomPassword();
+
+        var options = new JobConfiguration.EncryptionOptions
+        {
+            Annotate = FormatBooleanFlag(encryption.AllowAnnotation),
+            Assemble = FormatBooleanFlag(encryption.AllowAssembly),
+            Extract = FormatBooleanFlag(encryption.AllowContentExtraction),
+            Form = FormatBooleanFlag(encryption.AllowFillingForms),
+            ModifyOther = FormatBooleanFlag(encryption.AllowModification),
+            Print = encryption.AllowPrinting ? "full" : "none",
+            CleartextMetadata = encryption.EncryptMetadata ? null : string.Empty,
+            UseAES = useAes128 ? "y" : null
+        };
+
+        // qpdf selects the key length by the name of the entry that holds the options
         Configuration.Encrypt = new JobConfiguration.EncryptionSettings
         {
             UserPassword = encryption.UserPassword ?? string.Empty,
-            OwnerPassword = encryption.OwnerPassword,
-            Options256Bit = new JobConfiguration.Encryption256Bit
-            {
-                Annotate = FormatBooleanFlag(encryption.AllowAnnotation),
-                Assemble = FormatBooleanFlag(encryption.AllowAssembly),
-                Extract = FormatBooleanFlag(encryption.AllowContentExtraction),
-                Form = FormatBooleanFlag(encryption.AllowFillingForms),
-                ModifyOther = FormatBooleanFlag(encryption.AllowModification),
-                Print = encryption.AllowPrinting ? "full" : "none",
-                CleartextMetadata = encryption.EncryptMetadata ? null : string.Empty
-            }
+            OwnerPassword = ownerPassword,
+            Options256Bit = useAes256 ? options : null,
+            Options128Bit = useAes128 ? options : null
         };
-        
+
         return this;
+
+        // 24 random bytes give 32 characters of the Base64 alphabet. They are plain ASCII, so every PDF password encoding reads them the same way,
+        // and 32 bytes is all that 128-bit encryption uses of a password.
+        static string GenerateRandomPassword()
+        {
+            var bytes = new byte[24];
+
+            using (var generator = RandomNumberGenerator.Create())
+                generator.GetBytes(bytes);
+
+            return Convert.ToBase64String(bytes);
+        }
+
+        // Tells whether 128-bit encryption may see two passwords as one: it pads or cuts each password to 32 bytes.
+        // qpdf cuts after 32 characters when the older PDF text encoding can express the password (one byte per character),
+        // and after 32 bytes of UTF-8 otherwise. In both cases, two passwords that become one share their first 32 bytes of UTF-8,
+        // so this comparison finds them all. It may also reject a pair that qpdf keeps apart: accented passwords
+        // that differ only in the last few of their first 32 characters.
+        static bool StartWithSameBytes(string first, string second)
+        {
+            const int usedLengthInBytes = 32;
+
+            var firstBytes = Encoding.UTF8.GetBytes(first);
+            var secondBytes = Encoding.UTF8.GetBytes(second);
+
+            var firstLength = Math.Min(firstBytes.Length, usedLengthInBytes);
+            var secondLength = Math.Min(secondBytes.Length, usedLengthInBytes);
+
+            if (firstLength != secondLength)
+                return false;
+
+            for (var i = 0; i < firstLength; i++)
+            {
+                if (firstBytes[i] != secondBytes[i])
+                    return false;
+            }
+
+            return true;
+        }
 
         // With 256-bit encryption, PDF readers (qpdf included) use only the first 127 bytes of the typed password,
         // as the PDF 2.0 standard requires, while qpdf encrypts the document with the whole password.
         // A longer password would therefore produce a document that cannot be opened with it.
-        // The older encryption methods are not affected: there, both sides use the first 32 bytes.
+        // 128-bit encryption is not affected: there, both sides use the first 32 bytes.
         static void ValidatePasswordLength(string? password, string propertyName)
         {
             const int maxLengthInBytes = 127;
@@ -789,15 +617,6 @@ public sealed class DocumentOperation
                 $"which is {maxLengthInBytes} characters of plain English text. PDF readers ignore the rest of a longer password, so the document could not be opened with it.",
                 nameof(encryption));
         }
-    }
-
-    private static void ValidateEncryption(EncryptionBase encryption)
-    {
-        if (encryption == null)
-            throw new ArgumentNullException(nameof(encryption));
-
-        if (encryption.OwnerPassword == null)
-            throw new ArgumentException("The OwnerPassword property is required to encrypt the document.", nameof(encryption));
     }
 
     private static string FormatBooleanFlag(bool value)
@@ -952,10 +771,10 @@ public sealed class DocumentOperation
 
     /// <summary>
     /// Applies an underlay to the document using the specified configuration.
-    /// Unlike the <see cref="Underlay(LayerConfiguration)"/> method, when <see cref="LayerConfiguration.SourcePages"/> is not set,
+    /// Unlike the <see cref="AddUnderlay(DocumentOverlay)"/> method, when <see cref="LayerConfiguration.SourcePages"/> is not set,
     /// it applies a one-page underlay file to the first page only, and it uses every page of the underlay file once before the <see cref="LayerConfiguration.RepeatSourcePages"/>, if set.
     /// </summary>
-    [Obsolete("This method has been deprecated since version 2026.12. Please use the Underlay method. It selects the layer pages differently when SourcePages is not set, so to keep the current result, set SourcePages = \"1-z\" in that case.")]
+    [Obsolete("This method has been deprecated since version 2026.12. Please use the AddUnderlay method. It selects the underlay pages differently when SourcePages is not set, so to keep the current result, set SourcePages = \"1-z\" in that case.")]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [ExcludeFromCodeCoverage]
     public DocumentOperation UnderlayFile(LayerConfiguration configuration)
@@ -964,16 +783,16 @@ public sealed class DocumentOperation
             throw new ArgumentNullException(nameof(configuration));
 
         Configuration.Underlay ??= new List<JobConfiguration.LayerConfiguration>();
-        Configuration.Underlay.Add(CreateLayer(configuration, nameof(UnderlayFile), useQpdfPageDefaults: true));
+        Configuration.Underlay.Add(CreateLayer(configuration.ToDocumentOverlay(), nameof(UnderlayFile), useQpdfPageDefaults: true));
         return this;
     }
 
     /// <summary>
     /// Applies an overlay to the document using the specified configuration.
-    /// Unlike the <see cref="Overlay(LayerConfiguration)"/> method, when <see cref="LayerConfiguration.SourcePages"/> is not set,
+    /// Unlike the <see cref="AddOverlay(DocumentOverlay)"/> method, when <see cref="LayerConfiguration.SourcePages"/> is not set,
     /// it applies a one-page overlay file to the first page only, and it uses every page of the overlay file once before the <see cref="LayerConfiguration.RepeatSourcePages"/>, if set.
     /// </summary>
-    [Obsolete("This method has been deprecated since version 2026.12. Please use the Overlay method. It selects the layer pages differently when SourcePages is not set, so to keep the current result, set SourcePages = \"1-z\" in that case.")]
+    [Obsolete("This method has been deprecated since version 2026.12. Please use the AddOverlay method. It selects the overlay pages differently when SourcePages is not set, so to keep the current result, set SourcePages = \"1-z\" in that case.")]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [ExcludeFromCodeCoverage]
     public DocumentOperation OverlayFile(LayerConfiguration configuration)
@@ -982,7 +801,7 @@ public sealed class DocumentOperation
             throw new ArgumentNullException(nameof(configuration));
 
         Configuration.Overlay ??= new List<JobConfiguration.LayerConfiguration>();
-        Configuration.Overlay.Add(CreateLayer(configuration, nameof(OverlayFile), useQpdfPageDefaults: true));
+        Configuration.Overlay.Add(CreateLayer(configuration.ToDocumentOverlay(), nameof(OverlayFile), useQpdfPageDefaults: true));
         return this;
     }
 
@@ -998,6 +817,350 @@ public sealed class DocumentOperation
         Configuration.Decrypt = string.Empty;
         Configuration.RemoveRestrictions = string.Empty;
         return this;
+    }
+
+    private const string LayerConfigurationObsoleteMessage =
+        "This class has been deprecated since version 2026.12. Please use the DocumentOverlay class from the QuestPDF.Infrastructure namespace, together with the AddOverlay and AddUnderlay methods. The RepeatSourcePages property is named RepeatingSourcePages there.";
+
+    /// <summary>
+    /// Represents configuration options for the obsolete OverlayFile and UnderlayFile methods.
+    /// </summary>
+    [Obsolete(LayerConfigurationObsoleteMessage)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public sealed class LayerConfiguration
+    {
+        /// <inheritdoc cref="DocumentOverlay.FilePath"/>
+        public string? FilePath { get; set; }
+
+        /// <inheritdoc cref="DocumentOverlay.TargetPages"/>
+        public string? TargetPages { get; set; }
+
+        /// <inheritdoc cref="DocumentOverlay.SourcePages"/>
+        public string? SourcePages { get; set; }
+
+        /// <inheritdoc cref="DocumentOverlay.RepeatingSourcePages"/>
+        public string? RepeatSourcePages { get; set; }
+
+        internal DocumentOverlay ToDocumentOverlay()
+        {
+            // The current class names this property RepeatingSourcePages.
+            // It is checked here, so that an error names the property the caller has set.
+            PageSelectorValidator.Validate(RepeatSourcePages, nameof(RepeatSourcePages));
+
+            return new DocumentOverlay
+            {
+                FilePath = FilePath,
+                TargetPages = TargetPages,
+                SourcePages = SourcePages,
+                RepeatingSourcePages = RepeatSourcePages
+            };
+        }
+    }
+
+    private const string DocumentAttachmentRelationshipObsoleteMessage =
+        "This enum has been moved since version 2026.12. Please use the DocumentAttachmentRelationship enum from the QuestPDF.Infrastructure namespace, by removing the 'DocumentOperation.' prefix.";
+
+    private const string DocumentAttachmentObsoleteMessage =
+        "This class has been moved since version 2026.12. Please use the DocumentAttachment class from the QuestPDF.Infrastructure namespace, by removing the 'DocumentOperation.' prefix.";
+
+    /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachmentRelationship"/>
+    [Obsolete(DocumentAttachmentRelationshipObsoleteMessage)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public enum DocumentAttachmentRelationship
+    {
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachmentRelationship.Data"/>
+        Data,
+
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachmentRelationship.Source"/>
+        Source,
+
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachmentRelationship.Alternative"/>
+        Alternative,
+
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachmentRelationship.Supplement"/>
+        Supplement,
+
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachmentRelationship.Unspecified"/>
+        Unspecified
+    }
+
+    /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachment"/>
+    [Obsolete(DocumentAttachmentObsoleteMessage)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public sealed class DocumentAttachment
+    {
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachment.Key"/>
+        public string? Key { get; set; }
+
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachment.FilePath"/>
+        public string? FilePath { get; set; }
+
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachment.AttachmentName"/>
+        public string? AttachmentName { get; set; }
+
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachment.CreationDate"/>
+        public DateTime? CreationDate { get; set; }
+
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachment.ModificationDate"/>
+        public DateTime? ModificationDate { get; set; }
+
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachment.MimeType"/>
+        public string? MimeType { get; set; }
+
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachment.Description"/>
+        public string? Description { get; set; }
+
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachment.Replace"/>
+        public bool Replace { get; set; } = true;
+
+        /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachment.Relationship"/>
+        public DocumentAttachmentRelationship? Relationship { get; set; } = null;
+
+        // keeps the in-memory content of an attachment converted from the current class; the released class has no such property
+        internal byte[]? FileContent { get; set; }
+
+        internal QuestPDF.Infrastructure.DocumentAttachment ToDocumentAttachment()
+        {
+            return new QuestPDF.Infrastructure.DocumentAttachment
+            {
+                Key = Key,
+                FilePath = FilePath,
+                FileContent = FileContent,
+                AttachmentName = AttachmentName,
+                CreationDate = CreationDate,
+                ModificationDate = ModificationDate,
+                MimeType = MimeType,
+                Description = Description,
+                Replace = Replace,
+                Relationship = (QuestPDF.Infrastructure.DocumentAttachmentRelationship?)Relationship
+            };
+        }
+
+        /// <summary>
+        /// Converts an attachment of the current <see cref="QuestPDF.Infrastructure.DocumentAttachment"/> class to this obsolete class.
+        /// </summary>
+        /// <remarks>
+        /// This conversion makes the compiler choose the current AddAttachment overload for an argument written as <c>new() { ... }</c>.
+        /// Without it, such a call would be ambiguous between the current and the obsolete overload, and existing code would stop compiling.
+        /// </remarks>
+        public static implicit operator DocumentAttachment(QuestPDF.Infrastructure.DocumentAttachment attachment)
+        {
+            if (attachment == null)
+                return null!;
+
+            return new DocumentAttachment
+            {
+                Key = attachment.Key,
+                FilePath = attachment.FilePath,
+                FileContent = attachment.FileContent,
+                AttachmentName = attachment.AttachmentName,
+                CreationDate = attachment.CreationDate,
+                ModificationDate = attachment.ModificationDate,
+                MimeType = attachment.MimeType,
+                Description = attachment.Description,
+                Replace = attachment.Replace,
+                Relationship = (DocumentAttachmentRelationship?)attachment.Relationship
+            };
+        }
+    }
+
+    /// <summary>
+    /// Adds an attachment to the document, with specified metadata and configuration options.
+    /// </summary>
+    [Obsolete(DocumentAttachmentObsoleteMessage)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [ExcludeFromCodeCoverage]
+    public DocumentOperation AddAttachment(DocumentAttachment attachment)
+    {
+        if (attachment == null)
+            throw new ArgumentNullException(nameof(attachment));
+
+        return AddAttachment(attachment.ToDocumentAttachment());
+    }
+
+    private const string EncryptionBaseObsoleteMessage =
+        "This class has been deprecated since version 2026.12. Please use the DocumentEncryption class.";
+
+    private const string Encryption40BitObsoleteMessage =
+        "40-bit encryption has been deprecated since version 2026.12, because it does not protect the document: it can be decrypted within minutes, regardless of the password. " +
+        "Please use the DocumentEncryption class, which uses 256-bit AES encryption by default.";
+
+    private const string Encryption128BitObsoleteMessage =
+        "This class has been deprecated since version 2026.12. Please use the DocumentEncryption class. " +
+        "It uses 256-bit AES encryption by default, so to keep the current result, set Algorithm = DocumentEncryptionAlgorithm.Aes128.";
+
+    private const string Encryption256BitObsoleteMessage =
+        "This class has been deprecated since version 2026.12. Please use the DocumentEncryption class, which uses the same 256-bit AES encryption by default.";
+
+    [Obsolete(EncryptionBaseObsoleteMessage)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public class EncryptionBase
+    {
+        /// <summary>
+        /// The user password for the PDF, allowing restricted access based on encryption settings. 
+        /// May be left null to enable opening the PDF without a password, though this may restrict certain operations.
+        /// With 256-bit encryption, it may take at most 127 bytes in the UTF-8 encoding, which is 127 characters of plain English text.
+        /// </summary>
+        public string? UserPassword { get; set; }
+
+        /// <summary>
+        /// The owner password for the PDF, granting full access to all document features. This property is required.
+        /// An empty owner password is considered insecure, as is using the same value for both user and owner passwords.
+        /// With 256-bit encryption, it may take at most 127 bytes in the UTF-8 encoding, which is 127 characters of plain English text.
+        /// </summary>
+        public string OwnerPassword { get; set; }
+    }
+
+    [Obsolete(Encryption40BitObsoleteMessage)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public sealed class Encryption40Bit : EncryptionBase
+    {
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.annotation"]/*' />
+        public bool AllowAnnotation { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.contentExtraction"]/*' />
+        public bool AllowContentExtraction { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.modification"]/*' />
+        public bool AllowModification { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.printing"]/*' />
+        public bool AllowPrinting { get; set; } = true;
+    }
+
+    [Obsolete(Encryption128BitObsoleteMessage)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public sealed class Encryption128Bit : EncryptionBase
+    {
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.annotation"]/*' />
+        public bool AllowAnnotation { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.assembly"]/*' />
+        public bool AllowAssembly { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.contentExtraction"]/*' />
+        public bool AllowContentExtraction { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.fillingForms"]/*' />
+        public bool AllowFillingForms { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.modification"]/*' />
+        public bool AllowModification { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.printing"]/*' />
+        public bool AllowPrinting { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.encryptMetadata"]/*' />
+        public bool EncryptMetadata { get; set; } = true;
+    }
+
+    [Obsolete(Encryption256BitObsoleteMessage)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public sealed class Encryption256Bit : EncryptionBase
+    {
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.annotation"]/*' />
+        public bool AllowAnnotation { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.assembly"]/*' />
+        public bool AllowAssembly { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.contentExtraction"]/*' />
+        public bool AllowContentExtraction { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.fillingForms"]/*' />
+        public bool AllowFillingForms { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.modification"]/*' />
+        public bool AllowModification { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.allow.printing"]/*' />
+        public bool AllowPrinting { get; set; } = true;
+
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.encryption.encryptMetadata"]/*' />
+        public bool EncryptMetadata { get; set; } = true;
+    }
+
+    /// <summary>
+    /// Encrypts the output using 40-bit encryption, applying specified owner and user passwords along with defined permissions.
+    /// This encryption does not protect the document: it can be decrypted within minutes, regardless of the password.
+    /// </summary>
+    [Obsolete(Encryption40BitObsoleteMessage)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [ExcludeFromCodeCoverage]
+    public DocumentOperation Encrypt(Encryption40Bit encryption)
+    {
+        if (encryption == null)
+            throw new ArgumentNullException(nameof(encryption));
+
+        if (encryption.OwnerPassword == null)
+            throw new ArgumentException("The OwnerPassword property is required to encrypt the document.", nameof(encryption));
+
+        Configuration.Encrypt = new JobConfiguration.EncryptionSettings
+        {
+            UserPassword = encryption.UserPassword ?? string.Empty,
+            OwnerPassword = encryption.OwnerPassword,
+            Options40Bit = new JobConfiguration.Encryption40Bit
+            {
+                Annotate = FormatBooleanFlag(encryption.AllowAnnotation),
+                Extract = FormatBooleanFlag(encryption.AllowContentExtraction),
+                Modify = encryption.AllowModification ? null : "none",
+                Print = encryption.AllowPrinting ? null : "none",
+            }
+        };
+
+        return this;
+    }
+
+    /// <summary>
+    /// Encrypts the output using 128-bit AES encryption, applying specified owner and user passwords along with defined permissions.
+    /// </summary>
+    [Obsolete(Encryption128BitObsoleteMessage)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [ExcludeFromCodeCoverage]
+    public DocumentOperation Encrypt(Encryption128Bit encryption)
+    {
+        if (encryption == null)
+            throw new ArgumentNullException(nameof(encryption));
+
+        return Encrypt(new DocumentEncryption
+        {
+            Algorithm = DocumentEncryptionAlgorithm.Aes128,
+            UserPassword = encryption.UserPassword,
+            OwnerPassword = encryption.OwnerPassword,
+            AllowAnnotation = encryption.AllowAnnotation,
+            AllowAssembly = encryption.AllowAssembly,
+            AllowContentExtraction = encryption.AllowContentExtraction,
+            AllowFillingForms = encryption.AllowFillingForms,
+            AllowModification = encryption.AllowModification,
+            AllowPrinting = encryption.AllowPrinting,
+            EncryptMetadata = encryption.EncryptMetadata
+        });
+    }
+
+    /// <summary>
+    /// Encrypts the output using 256-bit AES encryption, applying specified owner and user passwords along with defined permissions.
+    /// </summary>
+    [Obsolete(Encryption256BitObsoleteMessage)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [ExcludeFromCodeCoverage]
+    public DocumentOperation Encrypt(Encryption256Bit encryption)
+    {
+        if (encryption == null)
+            throw new ArgumentNullException(nameof(encryption));
+
+        return Encrypt(new DocumentEncryption
+        {
+            Algorithm = DocumentEncryptionAlgorithm.Aes256,
+            UserPassword = encryption.UserPassword,
+            OwnerPassword = encryption.OwnerPassword,
+            AllowAnnotation = encryption.AllowAnnotation,
+            AllowAssembly = encryption.AllowAssembly,
+            AllowContentExtraction = encryption.AllowContentExtraction,
+            AllowFillingForms = encryption.AllowFillingForms,
+            AllowModification = encryption.AllowModification,
+            AllowPrinting = encryption.AllowPrinting,
+            EncryptMetadata = encryption.EncryptMetadata
+        });
     }
 
     #endregion

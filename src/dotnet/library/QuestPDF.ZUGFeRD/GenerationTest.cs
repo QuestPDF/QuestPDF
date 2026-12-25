@@ -36,14 +36,14 @@ public class Tests
         // the invoice is generated in memory, with no intermediate file
         DocumentOperation
             .Load(invoice.GeneratePdf())
-            .AddAttachment(new DocumentOperation.DocumentAttachment
+            .AddAttachment(new DocumentAttachment
             {
                 Key = "factur-zugferd",
                 FilePath = "resource-factur-x.xml",
                 AttachmentName = "factur-x.xml",
                 MimeType = "text/xml",
                 Description = "Factur-X Invoice",
-                Relationship = DocumentOperation.DocumentAttachmentRelationship.Source,
+                Relationship = DocumentAttachmentRelationship.Source,
                 CreationDate = DateTime.UtcNow,
                 ModificationDate = DateTime.UtcNow
             })

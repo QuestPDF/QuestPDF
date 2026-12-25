@@ -52,14 +52,14 @@ internal class ZugferdTests
 
         DocumentOperation
             .Load(invoicePath)
-            .AddAttachment(new DocumentOperation.DocumentAttachment
+            .AddAttachment(new DocumentAttachment
             {
                 Key = "factur-zugferd",
                 FilePath = facturPath,
                 AttachmentName = "factur-x.xml",
                 MimeType = "text/xml",
                 Description = "Factur-X Invoice",
-                Relationship = DocumentOperation.DocumentAttachmentRelationship.Source,
+                Relationship = DocumentAttachmentRelationship.Source,
                 CreationDate = DateTime.UtcNow,
                 ModificationDate = DateTime.UtcNow
             })
@@ -108,14 +108,14 @@ internal class ZugferdTests
         // the document, the attachment and the result stay in memory
         var zugferdInvoice = DocumentOperation
             .Load(invoice.GeneratePdf())
-            .AddAttachment(new DocumentOperation.DocumentAttachment
+            .AddAttachment(new DocumentAttachment
             {
                 Key = "factur-zugferd",
                 FileContent = facturContent,
                 AttachmentName = "factur-x.xml",
                 MimeType = "text/xml",
                 Description = "Factur-X Invoice",
-                Relationship = DocumentOperation.DocumentAttachmentRelationship.Source,
+                Relationship = DocumentAttachmentRelationship.Source,
                 CreationDate = DateTime.UtcNow,
                 ModificationDate = DateTime.UtcNow
             })

@@ -46,7 +46,7 @@ public class DocumentOperationExamples
         
         DocumentOperation
             .Load($"{prefix}-source.pdf")
-            .Encrypt(new DocumentOperation.Encryption256Bit()
+            .Encrypt(new DocumentEncryption()
             {
                 UserPassword = "user-password",
                 OwnerPassword = "owner-password",
@@ -66,7 +66,7 @@ public class DocumentOperationExamples
         
         DocumentOperation
             .Load($"{prefix}-source.pdf")
-            .AddAttachment(new DocumentOperation.DocumentAttachment
+            .AddAttachment(new DocumentAttachment
             {
                 FilePath = $"{prefix}-content.txt",
                 AttachmentName = "Attached message"
@@ -109,7 +109,7 @@ public class DocumentOperationExamples
         
         DocumentOperation
             .Load($"{prefix}-source.pdf")
-            .Overlay($"{prefix}-content.pdf")
+            .AddOverlay($"{prefix}-content.pdf")
             .Save($"{prefix}-result.pdf");
     }
 
@@ -143,7 +143,7 @@ public class DocumentOperationExamples
 
         DocumentOperation
             .Load(sourceDocument)
-            .AddAttachment(new DocumentOperation.DocumentAttachment
+            .AddAttachment(new DocumentAttachment
             {
                 FileContent = attachmentContent,
                 AttachmentName = "message.txt"

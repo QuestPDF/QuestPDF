@@ -214,12 +214,12 @@ Leverage a powerful C# Fluent API to create, customize, and manage your PDF docu
 DocumentOperation
     .Load("input.pdf", "1-10")
     .Merge("appendix.pdf", "1-z") // all pages
-    .Overlay("watermark.pdf")
-    .AddAttachment(new DocumentOperation.DocumentAttachment
+    .AddOverlay("watermark.pdf")
+    .AddAttachment(new DocumentAttachment
     {
         FilePath = "metadata.xml"
     })
-    .Encrypt(new DocumentOperation.Encryption256Bit
+    .Encrypt(new DocumentEncryption
     {
         OwnerPassword = "mypassword",
         AllowPrinting = true,
