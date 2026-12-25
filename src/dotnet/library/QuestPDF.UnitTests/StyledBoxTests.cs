@@ -810,7 +810,7 @@ public class StyledBoxTests
         
         container.Shadow(new BoxShadowStyle
         {
-            Color = Colors.Black.WithAlpha(0.5f),
+            Color = Colors.Black.WithOpacity(0.5f),
             OffsetX = 5,
             OffsetY = 10,
             Blur = 15,
