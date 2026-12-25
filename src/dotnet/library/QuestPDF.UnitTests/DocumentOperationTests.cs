@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Text;
 using NUnit.Framework;
 using QuestPDF.Drawing.Exceptions;
@@ -86,7 +87,7 @@ public class DocumentOperationTests
 
         DocumentOperation
             .Load("merge-encrypted-second-input.pdf")
-            .Encrypt(new DocumentOperation.Encryption256Bit
+            .Encrypt(new DocumentEncryption
             {
                 UserPassword = "user_password",
                 OwnerPassword = "owner_password"
@@ -110,7 +111,7 @@ public class DocumentOperationTests
         
         DocumentOperation
             .Load("overlay-main.pdf")
-            .Overlay("overlay-watermark.pdf")
+            .AddOverlay("overlay-watermark.pdf")
             .Save("operation-overlay.pdf");
 
         AssertPagesContainWatermark("operation-overlay.pdf", expectedPageCount: 10, watermarkedPageCount: 10);
@@ -125,7 +126,7 @@ public class DocumentOperationTests
         
         DocumentOperation
             .Load("underlay-main.pdf")
-            .Underlay("underlay-watermark.pdf")
+            .AddUnderlay("underlay-watermark.pdf")
             .Save("operation-underlay.pdf");
 
         AssertPagesContainWatermark("operation-underlay.pdf", expectedPageCount: 10, watermarkedPageCount: 5);
@@ -171,7 +172,7 @@ public class DocumentOperationTests
 
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 5))
-            .Overlay(new DocumentOperation.LayerConfiguration
+            .AddOverlay(new DocumentOverlay
             {
                 FileContent = watermark
             })
@@ -188,7 +189,7 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 4))
-            .Overlay(new DocumentOperation.LayerConfiguration
+            .AddOverlay(new DocumentOverlay
             {
                 FileContent = GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5),
                 TargetPages = "2-z"
@@ -212,10 +213,10 @@ public class DocumentOperationTests
 
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 4))
-            .Overlay(new DocumentOperation.LayerConfiguration
+            .AddOverlay(new DocumentOverlay
             {
                 FileContent = watermark,
-                RepeatSourcePages = "3"
+                RepeatingSourcePages = "3"
             })
             .Save();
 
@@ -235,11 +236,11 @@ public class DocumentOperationTests
 
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 4))
-            .Underlay(new DocumentOperation.LayerConfiguration
+            .AddUnderlay(new DocumentOverlay
             {
                 FileContent = letterhead,
                 SourcePages = "1",
-                RepeatSourcePages = "2"
+                RepeatingSourcePages = "2"
             })
             .Save();
 
@@ -251,7 +252,7 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .Underlay(new DocumentOperation.LayerConfiguration
+            .AddUnderlay(new DocumentOverlay
             {
                 FileContent = GenerateSampleDocument(Colors.Green.Medium, 1),
                 SourcePages = "1"
@@ -266,7 +267,7 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .Overlay(new DocumentOperation.LayerConfiguration
+            .AddOverlay(new DocumentOverlay
             {
                 FileContent = EncryptSampleDocument(GenerateSampleDocument(Colors.Green.Medium, 1)),
                 Password = "user_password"
@@ -281,7 +282,7 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .Underlay(new DocumentOperation.LayerConfiguration
+            .AddUnderlay(new DocumentOverlay
             {
                 FileContent = EncryptSampleDocument(GenerateSampleDocument(Colors.Green.Medium, 1)),
                 Password = "user_password"
@@ -300,7 +301,7 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .Overlay(new()
+            .AddOverlay(new()
             {
                 FileContent = GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5),
                 TargetPages = "2-z"
@@ -312,6 +313,20 @@ public class DocumentOperationTests
     }
 
     /// <summary>
+    /// The attachment can be created without repeating its type name. The obsolete AddAttachment overload, which takes the nested
+    /// DocumentOperation.DocumentAttachment class, accepts such an argument too, so the call compiles only because the compiler prefers the current overload.
+    /// The expression tree shows which overload the compiler has chosen.
+    /// </summary>
+    [Test]
+    public void AttachmentWithoutTypeNameUsesCurrentClassTest()
+    {
+        Expression<Func<DocumentOperation, DocumentOperation>> call = operation => operation.AddAttachment(new() { FilePath = "attachment.txt" });
+
+        var chosenOverload = ((MethodCallExpression)call.Body).Method;
+        Assert.That(chosenOverload.GetParameters().Single().ParameterType, Is.EqualTo(typeof(DocumentAttachment)));
+    }
+
+    /// <summary>
     /// The configuration can be created without repeating its type name, as callers of the obsolete UnderlayFile method could do.
     /// This call compiles only because the configuration overload takes priority over the ones that take a file path or a byte array.
     /// </summary>
@@ -320,7 +335,7 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .Underlay(new()
+            .AddUnderlay(new()
             {
                 FileContent = GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5),
                 TargetPages = "2-z"
@@ -329,6 +344,52 @@ public class DocumentOperationTests
 
         Assert.That(GetLayerWidths(output), Is.EqualTo(new int?[] { null, A5Width, A5Width }));
         Assert.That(IsLayerDrawnAbovePageContent(output, pageNumber: 2), Is.False);
+    }
+
+    /// <summary>
+    /// Each call adds one more overlay. All of them are drawn above the page content, a later one on top of an earlier one.
+    /// The overlays use different page sizes, so the size shows which one is drawn.
+    /// </summary>
+    [Test]
+    public void SeveralOverlaysAreDrawnInCallOrderTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .AddOverlay(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A4))
+            .AddOverlay(GenerateSampleDocument(Colors.Blue.Medium, 1, PageSizes.A5))
+            .Save();
+
+        Assert.That(GetDrawingOrder(output), Is.EqualTo(new[] { PageContent, A4Width, A5Width }));
+    }
+
+    /// <summary>
+    /// Each call adds one more underlay. All of them are drawn beneath the page content, a later one on top of an earlier one.
+    /// </summary>
+    [Test]
+    public void SeveralUnderlaysAreDrawnInCallOrderTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .AddUnderlay(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A4))
+            .AddUnderlay(GenerateSampleDocument(Colors.Blue.Medium, 1, PageSizes.A5))
+            .Save();
+
+        Assert.That(GetDrawingOrder(output), Is.EqualTo(new[] { A4Width, A5Width, PageContent }));
+    }
+
+    /// <summary>
+    /// An underlay stays beneath the page content and an overlay above it, whichever of the two methods is called first.
+    /// </summary>
+    [Test]
+    public void OverlayAndUnderlayKeepTheirSideOfPageContentTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .AddOverlay(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A4))
+            .AddUnderlay(GenerateSampleDocument(Colors.Blue.Medium, 1, PageSizes.A5))
+            .Save();
+
+        Assert.That(GetDrawingOrder(output), Is.EqualTo(new[] { A5Width, PageContent, A4Width }));
     }
 
     /// <summary>
@@ -367,6 +428,36 @@ public class DocumentOperationTests
             .ToList();
     }
 
+    /// <summary>Stands for the original page content in the result of <see cref="GetDrawingOrder"/>.</summary>
+    private static readonly int? PageContent = null;
+
+    /// <summary>
+    /// Lists what is drawn on the page, from the bottom to the top: the width of each overlay or underlay page, and <see cref="PageContent"/> for the original page content.
+    /// qpdf wraps the original page content as /Fx0, names the overlay and underlay pages /Fx1, /Fx2, etc., and draws all of them in order.
+    /// </summary>
+    private static List<int?> GetDrawingOrder(byte[] document, int pageNumber = 1)
+    {
+        using var inspector = PdfInspector.Load(document);
+
+        var page = inspector.Pages.ElementAt(pageNumber - 1);
+        var xObjects = inspector.Resolve(inspector.Resolve(page.GetProperty("/Resources")).GetProperty("/XObject"));
+        var pageContent = inspector.GetStreamText(page.GetProperty("/Contents"));
+
+        return System.Text.RegularExpressions.Regex
+            .Matches(pageContent, @"/(Fx\d+) Do")
+            .Select(match => match.Groups[1].Value)
+            .Select(name =>
+            {
+                if (name == "Fx0")
+                    return PageContent;
+
+                var form = inspector.Resolve(xObjects.GetProperty("/" + name));
+                var boundingBox = inspector.Resolve(form.GetProperty("dict").GetProperty("/BBox"));
+                return (int?)(int)Math.Round(boundingBox[2].GetDouble() - boundingBox[0].GetDouble());
+            })
+            .ToList();
+    }
+
     [Test]
     public void AttachmentTest()
     {
@@ -375,7 +466,7 @@ public class DocumentOperationTests
         
         DocumentOperation
             .Load("attachment-main.pdf")
-            .AddAttachment(new DocumentOperation.DocumentAttachment
+            .AddAttachment(new DocumentAttachment
             {
                 FilePath = "attachment-file.pdf"
             })
@@ -400,12 +491,13 @@ public class DocumentOperationTests
 
         DocumentOperation
             .Load(inputFileName, "2-5")
-            .Encrypt(new DocumentOperation.Encryption128Bit()
+            .Encrypt(new DocumentEncryption
             {
+                Algorithm = DocumentEncryptionAlgorithm.Aes128,
                 UserPassword = userPassword,
                 OwnerPassword = ownerPassword
             })
-            .AddAttachment(new DocumentOperation.DocumentAttachment()
+            .AddAttachment(new DocumentAttachment()
             {
                 Key = attachmentKey,
                 FilePath = attachmentFileName,
@@ -421,81 +513,145 @@ public class DocumentOperationTests
     }
 
     [Test]
-    public void Encrypt40Test()
+    public void EncryptUsesAes256ByDefaultTest()
     {
-        GenerateSampleDocument("encrypt40-input.pdf", Colors.Red.Medium, 10);
-        
+        GenerateSampleDocument("encrypt-default-input.pdf", Colors.Red.Medium, 10);
+
         DocumentOperation
-            .Load("encrypt40-input.pdf")
-            .Encrypt(new DocumentOperation.Encryption40Bit()
+            .Load("encrypt-default-input.pdf")
+            .Encrypt(new DocumentEncryption
             {
                 UserPassword = "user_password",
                 OwnerPassword = "owner_password"
             })
-            .Save("operation-encrypt40.pdf");
+            .Save("operation-encrypt-default.pdf");
 
-        AssertEncryptionRevision("operation-encrypt40.pdf", expectedRevision: 2);
-    }
-    
-    [Test]
-    public void Encrypt128Test()
-    {
-        GenerateSampleDocument("encrypt128-input.pdf", Colors.Red.Medium, 10);
-        
-        DocumentOperation
-            .Load("encrypt128-input.pdf")
-            .Encrypt(new DocumentOperation.Encryption128Bit()
-            {
-                UserPassword = "user_password",
-                OwnerPassword = "owner_password"
-            })
-            .Save("operation-encrypt128.pdf");
-
-        AssertEncryptionRevision("operation-encrypt128.pdf", expectedRevision: 4);
-    }
-    
-    [Test]
-    public void Encrypt256Test()
-    {
-        GenerateSampleDocument("encrypt256-input.pdf", Colors.Red.Medium, 10);
-        
-        DocumentOperation
-            .Load("encrypt256-input.pdf")
-            .Encrypt(new DocumentOperation.Encryption256Bit()
-            {
-                UserPassword = "user_password",
-                OwnerPassword = "owner_password"
-            })
-            .Save("operation-encrypt256.pdf");
-
-        AssertEncryptionRevision("operation-encrypt256.pdf", expectedRevision: 6);
+        AssertEncryption("operation-encrypt-default.pdf", expectedRevision: 6, expectedMethod: "AESv3");
     }
 
     /// <summary>
-    /// Checks that the document is encrypted using the expected standard security handler revision:
-    /// 2 for 40-bit RC4, 4 for 128-bit AES, 6 for 256-bit AES.
+    /// The encryption can be created without repeating its type name. The three obsolete Encrypt overloads accept such an argument too,
+    /// so the call compiles only because the DocumentEncryption overload takes priority over them.
+    /// The expression tree shows which overload the compiler has chosen.
     /// </summary>
-    private static void AssertEncryptionRevision(string filePath, int expectedRevision)
+    [Test]
+    public void EncryptConfigurationWithoutTypeNameTest()
     {
-        using var inspector = PdfInspector.Load(File.ReadAllBytes(filePath), password: "user_password");
+        Expression<Func<DocumentOperation, DocumentOperation>> call = operation => operation.Encrypt(new() { UserPassword = "user_password" });
+
+        var chosenOverload = ((MethodCallExpression)call.Body).Method;
+        Assert.That(chosenOverload.GetParameters().Single().ParameterType, Is.EqualTo(typeof(DocumentEncryption)));
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Encrypt(new()
+            {
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password"
+            })
+            .Save();
+
+        AssertEncryption(output, expectedRevision: 6, expectedMethod: "AESv3");
+    }
+
+    [TestCase(DocumentEncryptionAlgorithm.Aes256, 6, "AESv3")]
+    [TestCase(DocumentEncryptionAlgorithm.Aes128, 4, "AESv2")]
+    public void EncryptWithSelectedAlgorithmTest(DocumentEncryptionAlgorithm algorithm, int expectedRevision, string expectedMethod)
+    {
+        GenerateSampleDocument("encrypt-algorithm-input.pdf", Colors.Red.Medium, 10);
+
+        var outputPath = $"operation-encrypt-{algorithm}.pdf";
+
+        DocumentOperation
+            .Load("encrypt-algorithm-input.pdf")
+            .Encrypt(new DocumentEncryption
+            {
+                Algorithm = algorithm,
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password"
+            })
+            .Save(outputPath);
+
+        AssertEncryption(outputPath, expectedRevision, expectedMethod);
+    }
+
+    [Test]
+    public void EncryptRejectsUnsupportedAlgorithmTest()
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        var encryption = new DocumentEncryption
+        {
+            Algorithm = (DocumentEncryptionAlgorithm)123,
+            OwnerPassword = "owner_password"
+        };
+
+        Assert.That(() => operation.Encrypt(encryption), Throws.TypeOf<ArgumentOutOfRangeException>()
+            .With.Message.Contains("Algorithm")
+            .And.Property("ParamName").EqualTo("encryption"));
+    }
+
+    /// <summary>
+    /// 128-bit encryption can never silently fall back to the insecure RC4 algorithm.
+    /// If the option that selects AES were ever lost, qpdf rejects the job, because weak encryption is allowed only for the obsolete 40-bit encryption.
+    /// </summary>
+    [Test]
+    public void Encrypt128WithoutAesOptionIsRejectedTest()
+    {
+        var operation = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Encrypt(new DocumentEncryption
+            {
+                Algorithm = DocumentEncryptionAlgorithm.Aes128,
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password"
+            });
+
+        // simulates a mistake in the library: the option is removed from the qpdf job directly
+        operation.Configuration.Encrypt.Options128Bit.UseAES = null;
+
+        Assert.That(() => operation.Save(), Throws.TypeOf<DocumentOperationException>().With.Message.Contains("weak"));
+    }
+
+    /// <summary>
+    /// Checks that the document is encrypted using the expected standard security handler revision and cipher:
+    /// revision 2 with RC4 for 40-bit encryption, revision 4 with AESv2 for 128-bit AES, revision 6 with AESv3 for 256-bit AES.
+    /// </summary>
+    private static void AssertEncryption(string filePath, int expectedRevision, string expectedMethod)
+    {
+        AssertEncryption(File.ReadAllBytes(filePath), expectedRevision, expectedMethod);
+    }
+
+    private static void AssertEncryption(byte[] document, int expectedRevision, string expectedMethod)
+    {
+        using var inspector = PdfInspector.Load(document, password: "user_password");
 
         var encrypt = inspector.Root.GetProperty("encrypt");
-        Assert.That(encrypt.GetProperty("encrypted").GetBoolean(), Is.True);
-        Assert.That(encrypt.GetProperty("parameters").GetProperty("R").GetInt32(), Is.EqualTo(expectedRevision));
+        var parameters = encrypt.GetProperty("parameters");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(encrypt.GetProperty("encrypted").GetBoolean(), Is.True);
+            Assert.That(parameters.GetProperty("R").GetInt32(), Is.EqualTo(expectedRevision));
+            Assert.That(parameters.GetProperty("streammethod").GetString(), Is.EqualTo(expectedMethod));
+            Assert.That(parameters.GetProperty("stringmethod").GetString(), Is.EqualTo(expectedMethod));
+        });
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public void Encrypt40AllowModificationTest(bool allowModification)
+    [Test]
+    public void EncryptAllowModificationTest(
+        [Values] DocumentEncryptionAlgorithm algorithm,
+        [Values] bool allowModification)
     {
-        GenerateSampleDocument("encrypt40-modify-input.pdf", Colors.Red.Medium, 1);
+        GenerateSampleDocument("encrypt-modify-input.pdf", Colors.Red.Medium, 1);
 
-        var outputPath = $"operation-encrypt40-modify-{allowModification}.pdf";
+        var outputPath = $"operation-encrypt-{algorithm}-modify-{allowModification}.pdf";
 
         DocumentOperation
-            .Load("encrypt40-modify-input.pdf")
-            .Encrypt(new DocumentOperation.Encryption40Bit()
+            .Load("encrypt-modify-input.pdf")
+            .Encrypt(new DocumentEncryption
             {
+                Algorithm = algorithm,
                 UserPassword = "",
                 OwnerPassword = "owner_password",
                 AllowModification = allowModification
@@ -505,89 +661,21 @@ public class DocumentOperationTests
         Assert.That(ReadEncryptionCapability(outputPath, "modifyother"), Is.EqualTo(allowModification));
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public void Encrypt40AllowPrintingTest(bool allowPrinting)
-    {
-        GenerateSampleDocument("encrypt40-print-input.pdf", Colors.Red.Medium, 1);
-
-        var outputPath = $"operation-encrypt40-print-{allowPrinting}.pdf";
-
-        DocumentOperation
-            .Load("encrypt40-print-input.pdf")
-            .Encrypt(new DocumentOperation.Encryption40Bit()
-            {
-                UserPassword = "",
-                OwnerPassword = "owner_password",
-                AllowPrinting = allowPrinting
-            })
-            .Save(outputPath);
-
-        Assert.That(ReadEncryptionCapability(outputPath, "printhigh"), Is.EqualTo(allowPrinting));
-    }
-
-    [TestCase(true)]
-    [TestCase(false)]
-    public void Encrypt128AllowModificationTest(bool allowModification)
-    {
-        GenerateSampleDocument("encrypt128-modify-input.pdf", Colors.Red.Medium, 1);
-
-        var outputPath = $"operation-encrypt128-modify-{allowModification}.pdf";
-
-        DocumentOperation
-            .Load("encrypt128-modify-input.pdf")
-            .Encrypt(new DocumentOperation.Encryption128Bit()
-            {
-                UserPassword = "",
-                OwnerPassword = "owner_password",
-                AllowModification = allowModification
-            })
-            .Save(outputPath);
-
-        Assert.That(ReadEncryptionCapability(outputPath, "modifyother"), Is.EqualTo(allowModification));
-    }
-
-    [TestCase(true)]
-    [TestCase(false)]
-    public void Encrypt256AllowModificationTest(bool allowModification)
-    {
-        GenerateSampleDocument("encrypt256-modify-input.pdf", Colors.Red.Medium, 1);
-
-        var outputPath = $"operation-encrypt256-modify-{allowModification}.pdf";
-
-        DocumentOperation
-            .Load("encrypt256-modify-input.pdf")
-            .Encrypt(new DocumentOperation.Encryption256Bit()
-            {
-                UserPassword = "",
-                OwnerPassword = "owner_password",
-                AllowModification = allowModification
-            })
-            .Save(outputPath);
-
-        Assert.That(ReadEncryptionCapability(outputPath, "modifyother"), Is.EqualTo(allowModification));
-    }
-
-    [TestCase(40)]
-    [TestCase(128)]
-    [TestCase(256)]
-    public void EncryptWithoutUserPasswordTest(int encryptionLevel)
+    [Test]
+    public void EncryptWithoutUserPasswordTest([Values] DocumentEncryptionAlgorithm algorithm)
     {
         GenerateSampleDocument("encrypt-no-user-password-input.pdf", Colors.Red.Medium, 1);
 
-        var outputPath = $"operation-encrypt{encryptionLevel}-no-user-password.pdf";
+        var outputPath = $"operation-encrypt-{algorithm}-no-user-password.pdf";
 
-        var operation = DocumentOperation.Load("encrypt-no-user-password-input.pdf");
-
-        operation = encryptionLevel switch
-        {
-            40 => operation.Encrypt(new DocumentOperation.Encryption40Bit { OwnerPassword = "owner_password" }),
-            128 => operation.Encrypt(new DocumentOperation.Encryption128Bit { OwnerPassword = "owner_password" }),
-            256 => operation.Encrypt(new DocumentOperation.Encryption256Bit { OwnerPassword = "owner_password" }),
-            _ => throw new ArgumentOutOfRangeException(nameof(encryptionLevel))
-        };
-
-        operation.Save(outputPath);
+        DocumentOperation
+            .Load("encrypt-no-user-password-input.pdf")
+            .Encrypt(new DocumentEncryption
+            {
+                Algorithm = algorithm,
+                OwnerPassword = "owner_password"
+            })
+            .Save(outputPath);
 
         // the output document should be encrypted, yet possible to open without providing any password
         using var inspector = PdfInspector.Load(File.ReadAllBytes(outputPath));
@@ -631,7 +719,7 @@ public class DocumentOperationTests
         
         DocumentOperation
             .Load("decrypt-input-not-encrypted.pdf")
-            .Encrypt(new DocumentOperation.Encryption256Bit()
+            .Encrypt(new DocumentEncryption()
             {
                 UserPassword = "user_password",
                 OwnerPassword = "owner_password"
@@ -781,7 +869,7 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .Encrypt(new DocumentOperation.Encryption256Bit
+            .Encrypt(new DocumentEncryption
             {
                 UserPassword = "user_password",
                 OwnerPassword = "owner_password"
@@ -804,7 +892,7 @@ public class DocumentOperationTests
         var output = DocumentOperation
             .Load(encrypted, password: "owner_password")
             .Decrypt()
-            .Encrypt(new DocumentOperation.Encryption256Bit
+            .Encrypt(new DocumentEncryption
             {
                 UserPassword = "new_user_password",
                 OwnerPassword = "new_owner_password"
@@ -820,12 +908,13 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .Encrypt(new DocumentOperation.Encryption128Bit
+            .Encrypt(new DocumentEncryption
             {
+                Algorithm = DocumentEncryptionAlgorithm.Aes128,
                 UserPassword = "first_user_password",
                 OwnerPassword = "first_owner_password"
             })
-            .Encrypt(new DocumentOperation.Encryption256Bit
+            .Encrypt(new DocumentEncryption
             {
                 UserPassword = "user_password",
                 OwnerPassword = "owner_password"
@@ -845,7 +934,7 @@ public class DocumentOperationTests
     {
         var encrypted = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .Encrypt(new DocumentOperation.Encryption256Bit
+            .Encrypt(new DocumentEncryption
             {
                 UserPassword = "user_password",
                 OwnerPassword = "owner_password",
@@ -855,7 +944,7 @@ public class DocumentOperationTests
 
         var output = DocumentOperation
             .Load(encrypted, password: "owner_password")
-            .Overlay(GenerateSampleDocument(Colors.Green.Medium, 1))
+            .AddOverlay(GenerateSampleDocument(Colors.Green.Medium, 1))
             .Save();
 
         Assert.That(() => PdfInspector.Load(output), Throws.TypeOf<DocumentOperationException>());
@@ -876,7 +965,7 @@ public class DocumentOperationTests
 
         var output = DocumentOperation
             .Load(encrypted, password: "owner_password")
-            .Encrypt(new DocumentOperation.Encryption256Bit
+            .Encrypt(new DocumentEncryption
             {
                 UserPassword = "new_user_password",
                 OwnerPassword = "new_owner_password"
@@ -927,46 +1016,273 @@ public class DocumentOperationTests
         Assert.That(inspector.Pages.Count(), Is.EqualTo(3 + 2));
     }
 
+    /// <summary>
+    /// Without an owner password, a random one is generated. The user password opens the document but does not give the owner access,
+    /// so the denied permission applies to everyone. With the user password in its place, PDF readers could treat it as the owner password.
+    /// </summary>
     [Test]
-    public void EncryptRequiresOwnerPasswordTest()
+    public void EncryptWithoutOwnerPasswordGeneratesRandomOneTest(
+        [Values] DocumentEncryptionAlgorithm algorithm,
+        [Values(null, "")] string ownerPassword)
+    {
+        var operation = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Encrypt(new DocumentEncryption
+            {
+                Algorithm = algorithm,
+                UserPassword = "user_password",
+                OwnerPassword = ownerPassword,
+                AllowPrinting = false
+            });
+
+        var generatedPassword = operation.Configuration.Encrypt!.OwnerPassword;
+        Assert.That(generatedPassword, Has.Length.EqualTo(32));
+
+        var output = operation.Save();
+
+        using var userInspector = PdfInspector.Load(output, password: "user_password");
+        var userAccess = userInspector.Root.GetProperty("encrypt");
+
+        using var ownerInspector = PdfInspector.Load(output, password: generatedPassword);
+        var ownerAccess = ownerInspector.Root.GetProperty("encrypt");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(userAccess.GetProperty("userpasswordmatched").GetBoolean(), Is.True);
+            Assert.That(userAccess.GetProperty("ownerpasswordmatched").GetBoolean(), Is.False);
+            Assert.That(userAccess.GetProperty("capabilities").GetProperty("printhigh").GetBoolean(), Is.False);
+
+            // the generated password is a regular owner password, used by the encryption in full
+            Assert.That(ownerAccess.GetProperty("ownerpasswordmatched").GetBoolean(), Is.True);
+        });
+    }
+
+    [Test]
+    public void EncryptGeneratesDifferentOwnerPasswordEachTimeTest()
+    {
+        var document = GenerateSampleDocument(Colors.Red.Medium, 1);
+
+        var generatedPasswords = Enumerable
+            .Range(0, 20)
+            .Select(_ => DocumentOperation
+                .Load(document)
+                .Encrypt(new DocumentEncryption { UserPassword = "user_password" })
+                .Configuration.Encrypt!.OwnerPassword)
+            .ToList();
+
+        Assert.That(generatedPasswords, Is.Unique);
+    }
+
+    /// <summary>
+    /// Permissions can be denied without any password: the document opens freely, and nobody has the owner password that lifts them.
+    /// </summary>
+    [Test]
+    public void EncryptWithoutAnyPasswordAppliesPermissionsTest([Values] DocumentEncryptionAlgorithm algorithm)
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Encrypt(new DocumentEncryption
+            {
+                Algorithm = algorithm,
+                AllowPrinting = false
+            })
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        var encrypt = inspector.Root.GetProperty("encrypt");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(encrypt.GetProperty("encrypted").GetBoolean(), Is.True);
+            Assert.That(encrypt.GetProperty("ownerpasswordmatched").GetBoolean(), Is.False);
+            Assert.That(encrypt.GetProperty("capabilities").GetProperty("printhigh").GetBoolean(), Is.False);
+        });
+    }
+
+    private static readonly (string Name, Action<DocumentEncryption> Deny)[] EncryptionPermissions =
+    {
+        (nameof(DocumentEncryption.AllowAnnotation), x => x.AllowAnnotation = false),
+        (nameof(DocumentEncryption.AllowAssembly), x => x.AllowAssembly = false),
+        (nameof(DocumentEncryption.AllowContentExtraction), x => x.AllowContentExtraction = false),
+        (nameof(DocumentEncryption.AllowFillingForms), x => x.AllowFillingForms = false),
+        (nameof(DocumentEncryption.AllowModification), x => x.AllowModification = false),
+        (nameof(DocumentEncryption.AllowPrinting), x => x.AllowPrinting = false)
+    };
+
+    /// <summary>
+    /// PDF readers cannot tell two equal passwords apart, and some of them then give full access to everyone who opens the document.
+    /// A denied permission would silently have no effect, so this combination is rejected, for each of the permissions.
+    /// </summary>
+    [Test]
+    public void EncryptRejectsOwnerPasswordEqualToUserPasswordWhenPermissionIsDeniedTest([Values] DocumentEncryptionAlgorithm algorithm)
     {
         var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
         Assert.Multiple(() =>
         {
-            Assert.That(() => operation.Encrypt(new DocumentOperation.Encryption40Bit { UserPassword = "user_password" }), Throws.ArgumentException.With.Message.Contains("OwnerPassword"));
-            Assert.That(() => operation.Encrypt(new DocumentOperation.Encryption128Bit { UserPassword = "user_password" }), Throws.ArgumentException.With.Message.Contains("OwnerPassword"));
-            Assert.That(() => operation.Encrypt(new DocumentOperation.Encryption256Bit { UserPassword = "user_password" }), Throws.ArgumentException.With.Message.Contains("OwnerPassword"));
+            foreach (var permission in EncryptionPermissions)
+            {
+                var encryption = new DocumentEncryption
+                {
+                    Algorithm = algorithm,
+                    UserPassword = "same_password",
+                    OwnerPassword = "same_password"
+                };
+
+                permission.Deny(encryption);
+
+                Assert.That(() => operation.Encrypt(encryption), Throws.ArgumentException
+                    .With.Message.Contains("must differ")
+                    .And.Property("ParamName").EqualTo("encryption"), permission.Name);
+            }
         });
     }
 
-    [Test]
-    public void Encrypt256WithUserPasswordRequiresNonEmptyOwnerPasswordTest()
-    {
-        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
-
-        var encryption = new DocumentOperation.Encryption256Bit
-        {
-            UserPassword = "user_password",
-            OwnerPassword = ""
-        };
-
-        Assert.That(() => operation.Encrypt(encryption), Throws.ArgumentException.With.Property("ParamName").EqualTo("encryption"));
-    }
-
     /// <summary>
-    /// Without a user password, an empty owner password gives no false sense of protection, and qpdf accepts it.
+    /// With every permission allowed, equal passwords take nothing away: whoever opens the document has full access either way.
     /// </summary>
     [Test]
-    public void Encrypt256WithEmptyOwnerPasswordAndNoUserPasswordTest()
+    public void EncryptAcceptsOwnerPasswordEqualToUserPasswordWhenNothingIsDeniedTest([Values] DocumentEncryptionAlgorithm algorithm)
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .Encrypt(new DocumentOperation.Encryption256Bit { OwnerPassword = "" })
+            .Encrypt(new DocumentEncryption
+            {
+                Algorithm = algorithm,
+                UserPassword = "same_password",
+                OwnerPassword = "same_password"
+            })
             .Save();
 
-        using var inspector = PdfInspector.Load(output);
+        using var inspector = PdfInspector.Load(output, password: "same_password");
         Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.True);
+    }
+
+    /// <summary>
+    /// 128-bit encryption uses only the first 32 bytes of each password. Two longer passwords that start with the same 32 bytes
+    /// therefore work as one password, and PDF readers then give full access to everyone who opens the document.
+    /// </summary>
+    [TestCase("user password is a longer copy", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-user", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-owner")]
+    [TestCase("user password is the shared beginning", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-owner")]
+    [TestCase("owner password is the shared beginning", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-user", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    [TestCase("characters that take two bytes each", "пппппппппппппппп-user", "пппппппппппппппп-owner")]
+    public void Encrypt128RejectsPasswordsThatShareTheirFirst32BytesWhenPermissionIsDeniedTest(string description, string userPassword, string ownerPassword)
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        Assert.Multiple(() =>
+        {
+            foreach (var permission in EncryptionPermissions)
+            {
+                var encryption = new DocumentEncryption
+                {
+                    Algorithm = DocumentEncryptionAlgorithm.Aes128,
+                    UserPassword = userPassword,
+                    OwnerPassword = ownerPassword
+                };
+
+                permission.Deny(encryption);
+
+                Assert.That(() => operation.Encrypt(encryption), Throws.ArgumentException
+                    .With.Message.Contains("first 32 bytes")
+                    .And.Property("ParamName").EqualTo("encryption"), permission.Name);
+            }
+        });
+    }
+
+    /// <summary>
+    /// The check above must not reject passwords that 128-bit encryption can tell apart:
+    /// those that differ within their first 32 bytes, and short ones where one is the beginning of the other.
+    /// </summary>
+    [TestCase("difference in the last used byte", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1-user", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2-owner")]
+    [TestCase("short password that begins the other", "password", "password-owner")]
+    [TestCase("31 bytes that begin the other", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-owner")]
+    public void Encrypt128AcceptsPasswordsThatDifferWithinTheirFirst32BytesTest(string description, string userPassword, string ownerPassword)
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Encrypt(new DocumentEncryption
+            {
+                Algorithm = DocumentEncryptionAlgorithm.Aes128,
+                UserPassword = userPassword,
+                OwnerPassword = ownerPassword,
+                AllowPrinting = false
+            })
+            .Save();
+
+        // the owner password is still a different password: the user password is not accepted in its place
+        using var inspector = PdfInspector.Load(output, password: userPassword);
+        var encryption = inspector.Root.GetProperty("encrypt");
+
+        Assert.That(encryption.GetProperty("userpasswordmatched").GetBoolean(), Is.True);
+        Assert.That(encryption.GetProperty("ownerpasswordmatched").GetBoolean(), Is.False);
+    }
+
+    /// <summary>
+    /// 256-bit encryption uses whole passwords, so two passwords that start the same way stay different. With every permission allowed,
+    /// 128-bit encryption accepts them as well: whoever opens the document has full access either way.
+    /// </summary>
+    [TestCase(DocumentEncryptionAlgorithm.Aes256, false)]
+    [TestCase(DocumentEncryptionAlgorithm.Aes128, true)]
+    public void EncryptAcceptsPasswordsThatShareTheirFirst32BytesWhenTheyStayDifferentOrNothingIsDeniedTest(DocumentEncryptionAlgorithm algorithm, bool allowPrinting)
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        var encryption = new DocumentEncryption
+        {
+            Algorithm = algorithm,
+            UserPassword = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-user",
+            OwnerPassword = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-owner",
+            AllowPrinting = allowPrinting
+        };
+
+        Assert.That(() => operation.Encrypt(encryption), Throws.Nothing);
+    }
+
+    /// <summary>
+    /// A configuration with no password and no denied permission would give an encrypted document that anyone opens with full access.
+    /// </summary>
+    [Test]
+    public void EncryptRejectsConfigurationThatProtectsNothingTest([Values] DocumentEncryptionAlgorithm algorithm)
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        var configurations = new[]
+        {
+            new DocumentEncryption { Algorithm = algorithm },
+            new DocumentEncryption { Algorithm = algorithm, UserPassword = "", OwnerPassword = "" },
+            new DocumentEncryption { Algorithm = algorithm, EncryptMetadata = false }
+        };
+
+        Assert.Multiple(() =>
+        {
+            foreach (var encryption in configurations)
+            {
+                Assert.That(() => operation.Encrypt(encryption), Throws.ArgumentException
+                    .With.Message.Contains("does not protect")
+                    .And.Property("ParamName").EqualTo("encryption"));
+            }
+        });
+    }
+
+    /// <summary>
+    /// Any single denied permission is enough to make a configuration without passwords meaningful.
+    /// </summary>
+    [Test]
+    public void EncryptAcceptsEachDeniedPermissionWithoutAnyPasswordTest([Values] DocumentEncryptionAlgorithm algorithm)
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        Assert.Multiple(() =>
+        {
+            foreach (var permission in EncryptionPermissions)
+            {
+                var encryption = new DocumentEncryption { Algorithm = algorithm };
+                permission.Deny(encryption);
+
+                Assert.That(() => operation.Encrypt(encryption), Throws.Nothing, permission.Name);
+            }
+        });
     }
 
     /// <summary>
@@ -978,7 +1294,7 @@ public class DocumentOperationTests
     {
         var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
-        var encryption = new DocumentOperation.Encryption256Bit
+        var encryption = new DocumentEncryption
         {
             UserPassword = new string('u', 128),
             OwnerPassword = "owner_password"
@@ -994,7 +1310,7 @@ public class DocumentOperationTests
     {
         var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
-        var encryption = new DocumentOperation.Encryption256Bit
+        var encryption = new DocumentEncryption
         {
             UserPassword = "user_password",
             OwnerPassword = new string('o', 128)
@@ -1013,7 +1329,7 @@ public class DocumentOperationTests
     {
         var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
-        var encryption = new DocumentOperation.Encryption256Bit
+        var encryption = new DocumentEncryption
         {
             UserPassword = new string('é', 64),
             OwnerPassword = "owner_password"
@@ -1030,7 +1346,7 @@ public class DocumentOperationTests
 
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .Encrypt(new DocumentOperation.Encryption256Bit { UserPassword = userPassword, OwnerPassword = ownerPassword })
+            .Encrypt(new DocumentEncryption { UserPassword = userPassword, OwnerPassword = ownerPassword })
             .Save();
 
         using var openedWithUserPassword = PdfInspector.Load(output, userPassword);
@@ -1045,7 +1361,7 @@ public class DocumentOperationTests
 
     /// <summary>
     /// The password length limit applies to 256-bit encryption only.
-    /// The older methods use the first 32 bytes of a password, both when encrypting and when opening, so a longer password keeps working.
+    /// 128-bit encryption uses the first 32 bytes of a password, both when encrypting and when opening, so a longer password keeps working.
     /// </summary>
     [Test]
     public void Encrypt128WithLongPasswordsTest()
@@ -1055,7 +1371,12 @@ public class DocumentOperationTests
 
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .Encrypt(new DocumentOperation.Encryption128Bit { UserPassword = userPassword, OwnerPassword = ownerPassword })
+            .Encrypt(new DocumentEncryption
+            {
+                Algorithm = DocumentEncryptionAlgorithm.Aes128,
+                UserPassword = userPassword,
+                OwnerPassword = ownerPassword
+            })
             .Save();
 
         using var openedWithUserPassword = PdfInspector.Load(output, userPassword);
@@ -1079,17 +1400,15 @@ public class DocumentOperationTests
             Assert.That(() => DocumentOperation.Load((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
             Assert.That(() => operation.Merge((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
             Assert.That(() => operation.Merge((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
-            Assert.That(() => operation.Overlay((DocumentOperation.LayerConfiguration)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("configuration"));
-            Assert.That(() => operation.Overlay((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
-            Assert.That(() => operation.Overlay((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
-            Assert.That(() => operation.Underlay((DocumentOperation.LayerConfiguration)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("configuration"));
-            Assert.That(() => operation.Underlay((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
-            Assert.That(() => operation.Underlay((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.AddOverlay((DocumentOverlay)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("configuration"));
+            Assert.That(() => operation.AddOverlay((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
+            Assert.That(() => operation.AddOverlay((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.AddUnderlay((DocumentOverlay)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("configuration"));
+            Assert.That(() => operation.AddUnderlay((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
+            Assert.That(() => operation.AddUnderlay((byte[])null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("fileContent"));
             Assert.That(() => operation.AddAttachment(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("attachment"));
             Assert.That(() => operation.ExtendMetadata(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("metadata"));
-            Assert.That(() => operation.Encrypt((DocumentOperation.Encryption40Bit)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("encryption"));
-            Assert.That(() => operation.Encrypt((DocumentOperation.Encryption128Bit)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("encryption"));
-            Assert.That(() => operation.Encrypt((DocumentOperation.Encryption256Bit)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("encryption"));
+            Assert.That(() => operation.Encrypt((DocumentEncryption)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("encryption"));
             Assert.That(() => operation.Save((string)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("filePath"));
             Assert.That(() => operation.Save((Stream)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("stream"));
         });
@@ -1107,10 +1426,10 @@ public class DocumentOperationTests
         {
             Assert.That(() => DocumentOperation.Load(Array.Empty<byte>()), Throws.ArgumentException.With.Property("ParamName").EqualTo("fileContent"));
             Assert.That(() => operation.Merge(Array.Empty<byte>()), Throws.ArgumentException.With.Property("ParamName").EqualTo("fileContent"));
-            Assert.That(() => operation.Overlay(Array.Empty<byte>()), Throws.ArgumentException.With.Property("ParamName").EqualTo("fileContent"));
-            Assert.That(() => operation.Underlay(Array.Empty<byte>()), Throws.ArgumentException.With.Property("ParamName").EqualTo("fileContent"));
-            Assert.That(() => operation.Overlay(new DocumentOperation.LayerConfiguration { FileContent = [] }), Throws.ArgumentException.With.Property("ParamName").EqualTo("FileContent"));
-            Assert.That(() => operation.Underlay(new DocumentOperation.LayerConfiguration { FileContent = [] }), Throws.ArgumentException.With.Property("ParamName").EqualTo("FileContent"));
+            Assert.That(() => operation.AddOverlay(Array.Empty<byte>()), Throws.ArgumentException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.AddUnderlay(Array.Empty<byte>()), Throws.ArgumentException.With.Property("ParamName").EqualTo("fileContent"));
+            Assert.That(() => operation.AddOverlay(new DocumentOverlay { FileContent = [] }), Throws.ArgumentException.With.Property("ParamName").EqualTo("FileContent"));
+            Assert.That(() => operation.AddUnderlay(new DocumentOverlay { FileContent = [] }), Throws.ArgumentException.With.Property("ParamName").EqualTo("FileContent"));
         });
     }
 
@@ -1168,9 +1487,9 @@ public class DocumentOperationTests
             Assert.That(() => DocumentOperation.Load(content, "0"), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector"));
             Assert.That(() => operation.Merge("invalid-page-selector.pdf", "0"), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector"));
             Assert.That(() => operation.Merge(content, "0"), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector"));
-            Assert.That(() => operation.Overlay(new DocumentOperation.LayerConfiguration { FileContent = content, TargetPages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("TargetPages"));
-            Assert.That(() => operation.Overlay(new DocumentOperation.LayerConfiguration { FileContent = content, SourcePages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("SourcePages"));
-            Assert.That(() => operation.Underlay(new DocumentOperation.LayerConfiguration { FileContent = content, RepeatSourcePages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("RepeatSourcePages"));
+            Assert.That(() => operation.AddOverlay(new DocumentOverlay { FileContent = content, TargetPages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("TargetPages"));
+            Assert.That(() => operation.AddOverlay(new DocumentOverlay { FileContent = content, SourcePages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("SourcePages"));
+            Assert.That(() => operation.AddUnderlay(new DocumentOverlay { FileContent = content, RepeatingSourcePages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("RepeatingSourcePages"));
         });
     }
 
@@ -1193,7 +1512,7 @@ public class DocumentOperationTests
         
         DocumentOperation
             .Load("load-encrypted-input-not-encrypted.pdf")
-            .Encrypt(new DocumentOperation.Encryption256Bit()
+            .Encrypt(new DocumentEncryption()
             {
                 UserPassword = "user_password",
                 OwnerPassword = "owner_password"
@@ -1496,7 +1815,7 @@ public class DocumentOperationTests
 
         var output = DocumentOperation
             .Load(main)
-            .Overlay(watermark)
+            .AddOverlay(watermark)
             .Save();
 
         AssertPagesContainWatermark(output, expectedPageCount: 10, watermarkedPageCount: 10);
@@ -1511,7 +1830,7 @@ public class DocumentOperationTests
 
         var output = DocumentOperation
             .Load(main)
-            .Underlay(watermark)
+            .AddUnderlay(watermark)
             .Save();
 
         AssertPagesContainWatermark(output, expectedPageCount: 10, watermarkedPageCount: 5);
@@ -1523,9 +1842,9 @@ public class DocumentOperationTests
     {
         var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
-        Assert.Throws<ArgumentException>(() => operation.Overlay(new DocumentOperation.LayerConfiguration()));
+        Assert.Throws<ArgumentException>(() => operation.AddOverlay(new DocumentOverlay()));
 
-        Assert.Throws<ArgumentException>(() => operation.Overlay(new DocumentOperation.LayerConfiguration
+        Assert.Throws<ArgumentException>(() => operation.AddOverlay(new DocumentOverlay
         {
             FilePath = "overlay.pdf",
             FileContent = [1, 2, 3]
@@ -1540,11 +1859,11 @@ public class DocumentOperationTests
 
         var output = DocumentOperation
             .Load(main)
-            .AddAttachment(new DocumentOperation.DocumentAttachment
+            .AddAttachment(new DocumentAttachment
             {
                 FileContent = content,
                 AttachmentName = "invoice.xml",
-                Relationship = DocumentOperation.DocumentAttachmentRelationship.Data
+                Relationship = DocumentAttachmentRelationship.Data
             })
             .Save();
 
@@ -1561,7 +1880,7 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .AddAttachment(new DocumentOperation.DocumentAttachment
+            .AddAttachment(new DocumentAttachment
             {
                 FileContent = [1, 2, 3],
                 AttachmentName = "data.bin",
@@ -1587,7 +1906,7 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .AddAttachment(new DocumentOperation.DocumentAttachment
+            .AddAttachment(new DocumentAttachment
             {
                 FileContent = [],
                 AttachmentName = "notes.txt"
@@ -1605,12 +1924,12 @@ public class DocumentOperationTests
     {
         var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
-        Assert.Throws<ArgumentException>(() => operation.AddAttachment(new DocumentOperation.DocumentAttachment
+        Assert.Throws<ArgumentException>(() => operation.AddAttachment(new DocumentAttachment
         {
             FileContent = [1, 2, 3]
         }));
 
-        Assert.Throws<ArgumentException>(() => operation.AddAttachment(new DocumentOperation.DocumentAttachment
+        Assert.Throws<ArgumentException>(() => operation.AddAttachment(new DocumentAttachment
         {
             FilePath = "attachment.pdf",
             FileContent = [1, 2, 3],
@@ -1626,7 +1945,7 @@ public class DocumentOperationTests
     {
         var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
-        var attachment = new DocumentOperation.DocumentAttachment
+        var attachment = new DocumentAttachment
         {
             FileContent = [1, 2, 3],
             AttachmentName = ""
@@ -1643,7 +1962,7 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .AddAttachment(new DocumentOperation.DocumentAttachment
+            .AddAttachment(new DocumentAttachment
             {
                 FileContent = [1, 2, 3],
                 AttachmentName = "data.bin",
@@ -1662,7 +1981,7 @@ public class DocumentOperationTests
         var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
 
         // both sources are reported first, even though the name required for the in-memory content is missing as well
-        var exception = Assert.Throws<ArgumentException>(() => operation.AddAttachment(new DocumentOperation.DocumentAttachment
+        var exception = Assert.Throws<ArgumentException>(() => operation.AddAttachment(new DocumentAttachment
         {
             FilePath = "attachment.pdf",
             FileContent = [1, 2, 3]
@@ -1676,7 +1995,7 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .AddAttachment(new DocumentOperation.DocumentAttachment
+            .AddAttachment(new DocumentAttachment
             {
                 FileContent = [1, 2, 3],
                 AttachmentName = "measurements.dat1"
@@ -1688,6 +2007,33 @@ public class DocumentOperationTests
         var attachment = inspector.Root.GetProperty("attachments").GetProperty("measurements.dat1");
         var stream = inspector.Resolve(attachment.GetProperty("preferredcontents"));
         Assert.That(stream.GetProperty("dict").GetProperty("/Subtype").GetString(), Is.EqualTo("/application/octet-stream"));
+    }
+
+    /// <summary>
+    /// An attachment name is a display name, not a path. On .NET Framework, reading its extension with Path.GetExtension
+    /// throws an exception for characters that are not allowed in a path.
+    /// </summary>
+    [Test]
+    public void AttachmentNameWithCharactersNotAllowedInPathTest()
+    {
+        const string name = "Summary <draft> | \"final\".txt";
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .AddAttachment(new DocumentAttachment
+            {
+                FileContent = [1, 2, 3],
+                AttachmentName = name
+            })
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+
+        var attachment = inspector.Root.GetProperty("attachments").GetProperty(name);
+        Assert.That(attachment.GetProperty("preferredname").GetString(), Is.EqualTo(name));
+
+        var stream = inspector.Resolve(attachment.GetProperty("preferredcontents"));
+        Assert.That(stream.GetProperty("dict").GetProperty("/Subtype").GetString(), Is.EqualTo("/text/plain"));
     }
 
     [Test]
@@ -1729,10 +2075,10 @@ public class DocumentOperationTests
     {
         var operation = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .Overlay(new DocumentOperation.LayerConfiguration { FileContent = "not a PDF file"u8.ToArray() });
+            .AddOverlay(new DocumentOverlay { FileContent = "not a PDF file"u8.ToArray() });
 
         var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
-        Assert.That(exception!.Message, Does.Contain("in-memory file passed to Overlay (14 bytes)"));
+        Assert.That(exception!.Message, Does.Contain("in-memory file passed to AddOverlay (14 bytes)"));
     }
 
     /// <summary>
@@ -1746,7 +2092,7 @@ public class DocumentOperationTests
 
         var operation = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .Overlay("removed-overlay.pdf");
+            .AddOverlay("removed-overlay.pdf");
 
         File.Delete("removed-overlay.pdf");
 
@@ -1759,7 +2105,7 @@ public class DocumentOperationTests
     {
         var operation = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .Overlay(new DocumentOperation.LayerConfiguration
+            .AddOverlay(new DocumentOverlay
             {
                 FileContent = EncryptSampleDocument(GenerateSampleDocument(Colors.Green.Medium, 1)),
                 Password = "incorrect_password"
@@ -1774,10 +2120,10 @@ public class DocumentOperationTests
     {
         var operation = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
-            .Underlay(new DocumentOperation.LayerConfiguration { FileContent = "not a PDF file"u8.ToArray() });
+            .AddUnderlay(new DocumentOverlay { FileContent = "not a PDF file"u8.ToArray() });
 
         var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
-        Assert.That(exception!.Message, Does.Contain("in-memory file passed to Underlay (14 bytes)"));
+        Assert.That(exception!.Message, Does.Contain("in-memory file passed to AddUnderlay (14 bytes)"));
     }
 
     [Test]
@@ -1851,7 +2197,7 @@ public class DocumentOperationTests
 
         var encrypted = DocumentOperation
             .Load(input)
-            .Encrypt(new DocumentOperation.Encryption256Bit
+            .Encrypt(new DocumentEncryption
             {
                 UserPassword = "user_password",
                 OwnerPassword = "owner_password"
@@ -1874,7 +2220,7 @@ public class DocumentOperationTests
     {
         var encrypted = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Green.Medium, 5))
-            .Encrypt(new DocumentOperation.Encryption256Bit
+            .Encrypt(new DocumentEncryption
             {
                 UserPassword = "user_password",
                 OwnerPassword = "owner_password"
@@ -1961,11 +2307,13 @@ public class DocumentOperationTests
     [Test]
     public void ObsoleteOverlayFileDrawsLayerAbovePageContentTest()
     {
+        GenerateSampleDocument("obsolete-overlay-above-layer.pdf", Colors.Green.Medium, 3);
+
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
             .OverlayFile(new DocumentOperation.LayerConfiguration
             {
-                FileContent = GenerateSampleDocument(Colors.Green.Medium, 3)
+                FilePath = "obsolete-overlay-above-layer.pdf"
             })
             .Save();
 
@@ -1976,11 +2324,13 @@ public class DocumentOperationTests
     [Test]
     public void ObsoleteUnderlayFileDrawsLayerBelowPageContentTest()
     {
+        GenerateSampleDocument("obsolete-underlay-below-layer.pdf", Colors.Green.Medium, 3);
+
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
             .UnderlayFile(new DocumentOperation.LayerConfiguration
             {
-                FileContent = GenerateSampleDocument(Colors.Green.Medium, 3)
+                FilePath = "obsolete-underlay-below-layer.pdf"
             })
             .Save();
 
@@ -1995,11 +2345,13 @@ public class DocumentOperationTests
     [Test]
     public void ObsoleteOverlayFileAppliesEachLayerPageOnceTest()
     {
+        GenerateSampleDocument("obsolete-overlay-once-layer.pdf", Colors.Green.Medium, 1);
+
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
             .OverlayFile(new DocumentOperation.LayerConfiguration
             {
-                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1)
+                FilePath = "obsolete-overlay-once-layer.pdf"
             })
             .Save();
 
@@ -2013,11 +2365,13 @@ public class DocumentOperationTests
     [Test]
     public void ObsoleteUnderlayFileAppliesEachLayerPageOnceTest()
     {
+        GenerateSampleDocument("obsolete-underlay-once-layer.pdf", Colors.Green.Medium, 1);
+
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
             .UnderlayFile(new DocumentOperation.LayerConfiguration
             {
-                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1)
+                FilePath = "obsolete-underlay-once-layer.pdf"
             })
             .Save();
 
@@ -2036,16 +2390,189 @@ public class DocumentOperationTests
             .Merge(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5))
             .Save();
 
+        File.WriteAllBytes("obsolete-underlay-letterhead.pdf", letterhead);
+
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 4))
             .UnderlayFile(new DocumentOperation.LayerConfiguration
             {
-                FileContent = letterhead,
+                FilePath = "obsolete-underlay-letterhead.pdf",
                 RepeatSourcePages = "2"
             })
             .Save();
 
         Assert.That(GetLayerWidths(output), Is.EqualTo(new int?[] { A4Width, A5Width, A5Width, A5Width }));
+    }
+
+    /// <summary>
+    /// The obsolete class keeps the property name it was released with, RepeatSourcePages, while the current class calls it RepeatingSourcePages.
+    /// An error names the property that the caller has set.
+    /// </summary>
+    [Test]
+    public void ObsoleteNestedLayerClassReportsItsOwnPropertyNamesTest()
+    {
+        var content = GenerateSampleDocument(Colors.Red.Medium, 1);
+        var operation = DocumentOperation.Load(content);
+
+        File.WriteAllBytes("obsolete-layer-property-names.pdf", content);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => operation.OverlayFile(new DocumentOperation.LayerConfiguration { FilePath = "obsolete-layer-property-names.pdf", TargetPages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("TargetPages"));
+            Assert.That(() => operation.OverlayFile(new DocumentOperation.LayerConfiguration { FilePath = "obsolete-layer-property-names.pdf", SourcePages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("SourcePages"));
+            Assert.That(() => operation.OverlayFile(new DocumentOperation.LayerConfiguration { FilePath = "obsolete-layer-property-names.pdf", RepeatSourcePages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("RepeatSourcePages"));
+            Assert.That(() => operation.UnderlayFile(new DocumentOperation.LayerConfiguration { FilePath = "obsolete-layer-property-names.pdf", RepeatSourcePages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("RepeatSourcePages"));
+        });
+    }
+
+    /// <summary>
+    /// The nested DocumentOperation.LayerConfiguration class passes every setting on to the DocumentOverlay class.
+    /// With the source pages selected, the obsolete methods and the current ones give the same qpdf job.
+    /// </summary>
+    [Test]
+    public void ObsoleteNestedLayerClassPassesEverySettingOnTest()
+    {
+        GenerateSampleDocument("obsolete-layer-settings-input.pdf", Colors.Red.Medium, 4);
+        GenerateSampleDocument("obsolete-layer-settings-layer.pdf", Colors.Green.Medium, 3);
+
+        var obsoleteConfiguration = new DocumentOperation.LayerConfiguration
+        {
+            FilePath = "obsolete-layer-settings-layer.pdf",
+            TargetPages = "2-4",
+            SourcePages = "1",
+            RepeatSourcePages = "3"
+        };
+
+        var currentConfiguration = new DocumentOverlay
+        {
+            FilePath = "obsolete-layer-settings-layer.pdf",
+            TargetPages = "2-4",
+            SourcePages = "1",
+            RepeatingSourcePages = "3"
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                SerializeJob(DocumentOperation.Load("obsolete-layer-settings-input.pdf").OverlayFile(obsoleteConfiguration)),
+                Is.EqualTo(SerializeJob(DocumentOperation.Load("obsolete-layer-settings-input.pdf").AddOverlay(currentConfiguration))));
+
+            Assert.That(
+                SerializeJob(DocumentOperation.Load("obsolete-layer-settings-input.pdf").UnderlayFile(obsoleteConfiguration)),
+                Is.EqualTo(SerializeJob(DocumentOperation.Load("obsolete-layer-settings-input.pdf").AddUnderlay(currentConfiguration))));
+        });
+    }
+
+    /// <summary>
+    /// The nested DocumentOperation.DocumentAttachment class and DocumentOperation.DocumentAttachmentRelationship enum still work as released:
+    /// the obsolete AddAttachment overload passes every setting on, so it gives the same qpdf job as the current class.
+    /// The relationships are matched by name, which detects two enums that list their values in a different order.
+    /// </summary>
+    [Test]
+    public void ObsoleteNestedAttachmentClassGivesSameJobAsCurrentClassTest()
+    {
+        GenerateSampleDocument("obsolete-attachment-input.pdf", Colors.Red.Medium, 1);
+        File.WriteAllText("obsolete-attachment.txt", "attachment content");
+
+        var creationDate = new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var modificationDate = new DateTime(2025, 6, 7, 8, 9, 10, DateTimeKind.Utc);
+
+        var relationships = Enum
+            .GetValues<DocumentOperation.DocumentAttachmentRelationship>()
+            .Cast<DocumentOperation.DocumentAttachmentRelationship?>()
+            .Append(null);
+
+        Assert.Multiple(() =>
+        {
+            foreach (var relationship in relationships)
+            foreach (var replace in new[] { true, false })
+            {
+                var obsolete = DocumentOperation.Load("obsolete-attachment-input.pdf").AddAttachment(new DocumentOperation.DocumentAttachment
+                {
+                    Key = "attachment-key",
+                    FilePath = "obsolete-attachment.txt",
+                    AttachmentName = "attachment-name.txt",
+                    CreationDate = creationDate,
+                    ModificationDate = modificationDate,
+                    MimeType = "text/plain",
+                    Description = "attachment description",
+                    Replace = replace,
+                    Relationship = relationship
+                });
+
+                var current = DocumentOperation.Load("obsolete-attachment-input.pdf").AddAttachment(new DocumentAttachment
+                {
+                    Key = "attachment-key",
+                    FilePath = "obsolete-attachment.txt",
+                    AttachmentName = "attachment-name.txt",
+                    CreationDate = creationDate,
+                    ModificationDate = modificationDate,
+                    MimeType = "text/plain",
+                    Description = "attachment description",
+                    Replace = replace,
+                    Relationship = relationship == null ? null : Enum.Parse<DocumentAttachmentRelationship>(relationship.ToString()!)
+                });
+
+                Assert.That(SerializeJob(obsolete), Is.EqualTo(SerializeJob(current)), $"relationship: {relationship}, replace: {replace}");
+            }
+        });
+    }
+
+    [Test]
+    public void ObsoleteNestedAttachmentRelationshipHasSameMembersAsCurrentEnumTest()
+    {
+        var obsolete = Enum.GetValues<DocumentOperation.DocumentAttachmentRelationship>().Select(x => (x.ToString(), (int)x));
+        var current = Enum.GetValues<DocumentAttachmentRelationship>().Select(x => (x.ToString(), (int)x));
+
+        Assert.That(obsolete, Is.EqualTo(current));
+    }
+
+    /// <summary>
+    /// An attachment of the current class converts to the obsolete nested class without losing anything, the in-memory content included.
+    /// The conversion exists to make calls such as AddAttachment(new() { ... }) choose the current overload.
+    /// </summary>
+    [Test]
+    public void ObsoleteNestedAttachmentClassConvertsFromCurrentClassTest()
+    {
+        GenerateSampleDocument("obsolete-attachment-conversion-input.pdf", Colors.Red.Medium, 1);
+
+        var content = Encoding.UTF8.GetBytes("attachment content");
+
+        var attachment = new DocumentAttachment
+        {
+            Key = "attachment-key",
+            FileContent = content,
+            AttachmentName = "attachment-name.txt",
+            CreationDate = new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc),
+            ModificationDate = new DateTime(2025, 6, 7, 8, 9, 10, DateTimeKind.Utc),
+            MimeType = "text/plain",
+            Description = "attachment description",
+            Replace = false,
+            Relationship = DocumentAttachmentRelationship.Supplement
+        };
+
+        DocumentOperation.DocumentAttachment converted = attachment;
+
+        var throughObsoleteClass = DocumentOperation.Load("obsolete-attachment-conversion-input.pdf").AddAttachment(converted);
+        var direct = DocumentOperation.Load("obsolete-attachment-conversion-input.pdf").AddAttachment(attachment);
+
+        Assert.That(SerializeJobWithoutBufferNames(throughObsoleteClass), Is.EqualTo(SerializeJobWithoutBufferNames(direct)));
+
+        using var inspector = PdfInspector.Load(throughObsoleteClass.Save());
+        var saved = inspector.Root.GetProperty("attachments").GetProperty("attachment-key");
+
+        Assert.That(inspector.GetStreamData(saved.GetProperty("preferredcontents")), Is.EqualTo(content));
+
+        // each in-memory input gets a random buffer name, so the names are left out of the comparison
+        static string SerializeJobWithoutBufferNames(DocumentOperation operation)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(SerializeJob(operation), "qpdf-buffer://[0-9a-f]+", "qpdf-buffer://name");
+        }
+    }
+
+    private static string SerializeJob(DocumentOperation operation)
+    {
+        return QuestPDF.Qpdf.QpdfJobSerializer.Serialize(operation.Configuration);
     }
 
     /// <summary>
@@ -2108,7 +2635,7 @@ public class DocumentOperationTests
     {
         var output = DocumentOperation
             .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
-            .Encrypt(new DocumentOperation.Encryption256Bit
+            .Encrypt(new DocumentEncryption
             {
                 UserPassword = "user_password",
                 OwnerPassword = "owner_password"
@@ -2131,7 +2658,7 @@ public class DocumentOperationTests
         var output = DocumentOperation
             .Load(encrypted, password: "owner_password")
             .RemoveRestrictions()
-            .Encrypt(new DocumentOperation.Encryption256Bit
+            .Encrypt(new DocumentEncryption
             {
                 UserPassword = "new_user_password",
                 OwnerPassword = "new_owner_password"
@@ -2140,6 +2667,248 @@ public class DocumentOperationTests
 
         using var inspector = PdfInspector.Load(output, "new_user_password");
         Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.True);
+    }
+
+    [Test]
+    public void ObsoleteEncryption40BitTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .Encrypt(new DocumentOperation.Encryption40Bit
+            {
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password"
+            })
+            .Save();
+
+        AssertEncryption(output, expectedRevision: 2, expectedMethod: "RC4");
+    }
+
+    [Test]
+    public void ObsoleteEncryption40BitAllowModificationTest([Values] bool allowModification)
+    {
+        GenerateSampleDocument("obsolete-encrypt40-modify-input.pdf", Colors.Red.Medium, 1);
+
+        var outputPath = $"obsolete-encrypt40-modify-{allowModification}.pdf";
+
+        DocumentOperation
+            .Load("obsolete-encrypt40-modify-input.pdf")
+            .Encrypt(new DocumentOperation.Encryption40Bit
+            {
+                UserPassword = "",
+                OwnerPassword = "owner_password",
+                AllowModification = allowModification
+            })
+            .Save(outputPath);
+
+        Assert.That(ReadEncryptionCapability(outputPath, "modifyother"), Is.EqualTo(allowModification));
+    }
+
+    [Test]
+    public void ObsoleteEncryption40BitAllowPrintingTest([Values] bool allowPrinting)
+    {
+        GenerateSampleDocument("obsolete-encrypt40-print-input.pdf", Colors.Red.Medium, 1);
+
+        var outputPath = $"obsolete-encrypt40-print-{allowPrinting}.pdf";
+
+        DocumentOperation
+            .Load("obsolete-encrypt40-print-input.pdf")
+            .Encrypt(new DocumentOperation.Encryption40Bit
+            {
+                UserPassword = "",
+                OwnerPassword = "owner_password",
+                AllowPrinting = allowPrinting
+            })
+            .Save(outputPath);
+
+        Assert.That(ReadEncryptionCapability(outputPath, "printhigh"), Is.EqualTo(allowPrinting));
+    }
+
+    [Test]
+    public void ObsoleteEncryption40BitWithoutUserPasswordTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Encrypt(new DocumentOperation.Encryption40Bit { OwnerPassword = "owner_password" })
+            .Save();
+
+        // the output document should be encrypted, yet possible to open without providing any password
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.True);
+    }
+
+    /// <summary>
+    /// A file that already uses the insecure RC4 encryption can still be processed, and the output keeps that encryption.
+    /// qpdf needs its weak encryption flag only to apply a new RC4 encryption, not to keep an existing one.
+    /// </summary>
+    [Test]
+    public void OutputKeepsObsolete40BitEncryptionOfLoadedFileTest()
+    {
+        var encrypted = EncryptSampleDocumentWith40Bit(GenerateSampleDocument(Colors.Red.Medium, 3));
+
+        var output = DocumentOperation
+            .Load(encrypted, password: "owner_password")
+            .Merge(GenerateSampleDocument(Colors.Green.Medium, 2))
+            .Save();
+
+        AssertEncryption(output, expectedRevision: 2, expectedMethod: "RC4");
+
+        using var inspector = PdfInspector.Load(output, "user_password");
+        Assert.That(inspector.Pages.Count(), Is.EqualTo(3 + 2));
+    }
+
+    [Test]
+    public void DecryptRemovesObsolete40BitEncryptionOfLoadedFileTest()
+    {
+        var encrypted = EncryptSampleDocumentWith40Bit(GenerateSampleDocument(Colors.Red.Medium, 3));
+
+        var output = DocumentOperation
+            .Load(encrypted, password: "owner_password")
+            .Decrypt()
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+        Assert.That(inspector.Root.GetProperty("encrypt").GetProperty("encrypted").GetBoolean(), Is.False);
+    }
+
+    /// <summary>
+    /// The last Encrypt call decides, also between the obsolete 40-bit encryption and the current one, in either order.
+    /// </summary>
+    [Test]
+    public void ObsoleteEncryption40BitAndEncryptUseLastSettingsTest()
+    {
+        var obsolete = new DocumentOperation.Encryption40Bit { UserPassword = "user_password", OwnerPassword = "owner_password" };
+        var current = new DocumentEncryption { UserPassword = "user_password", OwnerPassword = "owner_password" };
+
+        var obsoleteLast = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Encrypt(current)
+            .Encrypt(obsolete)
+            .Save();
+
+        var currentLast = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .Encrypt(obsolete)
+            .Encrypt(current)
+            .Save();
+
+        AssertEncryption(obsoleteLast, expectedRevision: 2, expectedMethod: "RC4");
+        AssertEncryption(currentLast, expectedRevision: 6, expectedMethod: "AESv3");
+    }
+
+    private static byte[] EncryptSampleDocumentWith40Bit(byte[] document)
+    {
+        return DocumentOperation
+            .Load(document)
+            .Encrypt(new DocumentOperation.Encryption40Bit
+            {
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password"
+            })
+            .Save();
+    }
+
+    /// <summary>
+    /// The obsolete 128-bit and 256-bit classes pass every setting on to the EncryptionConfiguration class, so they produce the same qpdf job.
+    /// Every combination of the seven switches is compared, which detects a setting that is left out or mixed up with another one.
+    /// </summary>
+    [Test]
+    public void ObsoleteEncryptionClassesGiveSameJobAsEncryptionConfigurationTest()
+    {
+        GenerateSampleDocument("obsolete-encrypt-forward-input.pdf", Colors.Red.Medium, 1);
+
+        for (var combination = 0; combination < 1 << 7; combination++)
+        {
+            var settings = Enumerable.Range(0, 7).Select(index => (combination & (1 << index)) != 0).ToArray();
+
+            var obsolete128 = SerializeJob(operation => operation.Encrypt(new DocumentOperation.Encryption128Bit
+            {
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password",
+                AllowAnnotation = settings[0],
+                AllowAssembly = settings[1],
+                AllowContentExtraction = settings[2],
+                AllowFillingForms = settings[3],
+                AllowModification = settings[4],
+                AllowPrinting = settings[5],
+                EncryptMetadata = settings[6]
+            }));
+
+            var obsolete256 = SerializeJob(operation => operation.Encrypt(new DocumentOperation.Encryption256Bit
+            {
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password",
+                AllowAnnotation = settings[0],
+                AllowAssembly = settings[1],
+                AllowContentExtraction = settings[2],
+                AllowFillingForms = settings[3],
+                AllowModification = settings[4],
+                AllowPrinting = settings[5],
+                EncryptMetadata = settings[6]
+            }));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(obsolete128, Is.EqualTo(SerializeCurrentJob(DocumentEncryptionAlgorithm.Aes128, settings)), $"128-bit, combination {combination}");
+                Assert.That(obsolete256, Is.EqualTo(SerializeCurrentJob(DocumentEncryptionAlgorithm.Aes256, settings)), $"256-bit, combination {combination}");
+            });
+        }
+
+        static string SerializeCurrentJob(DocumentEncryptionAlgorithm algorithm, bool[] settings)
+        {
+            return SerializeJob(operation => operation.Encrypt(new DocumentEncryption
+            {
+                Algorithm = algorithm,
+                UserPassword = "user_password",
+                OwnerPassword = "owner_password",
+                AllowAnnotation = settings[0],
+                AllowAssembly = settings[1],
+                AllowContentExtraction = settings[2],
+                AllowFillingForms = settings[3],
+                AllowModification = settings[4],
+                AllowPrinting = settings[5],
+                EncryptMetadata = settings[6]
+            }));
+        }
+
+        static string SerializeJob(Func<DocumentOperation, DocumentOperation> configure)
+        {
+            var operation = configure(DocumentOperation.Load("obsolete-encrypt-forward-input.pdf"));
+            return QuestPDF.Qpdf.QpdfJobSerializer.Serialize(operation.Configuration);
+        }
+    }
+
+    [Test]
+    public void ObsoleteEncryptionClassesRejectInvalidArgumentsTest()
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => operation.Encrypt((DocumentOperation.Encryption40Bit)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("encryption"));
+            Assert.That(() => operation.Encrypt((DocumentOperation.Encryption128Bit)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("encryption"));
+            Assert.That(() => operation.Encrypt((DocumentOperation.Encryption256Bit)null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("encryption"));
+
+            Assert.That(() => operation.Encrypt(new DocumentOperation.Encryption40Bit { UserPassword = "user_password" }), Throws.ArgumentException.With.Message.Contains("OwnerPassword"));
+        });
+    }
+
+    /// <summary>
+    /// The obsolete 128-bit and 256-bit classes follow the rules of the EncryptionConfiguration class: a missing owner password is replaced with a random one.
+    /// </summary>
+    [Test]
+    public void ObsoleteEncryptionClassesGenerateMissingOwnerPasswordTest()
+    {
+        var document = GenerateSampleDocument(Colors.Red.Medium, 1);
+
+        var obsolete128 = DocumentOperation.Load(document).Encrypt(new DocumentOperation.Encryption128Bit { UserPassword = "user_password", OwnerPassword = "" });
+        var obsolete256 = DocumentOperation.Load(document).Encrypt(new DocumentOperation.Encryption256Bit { UserPassword = "user_password" });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(obsolete128.Configuration.Encrypt!.OwnerPassword, Has.Length.EqualTo(32));
+            Assert.That(obsolete256.Configuration.Encrypt!.OwnerPassword, Has.Length.EqualTo(32));
+        });
     }
 
 #pragma warning restore CS0618
@@ -2155,7 +2924,7 @@ public class DocumentOperationTests
     {
         return DocumentOperation
             .Load(document)
-            .Encrypt(new DocumentOperation.Encryption256Bit
+            .Encrypt(new DocumentEncryption
             {
                 UserPassword = "user_password",
                 OwnerPassword = "owner_password"
