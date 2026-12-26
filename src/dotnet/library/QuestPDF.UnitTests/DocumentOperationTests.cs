@@ -371,6 +371,74 @@ public class DocumentOperationTests
     }
 
     /// <summary>
+    /// An empty selector means the same as one that is not set, as in the Load and Merge methods.
+    /// qpdf alone reads an empty selector of target or source pages as no pages, so the layer would silently not be drawn.
+    /// </summary>
+    [TestCase("", null, null)]
+    [TestCase(null, "", null)]
+    [TestCase(null, null, "")]
+    [TestCase("", "", "")]
+    public void EmptyLayerPageSelectorCountsAsNotSetTest(string targetPages, string sourcePages, string repeatingSourcePages)
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .AddOverlay(new DocumentOverlay
+            {
+                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1),
+                TargetPages = targetPages,
+                SourcePages = sourcePages,
+                RepeatingSourcePages = repeatingSourcePages
+            })
+            .Save();
+
+        AssertPagesContainWatermark(output, expectedPageCount: 3, watermarkedPageCount: 3);
+    }
+
+    /// <summary>
+    /// With empty selectors, a longer layer file is still applied page by page, as when the selectors are not set.
+    /// </summary>
+    [Test]
+    public void EmptyLayerPageSelectorsKeepLongerLayerFilePageByPageTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 5))
+            .AddUnderlay(new DocumentOverlay
+            {
+                FileContent = GenerateSampleDocument(Colors.Green.Medium, 2),
+                TargetPages = "",
+                SourcePages = "",
+                RepeatingSourcePages = ""
+            })
+            .Save();
+
+        AssertPagesContainWatermark(output, expectedPageCount: 5, watermarkedPageCount: 2);
+    }
+
+    /// <summary>
+    /// An empty selector of source pages next to the repeated pages gives the repeated pages alone, the same as when it is not set.
+    /// </summary>
+    [Test]
+    public void EmptySourcePagesWithRepeatedLayerPagesTest()
+    {
+        var watermark = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Green.Medium, 2, PageSizes.A4))
+            .Merge(GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5))
+            .Save();
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 4))
+            .AddOverlay(new DocumentOverlay
+            {
+                FileContent = watermark,
+                SourcePages = "",
+                RepeatingSourcePages = "3"
+            })
+            .Save();
+
+        Assert.That(GetLayerWidths(output), Is.EqualTo(new int?[] { A5Width, A5Width, A5Width, A5Width }));
+    }
+
+    /// <summary>
     /// The configuration can be created without repeating its type name, as callers of the obsolete OverlayFile method could do.
     /// This call compiles only because the configuration overload takes priority over the ones that take a file path or a byte array.
     /// </summary>
@@ -1572,6 +1640,47 @@ public class DocumentOperationTests
     }
 
     /// <summary>
+    /// qpdf accepts a suffix without any pages before it, and then selects no pages at all: the saved document would have no pages.
+    /// </summary>
+    [TestCase(":odd")]
+    [TestCase(":even")]
+    public void PageSelectorSuffixWithoutPagesIsRejectedTest(string pageSelector)
+    {
+        var content = GenerateSampleDocument(Colors.Red.Medium, 10);
+        var operation = DocumentOperation.Load(content);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => DocumentOperation.Load(content, pageSelector), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector").And.Message.Contains("1-z:even"));
+            Assert.That(() => operation.Merge(content, pageSelector), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector"));
+            Assert.That(() => operation.AddOverlay(new DocumentOverlay { FileContent = content, TargetPages = pageSelector }), Throws.ArgumentException.With.Property("ParamName").EqualTo("TargetPages"));
+        });
+    }
+
+    /// <summary>
+    /// The Load and Merge methods take the page selector before the password, while the obsolete LoadFile method took the password there.
+    /// A password that lands in the page selector is reported as an invalid selector, so the message says how to pass it.
+    /// </summary>
+    [Test]
+    public void InvalidPageSelectorErrorSaysHowToPassPasswordTest()
+    {
+        GenerateSampleDocument("password-as-page-selector.pdf", Colors.Red.Medium, 1);
+        var content = File.ReadAllBytes("password-as-page-selector.pdf");
+        var operation = DocumentOperation.Load(content);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => DocumentOperation.Load("password-as-page-selector.pdf", "secret_password"), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector").And.Message.Contains("password: \"...\""));
+            Assert.That(() => DocumentOperation.Load(content, "secret_password"), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector").And.Message.Contains("password: \"...\""));
+            Assert.That(() => operation.Merge("password-as-page-selector.pdf", "secret_password"), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector").And.Message.Contains("password: \"...\""));
+            Assert.That(() => operation.Merge(content, "secret_password"), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector").And.Message.Contains("password: \"...\""));
+
+            // an overlay takes its password in a property of its own, so the hint would not help there
+            Assert.That(() => operation.AddOverlay(new DocumentOverlay { FileContent = content, TargetPages = "secret_password" }), Throws.ArgumentException.With.Message.Not.Contains("password"));
+        });
+    }
+
+    /// <summary>
     /// A password passed in place of the page selector by mistake must not end up in logs.
     /// </summary>
     [Test]
@@ -2539,6 +2648,36 @@ public class DocumentOperationTests
                 SerializeJob(DocumentOperation.Load("obsolete-layer-settings-input.pdf").UnderlayFile(obsoleteConfiguration)),
                 Is.EqualTo(SerializeJob(DocumentOperation.Load("obsolete-layer-settings-input.pdf").AddUnderlay(currentConfiguration))));
         });
+    }
+
+    /// <summary>
+    /// The current methods read an empty selector as one that is not set. The obsolete methods keep passing it to qpdf, as they were released.
+    /// </summary>
+    [Test]
+    public void ObsoleteLayerMethodsPassEmptySelectorsOnTest()
+    {
+        GenerateSampleDocument("obsolete-layer-empty-selectors.pdf", Colors.Red.Medium, 2);
+
+        var configuration = new DocumentOperation.LayerConfiguration
+        {
+            FilePath = "obsolete-layer-empty-selectors.pdf",
+            TargetPages = "",
+            SourcePages = "",
+            RepeatSourcePages = ""
+        };
+
+        var obsoleteJob = SerializeJob(DocumentOperation.Load("obsolete-layer-empty-selectors.pdf").OverlayFile(configuration));
+        Assert.That(obsoleteJob, Does.Contain("\"to\":\"\"").And.Contain("\"from\":\"\"").And.Contain("\"repeat\":\"\""));
+
+        var currentJob = SerializeJob(DocumentOperation.Load("obsolete-layer-empty-selectors.pdf").AddOverlay(new DocumentOverlay
+        {
+            FilePath = "obsolete-layer-empty-selectors.pdf",
+            TargetPages = "",
+            SourcePages = "",
+            RepeatingSourcePages = ""
+        }));
+
+        Assert.That(currentJob, Does.Not.Contain("\"to\"").And.Not.Contain("\"from\"").And.Not.Contain("\"repeat\""));
     }
 
     /// <summary>

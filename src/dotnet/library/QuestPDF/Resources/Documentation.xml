@@ -715,11 +715,11 @@
                 </item>
                 <item>
                     <term>:odd</term>
-                    <description>Selects odd-positioned pages from the resulting page-set</description>
+                    <description>Placed after the pages, selects odd-positioned pages from the resulting page-set, e.g. 1-z:odd</description>
                 </item>
                 <item>
                     <term>:even</term>
-                    <description>Selects even-positioned pages from the resulting page-set</description>
+                    <description>Placed after the pages, selects even-positioned pages from the resulting page-set, e.g. 1-z:even</description>
                 </item>
             </list>
         </remarks>

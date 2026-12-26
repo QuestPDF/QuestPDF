@@ -32,7 +32,7 @@ public sealed class DocumentOperation
     /// Loads the specified PDF file for processing, enabling operations such as merging, overlaying or underlaying content, selecting pages, adding attachments, and encrypting.
     /// </summary>
     /// <param name="filePath">The path to the PDF file to be loaded.</param>
-    /// <param name="pageSelector">An optional page selector to specify the range of pages to take from the file. If not provided, all pages are used.</param>
+    /// <param name="pageSelector">An optional page selector to specify the range of pages to take from the file. If not provided or empty, all pages are used.</param>
     /// <param name="password">The password for the PDF file, if it is password-protected. Optional. The output keeps the encryption of this file, unless the Encrypt or Decrypt method is called.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
@@ -41,7 +41,7 @@ public sealed class DocumentOperation
         if (filePath == null)
             throw new ArgumentNullException(nameof(filePath));
 
-        PageSelectorValidator.Validate(pageSelector, nameof(pageSelector));
+        ValidatePageSelectorArgument(pageSelector);
 
         var operation = new DocumentOperation();
         operation.LoadInputFile(PathHelpers.ResolveResourceFilePath(filePath), pageSelector, password);
@@ -52,7 +52,7 @@ public sealed class DocumentOperation
     /// Loads a PDF file from memory for processing, enabling operations such as merging, overlaying or underlaying content, selecting pages, adding attachments, and encrypting.
     /// </summary>
     /// <param name="fileContent">The PDF file. The array is read only when the operation is saved, so don't change it before then.</param>
-    /// <param name="pageSelector">An optional page selector to specify the range of pages to take from the file. If not provided, all pages are used.</param>
+    /// <param name="pageSelector">An optional page selector to specify the range of pages to take from the file. If not provided or empty, all pages are used.</param>
     /// <param name="password">The password for the PDF file, if it is password-protected. Optional. The output keeps the encryption of this file, unless the Encrypt or Decrypt method is called.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
     public static DocumentOperation Load(byte[] fileContent, string? pageSelector = null, string? password = null)
@@ -61,7 +61,7 @@ public sealed class DocumentOperation
             throw new ArgumentNullException(nameof(fileContent));
 
         ValidatePdfFileContent(fileContent, nameof(fileContent));
-        PageSelectorValidator.Validate(pageSelector, nameof(pageSelector));
+        ValidatePageSelectorArgument(pageSelector);
 
         var operation = new DocumentOperation();
         operation.LoadInputFile(operation.RegisterInputBuffer(fileContent, nameof(Load)), pageSelector, password);
@@ -110,6 +110,20 @@ public sealed class DocumentOperation
         return inputBuffer.Reference;
     }
 
+    // The Load and Merge methods take the page selector right after the file, and the password after it.
+    // A password passed without its argument name is therefore read as a page selector,
+    // which happens easily when moving from the obsolete LoadFile method. So this error also says how to pass a password.
+    private static void ValidatePageSelectorArgument(string? pageSelector)
+    {
+        if (PageSelectorValidator.IsValid(pageSelector))
+            return;
+
+        throw new ArgumentException(
+            PageSelectorValidator.InvalidSelectorMessage +
+            " If this value is the password of the file, please pass it with the password argument, e.g. password: \"...\".",
+            nameof(pageSelector));
+    }
+
     private static void ValidatePdfFileContent(byte[] fileContent, string parameterName)
     {
         // unlike a damaged file, which qpdf may still repair, an empty one can never be read
@@ -140,7 +154,7 @@ public sealed class DocumentOperation
     /// Merges pages from the specified PDF file into the current document, according to the provided page selection.
     /// </summary>
     /// <param name="filePath">The path to the PDF file to be merged.</param>
-    /// <param name="pageSelector">An optional page selector to specify the range of pages to merge. If not provided, all pages will be merged.</param>
+    /// <param name="pageSelector">An optional page selector to specify the range of pages to merge. If not provided or empty, all pages will be merged.</param>
     /// <param name="password">The password for the PDF file, if it is password-protected. Optional. The encryption of a merged file is not carried over to the output.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
@@ -149,7 +163,7 @@ public sealed class DocumentOperation
         if (filePath == null)
             throw new ArgumentNullException(nameof(filePath));
 
-        PageSelectorValidator.Validate(pageSelector, nameof(pageSelector));
+        ValidatePageSelectorArgument(pageSelector);
 
         return MergeInputFile(PathHelpers.ResolveResourceFilePath(filePath), pageSelector, password);
     }
@@ -158,7 +172,7 @@ public sealed class DocumentOperation
     /// Merges pages from a PDF file in memory into the current document, according to the provided page selection.
     /// </summary>
     /// <param name="fileContent">The PDF file. The array is read only when the operation is saved, so don't change it before then.</param>
-    /// <param name="pageSelector">An optional page selector to specify the range of pages to merge. If not provided, all pages will be merged.</param>
+    /// <param name="pageSelector">An optional page selector to specify the range of pages to merge. If not provided or empty, all pages will be merged.</param>
     /// <param name="password">The password for the PDF file, if it is password-protected. Optional. The encryption of a merged file is not carried over to the output.</param>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="documentOperation.pageSelector"]/*' />
     public DocumentOperation Merge(byte[] fileContent, string? pageSelector = null, string? password = null)
@@ -167,7 +181,7 @@ public sealed class DocumentOperation
             throw new ArgumentNullException(nameof(fileContent));
 
         ValidatePdfFileContent(fileContent, nameof(fileContent));
-        PageSelectorValidator.Validate(pageSelector, nameof(pageSelector));
+        ValidatePageSelectorArgument(pageSelector);
 
         return MergeInputFile(RegisterInputBuffer(fileContent, nameof(Merge)), pageSelector, password);
     }
@@ -313,21 +327,35 @@ public sealed class DocumentOperation
         PageSelectorValidator.Validate(configuration.SourcePages, nameof(DocumentOverlay.SourcePages));
         PageSelectorValidator.Validate(configuration.RepeatingSourcePages, nameof(DocumentOverlay.RepeatingSourcePages));
 
+        var targetPages = configuration.TargetPages;
+        var sourcePages = configuration.SourcePages;
+        var repeatingSourcePages = configuration.RepeatingSourcePages;
+
+        // An empty selector means the same as one that is not set, as in the Load and Merge methods.
+        // qpdf alone reads an empty "to" or "from" as no pages, so the layer would silently not be drawn.
+        // The obsolete methods keep passing empty selectors to qpdf, as they were released.
+        if (!useQpdfPageDefaults)
+        {
+            targetPages = GetSelectorOrNull(targetPages);
+            sourcePages = GetSelectorOrNull(sourcePages);
+            repeatingSourcePages = GetSelectorOrNull(repeatingSourcePages);
+        }
+
         // the rules apply only when the caller has not selected the layer pages
-        var choosesSourcePages = configuration.SourcePages == null && !useQpdfPageDefaults;
+        var choosesSourcePages = sourcePages == null && !useQpdfPageDefaults;
 
         // Rule 1, no layer pages selected: a one-page layer file repeats on every target page.
         // qpdf alone would draw it on the first target page only. Helps with:
         // - a one-page watermark, "DRAFT" stamp or page background: it covers every page, not only the first one.
         // A longer layer file keeps qpdf's rule, each page once, so a page-for-page layer, such as a filled form
         // followed by more pages, never puts its last page on pages it was not made for.
-        var repeatsSinglePage = choosesSourcePages && configuration.RepeatingSourcePages == null;
+        var repeatsSinglePage = choosesSourcePages && repeatingSourcePages == null;
 
         // Rule 2, only RepeatingSourcePages selected: only the repeated pages are used (an empty "from" means no initial pages).
         // qpdf alone would first use every layer page once and only then start repeating. Helps with:
         // - a file holding several page designs: RepeatingSourcePages = "3" draws its third page on every target page,
         //   instead of pages 1, 2 and 3 followed by page 3 on the rest.
-        var repeatedPagesOnly = choosesSourcePages && configuration.RepeatingSourcePages != null;
+        var repeatedPagesOnly = choosesSourcePages && repeatingSourcePages != null;
 
         var file = GetInputFile(configuration.FilePath, configuration.FileContent, methodName);
 
@@ -335,10 +363,15 @@ public sealed class DocumentOperation
         {
             File = file,
             Password = configuration.Password,
-            To = configuration.TargetPages,
-            From = repeatedPagesOnly ? string.Empty : configuration.SourcePages,
-            Repeat = repeatsSinglePage && IsSinglePageFile(file, configuration.Password) ? "1" : configuration.RepeatingSourcePages
+            To = targetPages,
+            From = repeatedPagesOnly ? string.Empty : sourcePages,
+            Repeat = repeatsSinglePage && IsSinglePageFile(file, configuration.Password) ? "1" : repeatingSourcePages
         };
+
+        static string? GetSelectorOrNull(string? pageSelector)
+        {
+            return string.IsNullOrEmpty(pageSelector) ? null : pageSelector;
+        }
     }
 
     // An unreadable file, for example one with a wrong password, counts as not a one-page file here:
