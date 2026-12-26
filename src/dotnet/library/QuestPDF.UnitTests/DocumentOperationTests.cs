@@ -134,6 +134,44 @@ public class DocumentOperationTests
     }
 
     /// <summary>
+    /// The methods describe one output document and are not steps performed in the order of calls:
+    /// an overlay added before the Merge call is drawn on the merged pages as well.
+    /// </summary>
+    [Test]
+    public void OverlayAddedBeforeMergeCoversMergedPagesTest()
+    {
+        var main = GenerateSampleDocument(Colors.Red.Medium, 3);
+        var merged = GenerateSampleDocument(Colors.Blue.Medium, 2);
+        var watermark = GenerateSampleDocument(Colors.Green.Medium, 1);
+
+        var overlayFirst = DocumentOperation.Load(main).AddOverlay(watermark).Merge(merged).Save();
+        var mergeFirst = DocumentOperation.Load(main).Merge(merged).AddOverlay(watermark).Save();
+
+        AssertPagesContainWatermark(overlayFirst, expectedPageCount: 5, watermarkedPageCount: 5);
+        AssertPagesContainWatermark(mergeFirst, expectedPageCount: 5, watermarkedPageCount: 5);
+    }
+
+    /// <summary>
+    /// The target pages of a layer are numbered in the output, after the page selection and the merge:
+    /// here, pages 3 and 4 of the output are the last selected page of the loaded file and the first merged page.
+    /// </summary>
+    [Test]
+    public void LayerTargetPagesAreNumberedInOutputTest()
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 10), "6-8")
+            .AddOverlay(new DocumentOverlay
+            {
+                FileContent = GenerateSampleDocument(Colors.Green.Medium, 1, PageSizes.A5),
+                TargetPages = "3-4"
+            })
+            .Merge(GenerateSampleDocument(Colors.Blue.Medium, 2))
+            .Save();
+
+        Assert.That(GetLayerWidths(output), Is.EqualTo(new int?[] { null, null, A5Width, A5Width, null }));
+    }
+
+    /// <summary>
     /// The sample documents do not use any XObjects on their own,
     /// while qpdf draws the overlay / underlay content as a form XObject on the target pages.
     /// The first pages of the output, up to the watermarked page count, are expected to have the watermark.

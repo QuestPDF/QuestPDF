@@ -16,6 +16,17 @@ namespace QuestPDF.Fluent;
 /// <summary>
 /// Provides functionality for performing various operations on PDF documents, including loading, merging, overlaying, underlaying, selecting specific pages, adding attachments, and applying encryption settings.
 /// </summary>
+/// <remarks>
+/// <para>The methods describe one output document, which is created when a Save method is called. They are not steps performed one after another, so the order of calls matters only in the cases listed below.</para>
+/// <para>The output starts with the selected pages of the loaded file, followed by the pages of the merged files, in the order of the Merge calls.</para>
+/// <para>
+/// Overlays and underlays are applied to the pages of the output, including pages merged after the AddOverlay or AddUnderlay call, and their target pages are numbered in the output.
+/// For example, <c>Load(a).AddOverlay(w).Merge(b)</c> gives the same result as <c>Load(a).Merge(b).AddOverlay(w)</c>: the overlay is drawn on the pages of both files.
+/// To change the pages of one file only, select them with the <see cref="DocumentOverlay.TargetPages"/> property, or save that file in a separate operation first and load the result.
+/// Several overlays, or several underlays, are drawn in the order of calls.
+/// </para>
+/// <para>For the Encrypt and Decrypt methods, the last call decides.</para>
+/// </remarks>
 public sealed class DocumentOperation
 {
     internal JobConfiguration Configuration { get; private set; }
@@ -152,6 +163,8 @@ public sealed class DocumentOperation
 
     /// <summary>
     /// Merges pages from the specified PDF file into the current document, according to the provided page selection.
+    /// The pages are added at the end of the document, in the order of the Merge calls.
+    /// Overlays and underlays are drawn on these pages as well, also when they are added before this call.
     /// </summary>
     /// <param name="filePath">The path to the PDF file to be merged.</param>
     /// <param name="pageSelector">An optional page selector to specify the range of pages to merge. If not provided or empty, all pages will be merged.</param>
@@ -170,6 +183,8 @@ public sealed class DocumentOperation
 
     /// <summary>
     /// Merges pages from a PDF file in memory into the current document, according to the provided page selection.
+    /// The pages are added at the end of the document, in the order of the Merge calls.
+    /// Overlays and underlays are drawn on these pages as well, also when they are added before this call.
     /// </summary>
     /// <param name="fileContent">The PDF file. The array is read only when the operation is saved, so don't change it before then.</param>
     /// <param name="pageSelector">An optional page selector to specify the range of pages to merge. If not provided or empty, all pages will be merged.</param>
@@ -206,7 +221,12 @@ public sealed class DocumentOperation
     /// The underlay pages are drawn beneath the target pages in the output file, potentially obscured by the original content.
     /// Unless the underlay pages are selected, a one-page underlay covers every target page, and a longer one is applied page by page, each page once.
     /// The method can be called several times. Each call adds one more underlay, drawn on top of the underlays added before it and still beneath the original content.
+    /// The target pages are pages of the output file, so they include the pages of merged files, also when the Merge method is called after this one.
     /// </summary>
+    /// <example>
+    /// <para>operation.AddUnderlay(new DocumentOverlay { FilePath = "letterhead.pdf", TargetPages = "1" });</para>
+    /// <para>Please write the type name. The short form, <c>new() { ... }</c>, compiles only with C# 13 or newer: older compilers cannot choose between the overloads of this method.</para>
+    /// </example>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     [OverloadResolutionPriority(1)]
     public DocumentOperation AddUnderlay(DocumentOverlay configuration)
@@ -259,7 +279,12 @@ public sealed class DocumentOperation
     /// The overlay pages are drawn on top of the target pages in the output file, potentially obscuring the original content.
     /// Unless the overlay pages are selected, a one-page overlay, such as a watermark, covers every target page, and a longer one is applied page by page, each page once.
     /// The method can be called several times. Each call adds one more overlay, drawn on top of the overlays added before it.
+    /// The target pages are pages of the output file, so they include the pages of merged files, also when the Merge method is called after this one.
     /// </summary>
+    /// <example>
+    /// <para>operation.AddOverlay(new DocumentOverlay { FilePath = "watermark.pdf", TargetPages = "2-z" });</para>
+    /// <para>Please write the type name. The short form, <c>new() { ... }</c>, compiles only with C# 13 or newer: older compilers cannot choose between the overloads of this method.</para>
+    /// </example>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="filePath.remarks"]/*' />
     [OverloadResolutionPriority(1)]
     public DocumentOperation AddOverlay(DocumentOverlay configuration)
@@ -485,7 +510,8 @@ public sealed class DocumentOperation
     /// Both methods set the same thing, the protection of the output, so when both are called, the one called last decides.
     /// </summary>
     /// <remarks>
-    /// Digital signatures are not affected. To remove them, call <see cref="RemoveSignatures"/>.
+    /// Digital signatures are not removed, but they do not stay valid: saving a document with this API rewrites the file, which makes its existing signatures invalid.
+    /// To remove them, call <see cref="RemoveSignatures"/>.
     /// </remarks>
     public DocumentOperation Decrypt()
     {
@@ -519,6 +545,10 @@ public sealed class DocumentOperation
     /// The Encrypt and Decrypt methods set the same thing, the protection of the output, so when more than one of them is called, the last call decides.
     /// With 256-bit encryption, each password may take at most 127 bytes in the UTF-8 encoding, which is 127 characters of plain English text.
     /// </summary>
+    /// <example>
+    /// <para>operation.Encrypt(new DocumentEncryption { UserPassword = "open-password", AllowPrinting = false });</para>
+    /// <para>Please write the type name. The short form, <c>new() { ... }</c>, compiles only with C# 13 or newer: older compilers cannot choose between the overloads of this method.</para>
+    /// </example>
     [OverloadResolutionPriority(1)]
     public DocumentOperation Encrypt(DocumentEncryption encryption)
     {
