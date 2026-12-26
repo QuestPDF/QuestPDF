@@ -49,7 +49,8 @@ public sealed class DocumentAttachment
 
     /// <summary>
     /// Specifies the MIME type of the attachment, such as "text/plain", "application/pdf", "image/png", etc.
-    /// Defaults to the type matching the file extension, or to "application/octet-stream" when the extension is unknown.
+    /// Defaults to the type matching the extension of the <see cref="AttachmentName"/>, or of the file path when the name has no known extension.
+    /// When neither extension is known, it defaults to "application/octet-stream".
     /// </summary>
     public string? MimeType { get; set; }
 

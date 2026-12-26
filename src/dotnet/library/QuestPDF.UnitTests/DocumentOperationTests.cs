@@ -2197,6 +2197,76 @@ public class DocumentOperationTests
     }
 
     /// <summary>
+    /// The attachment name is what the reader of the document sees and saves the file as, so its extension decides the default type,
+    /// e.g. for an uploaded file that is stored under a temporary name.
+    /// </summary>
+    [Test]
+    public void AttachmentMimeTypeFollowsAttachmentNameTest()
+    {
+        File.WriteAllText("attachment-upload.tmp", "<invoice />");
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .AddAttachment(new DocumentAttachment
+            {
+                FilePath = "attachment-upload.tmp",
+                AttachmentName = "factur-x.xml"
+            })
+            .Save();
+
+        Assert.That(GetAttachmentMimeType(output, "attachment-upload.tmp"), Is.EqualTo("/text/xml"));
+    }
+
+    /// <summary>
+    /// A name that does not tell the file type, such as a title, leaves the choice to the file path, as before.
+    /// </summary>
+    [TestCase("Invoice data")]
+    [TestCase("invoice.v2")]
+    [TestCase("")]
+    public void AttachmentMimeTypeFallsBackToFilePathTest(string attachmentName)
+    {
+        File.WriteAllText("attachment-invoice.xml", "<invoice />");
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .AddAttachment(new DocumentAttachment
+            {
+                FilePath = "attachment-invoice.xml",
+                AttachmentName = attachmentName
+            })
+            .Save();
+
+        Assert.That(GetAttachmentMimeType(output, "attachment-invoice.xml"), Is.EqualTo("/text/xml"));
+    }
+
+    [Test]
+    public void AttachmentMimeTypePropertyOverridesDefaultTest()
+    {
+        File.WriteAllText("attachment-typed.xml", "<invoice />");
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .AddAttachment(new DocumentAttachment
+            {
+                FilePath = "attachment-typed.xml",
+                AttachmentName = "invoice.xml",
+                MimeType = "application/vnd.custom"
+            })
+            .Save();
+
+        Assert.That(GetAttachmentMimeType(output, "attachment-typed.xml"), Is.EqualTo("/application/vnd.custom"));
+    }
+
+    private static string GetAttachmentMimeType(byte[] document, string key)
+    {
+        using var inspector = PdfInspector.Load(document);
+
+        var attachment = inspector.Root.GetProperty("attachments").GetProperty(key);
+        var stream = inspector.Resolve(attachment.GetProperty("preferredcontents"));
+        return stream.GetProperty("dict").GetProperty("/Subtype").GetString();
+    }
+
+    /// <summary>
     /// An attachment name is a display name, not a path. On .NET Framework, reading its extension with Path.GetExtension
     /// throws an exception for characters that are not allowed in a path.
     /// </summary>

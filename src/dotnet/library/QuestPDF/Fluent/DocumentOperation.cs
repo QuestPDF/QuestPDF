@@ -431,7 +431,7 @@ public sealed class DocumentOperation
             FileName = attachment.AttachmentName ?? fileName,
             CreationDate = GetFormattedDate(attachment.CreationDate, fileInfo?.CreationTimeUtc ?? currentTime),
             ModificationDate = GetFormattedDate(attachment.ModificationDate, fileInfo?.LastWriteTime ?? currentTime),
-            MimeType = attachment.MimeType ?? GetDefaultMimeType(attachment.FilePath ?? attachment.AttachmentName!),
+            MimeType = attachment.MimeType ?? GetDefaultMimeType(),
             Description = attachment.Description,
             Replace = attachment.Replace ? string.Empty : null,
             Relationship = GetRelationship(attachment.Relationship)
@@ -439,12 +439,24 @@ public sealed class DocumentOperation
 
         return this;
 
-        string GetDefaultMimeType(string fileName)
+        // The attachment name is what the reader of the document sees and saves the file as, so its extension is checked first.
+        // The file path is checked next: the name may be a title without an extension, and the file may be stored under another name, such as a temporary one.
+        string GetDefaultMimeType()
         {
+            return FindMimeType(attachment.AttachmentName)
+                ?? FindMimeType(attachment.FilePath)
+                ?? "application/octet-stream";
+        }
+
+        string? FindMimeType(string? fileName)
+        {
+            if (string.IsNullOrEmpty(fileName))
+                return null;
+
             // an attachment name is a display name, so it may contain characters that are not allowed in a path
-            var fileExtension = PathHelpers.GetFileExtension(fileName);
+            var fileExtension = PathHelpers.GetFileExtension(fileName!);
             fileExtension = fileExtension.TrimStart('.').ToLowerInvariant();
-            return MimeHelper.FileExtensionToMimeConversionTable.TryGetValue(fileExtension, out var value) ? value : "application/octet-stream";
+            return MimeHelper.FileExtensionToMimeConversionTable.TryGetValue(fileExtension, out var value) ? value : null;
         }
         
         string GetFormattedDate(DateTime? value, DateTime defaultValue)
