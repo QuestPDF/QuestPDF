@@ -338,36 +338,18 @@ public sealed class DocumentOperation
     // layers, such as a filled form laid over the matching pages, but not the most common case: a one-page stamp or
     // background that should cover the whole document. So when SourcePages is not set, the two rules below change
     // "from" and "repeat". When SourcePages is set, all three settings go to qpdf unchanged.
-    //
-    // useQpdfPageDefaults turns both rules off. Only the obsolete OverlayFile and UnderlayFile methods set it,
-    // to keep the behaviour they were released with.
-    private JobConfiguration.LayerConfiguration CreateLayer(DocumentOverlay configuration, string methodName, bool useQpdfPageDefaults = false)
+    private JobConfiguration.LayerConfiguration CreateLayer(DocumentOverlay configuration, string methodName)
     {
-        ValidateInputSource(configuration.FilePath, configuration.FileContent);
-
-        if (configuration.FileContent != null)
-            ValidatePdfFileContent(configuration.FileContent, nameof(DocumentOverlay.FileContent));
-
-        PageSelectorValidator.Validate(configuration.TargetPages, nameof(DocumentOverlay.TargetPages));
-        PageSelectorValidator.Validate(configuration.SourcePages, nameof(DocumentOverlay.SourcePages));
-        PageSelectorValidator.Validate(configuration.RepeatingSourcePages, nameof(DocumentOverlay.RepeatingSourcePages));
-
-        var targetPages = configuration.TargetPages;
-        var sourcePages = configuration.SourcePages;
-        var repeatingSourcePages = configuration.RepeatingSourcePages;
+        ValidateLayer(configuration);
 
         // An empty selector means the same as one that is not set, as in the Load and Merge methods.
         // qpdf alone reads an empty "to" or "from" as no pages, so the layer would silently not be drawn.
-        // The obsolete methods keep passing empty selectors to qpdf, as they were released.
-        if (!useQpdfPageDefaults)
-        {
-            targetPages = GetSelectorOrNull(targetPages);
-            sourcePages = GetSelectorOrNull(sourcePages);
-            repeatingSourcePages = GetSelectorOrNull(repeatingSourcePages);
-        }
+        var targetPages = GetSelectorOrNull(configuration.TargetPages);
+        var sourcePages = GetSelectorOrNull(configuration.SourcePages);
+        var repeatingSourcePages = GetSelectorOrNull(configuration.RepeatingSourcePages);
 
-        // the rules apply only when the caller has not selected the layer pages
-        var choosesSourcePages = sourcePages == null && !useQpdfPageDefaults;
+        // the rules apply only when the layer pages are not selected
+        var choosesSourcePages = sourcePages == null;
 
         // Rule 1, no layer pages selected: a one-page layer file repeats on every target page.
         // qpdf alone would draw it on the first target page only. Helps with:
@@ -397,6 +379,18 @@ public sealed class DocumentOperation
         {
             return string.IsNullOrEmpty(pageSelector) ? null : pageSelector;
         }
+    }
+
+    private static void ValidateLayer(DocumentOverlay configuration)
+    {
+        ValidateInputSource(configuration.FilePath, configuration.FileContent);
+
+        if (configuration.FileContent != null)
+            ValidatePdfFileContent(configuration.FileContent, nameof(DocumentOverlay.FileContent));
+
+        PageSelectorValidator.Validate(configuration.TargetPages, nameof(DocumentOverlay.TargetPages));
+        PageSelectorValidator.Validate(configuration.SourcePages, nameof(DocumentOverlay.SourcePages));
+        PageSelectorValidator.Validate(configuration.RepeatingSourcePages, nameof(DocumentOverlay.RepeatingSourcePages));
     }
 
     // An unreadable file, for example one with a wrong password, counts as not a one-page file here:
@@ -857,7 +851,7 @@ public sealed class DocumentOperation
             throw new ArgumentNullException(nameof(configuration));
 
         Configuration.Underlay ??= new List<JobConfiguration.LayerConfiguration>();
-        Configuration.Underlay.Add(CreateLayer(configuration.ToDocumentOverlay(), nameof(UnderlayFile), useQpdfPageDefaults: true));
+        Configuration.Underlay.Add(configuration.ToJobLayer());
         return this;
     }
 
@@ -875,7 +869,7 @@ public sealed class DocumentOperation
             throw new ArgumentNullException(nameof(configuration));
 
         Configuration.Overlay ??= new List<JobConfiguration.LayerConfiguration>();
-        Configuration.Overlay.Add(CreateLayer(configuration.ToDocumentOverlay(), nameof(OverlayFile), useQpdfPageDefaults: true));
+        Configuration.Overlay.Add(configuration.ToJobLayer());
         return this;
     }
 
@@ -915,18 +909,30 @@ public sealed class DocumentOperation
         /// <inheritdoc cref="DocumentOverlay.RepeatingSourcePages"/>
         public string? RepeatSourcePages { get; set; }
 
-        internal DocumentOverlay ToDocumentOverlay()
+        // The page selectors go to qpdf as they are, the way the OverlayFile and UnderlayFile methods were released:
+        // without source pages, every page of the layer file is used once, in order, followed by the repeated pages, if set.
+        // An empty selector selects no pages. The rules that the AddOverlay and AddUnderlay methods apply to the DocumentOverlay class are not used here.
+        internal JobConfiguration.LayerConfiguration ToJobLayer()
         {
             // The current class names this property RepeatingSourcePages.
-            // It is checked here, so that an error names the property the caller has set.
+            // It is checked here, so that an error names the property that was set.
             PageSelectorValidator.Validate(RepeatSourcePages, nameof(RepeatSourcePages));
 
-            return new DocumentOverlay
+            // the other settings have the same names in both classes, so they are checked the same way
+            ValidateLayer(new DocumentOverlay
             {
                 FilePath = FilePath,
                 TargetPages = TargetPages,
                 SourcePages = SourcePages,
                 RepeatingSourcePages = RepeatSourcePages
+            });
+
+            return new JobConfiguration.LayerConfiguration
+            {
+                File = PathHelpers.ResolveResourceFilePath(FilePath!),
+                To = TargetPages,
+                From = SourcePages,
+                Repeat = RepeatSourcePages
             };
         }
     }
