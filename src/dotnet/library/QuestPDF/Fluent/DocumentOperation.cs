@@ -337,16 +337,15 @@ public sealed class DocumentOperation
             Password = configuration.Password,
             To = configuration.TargetPages,
             From = repeatedPagesOnly ? string.Empty : configuration.SourcePages,
-            Repeat = repeatsSinglePage && IsSinglePageFile(configuration, file) ? "1" : configuration.RepeatingSourcePages
+            Repeat = repeatsSinglePage && IsSinglePageFile(file, configuration.Password) ? "1" : configuration.RepeatingSourcePages
         };
     }
 
     // An unreadable file, for example one with a wrong password, counts as not a one-page file here:
     // the job then reports it with its usual error message when saving.
-    private static bool IsSinglePageFile(DocumentOverlay configuration, string resolvedFilePath)
+    private bool IsSinglePageFile(string inputFile, string? password)
     {
-        // with FileContent, the bytes are read and the resolved path, which then names an input buffer, is not used
-        return QpdfAPI.TryGetPageCount(resolvedFilePath, configuration.FileContent, configuration.Password) == 1;
+        return QpdfAPI.TryGetPageCount(inputFile, password, InputBuffers) == 1;
     }
 
     /// <summary>

@@ -293,6 +293,84 @@ public class DocumentOperationTests
     }
 
     /// <summary>
+    /// 128-bit encryption stores a password such as "café" in an older text encoding. When the password does not open the file as given,
+    /// qpdf tries it in the other encodings while saving. The pages of the layer file must be counted the same way:
+    /// otherwise the file counts as unreadable, and its only page is drawn on the first page alone.
+    /// </summary>
+    [Test]
+    public void OnePageLayerFileEncryptedWithNonAsciiPasswordCoversEveryPageTest(
+        [Values("café", "Müller2024", "€uro", "zażółć", "日本語")] string password,
+        [Values] DocumentEncryptionAlgorithm algorithm)
+    {
+        var watermark = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Green.Medium, 1))
+            .Encrypt(new DocumentEncryption
+            {
+                Algorithm = algorithm,
+                UserPassword = password
+            })
+            .Save();
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .AddOverlay(new DocumentOverlay
+            {
+                FileContent = watermark,
+                Password = password
+            })
+            .Save();
+
+        AssertPagesContainWatermark(output, expectedPageCount: 3, watermarkedPageCount: 3);
+    }
+
+    [Test]
+    public void OnePageLayerFileFromPathEncryptedWithNonAsciiPasswordCoversEveryPageTest()
+    {
+        DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Green.Medium, 1))
+            .Encrypt(new DocumentEncryption
+            {
+                Algorithm = DocumentEncryptionAlgorithm.Aes128,
+                UserPassword = "café"
+            })
+            .Save("layer-encrypted-café.pdf");
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .AddUnderlay(new DocumentOverlay
+            {
+                FilePath = "layer-encrypted-café.pdf",
+                Password = "café"
+            })
+            .Save();
+
+        AssertPagesContainWatermark(output, expectedPageCount: 3, watermarkedPageCount: 3);
+    }
+
+    /// <summary>
+    /// A layer file that only limits permissions opens without a password, and its pages are counted without one as well.
+    /// </summary>
+    [Test]
+    public void OnePageLayerFileEncryptedWithoutUserPasswordCoversEveryPageTest([Values] DocumentEncryptionAlgorithm algorithm)
+    {
+        var watermark = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Green.Medium, 1))
+            .Encrypt(new DocumentEncryption
+            {
+                Algorithm = algorithm,
+                AllowPrinting = false
+            })
+            .Save();
+
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3))
+            .AddOverlay(watermark)
+            .Save();
+
+        AssertPagesContainWatermark(output, expectedPageCount: 3, watermarkedPageCount: 3);
+    }
+
+    /// <summary>
     /// The configuration can be created without repeating its type name, as callers of the obsolete OverlayFile method could do.
     /// This call compiles only because the configuration overload takes priority over the ones that take a file path or a byte array.
     /// </summary>
