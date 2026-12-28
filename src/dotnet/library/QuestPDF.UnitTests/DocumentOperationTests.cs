@@ -2924,6 +2924,19 @@ public class DocumentOperationTests
         Assert.That(() => operation.TakePages(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("pageSelector"));
     }
 
+    /// <summary>
+    /// A selector with only a suffix selects no pages: without the check, the document would be saved with no pages and no error.
+    /// </summary>
+    [TestCase("1-")]
+    [TestCase(":odd")]
+    [TestCase(":even")]
+    public void ObsoleteTakePagesRejectsInvalidPageSelectorTest(string pageSelector)
+    {
+        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 3));
+
+        Assert.That(() => operation.TakePages(pageSelector), Throws.ArgumentException.With.Property("ParamName").EqualTo("pageSelector"));
+    }
+
     private static List<int> GetPageWidths(byte[] document)
     {
         using var inspector = PdfInspector.Load(document);

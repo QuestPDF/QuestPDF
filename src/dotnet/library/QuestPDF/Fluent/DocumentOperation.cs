@@ -817,6 +817,8 @@ public sealed class DocumentOperation
         if (pageSelector == null)
             throw new ArgumentNullException(nameof(pageSelector));
 
+        PageSelectorValidator.Validate(pageSelector, nameof(pageSelector));
+
         AddLoadedFilePages(pageSelector);
         return this;
     }
