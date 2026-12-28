@@ -39,6 +39,33 @@ namespace QuestPDF.UnitTests
         }
         
         [Test]
+        public void DamagedImageIsReported()
+        {
+            // the header is correct, so the image is loaded; its pixels are decoded when the document is drawn
+            var photo = File.ReadAllBytes("Resources/photo.jpg");
+
+            foreach (var i in Enumerable.Range(photo.Length / 2, 200))
+                photo[i] ^= 0x5A;
+
+            Action action = () => TestDocument.GetPdfSize(container => container.Image(photo));
+            Assert.That(action, Throws.Exception.TypeOf<DocumentDrawingException>().With.Message.EqualTo("Cannot process the provided image. It may be damaged, or there is not enough memory."));
+        }
+
+        // both files are correct PNG images without pixel data: only the declared size decides if they are loaded
+        private const string PngWith150Megapixels = "iVBORw0KGgoAAAANSUhEUgAAOpgAACcQAQAAAAAChZ+zAAAACElEQVR4nAMAAAAAAUgGidIAAAAASUVORK5CYII=";
+        private const string PngAbove150Megapixels = "iVBORw0KGgoAAAANSUhEUgAAOpgAACcRAQAAAADJ2UwWAAAACElEQVR4nAMAAAAAAUgGidIAAAAASUVORK5CYII=";
+
+        [Test]
+        public void ImageAbove150MegapixelsIsRejected()
+        {
+            using var image = DocumentImage.FromBinaryData(Convert.FromBase64String(PngWith150Megapixels));
+            Assert.That(image.SkImage.Width, Is.EqualTo(15_000));
+
+            Action action = () => DocumentImage.FromBinaryData(Convert.FromBase64String(PngAbove150Megapixels));
+            Assert.That(action, Throws.Exception.TypeOf<DocumentComposeException>().With.Message.EqualTo("Cannot decode the provided image."));
+        }
+
+        [Test]
         public void ImageObject_ThrowsFileNotFoundException_FileIsNotFound()
         {
             var action = () => Infrastructure.Image.FromFile("non-existing-file.jpg");

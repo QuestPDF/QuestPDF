@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Fluent;
@@ -27,6 +29,49 @@ public class SvgTests
         var secondDocumentSize = TestDocument.GetPdfSize(container => container.Svg(image));
 
         Assert.That(secondDocumentSize, Is.EqualTo(firstDocumentSize));
+    }
+
+    [Test]
+    public void SvgImageObjectCanBeDrawnByManyThreads()
+    {
+        // referenced elements, such as gradients, used to be missing when another thread was drawing the same image
+        const string circlesWithGradients =
+            """
+            <svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">
+                <defs>
+                    <linearGradient id="gradient"><stop offset="0" stop-color="red" /><stop offset="1" stop-color="blue" /></linearGradient>
+                    <circle id="circle" cx="50" cy="50" r="40" fill="url(#gradient)" />
+                </defs>
+                <use href="#circle" />
+                <use href="#circle" x="100" />
+            </svg>
+            """;
+
+        using var image = SvgImage.FromText(circlesWithGradients);
+        var expectedSize = TestDocument.GetPdfSize(container => container.Svg(image));
+
+        var sizes = new int[200];
+        Parallel.For(0, sizes.Length, i => sizes[i] = TestDocument.GetPdfSize(container => container.Svg(image)));
+
+        Assert.That(sizes, Is.All.EqualTo(expectedSize));
+    }
+
+    [Test]
+    public void TooComplexSvgIsReported()
+    {
+        // every level draws the next one 10 times, so this short content describes 10^12 rectangles
+        var levels = Enumerable
+            .Range(0, 12)
+            .Select(level => $"<g id=\"g{level}\">{string.Concat(Enumerable.Repeat($"<use href=\"#g{level + 1}\" />", 10))}</g>");
+
+        var content = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\">{string.Concat(levels)}<rect id=\"g12\" width=\"10\" height=\"10\" /></svg>";
+
+        var exception = Assert.Throws<DocumentDrawingException>(() =>
+        {
+            TestDocument.GetPdfSize(container => container.Svg(content));
+        });
+
+        Assert.That(exception.Message, Is.EqualTo("The provided SVG image is too complex to be drawn."));
     }
 
     [TestCase(null)]

@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using QuestPDF.Drawing.Exceptions;
 
 namespace QuestPDF.Skia;
 
@@ -44,6 +45,11 @@ internal sealed class SkImage : IDisposable
     public SkImage ResizeAndCompress(int targetWidth, int targetHeight, int compressionQuality, bool downsample)
     {
         var instance = API.questpdf_skia_image_resize_and_compress(Instance, targetWidth, targetHeight, compressionQuality, downsample);
+
+        // checked before the object is created, so a failed operation leaves no object for the finalizer
+        if (instance == IntPtr.Zero)
+            throw new DocumentDrawingException("Cannot process the provided image. It may be damaged, or there is not enough memory.");
+
         return new SkImage(instance);
     }
     

@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Skia.Text;
 
 namespace QuestPDF.Skia;
@@ -90,7 +91,11 @@ internal sealed class SkCanvas : IDisposable
     
     public void DrawSvg(SkSvgImage svgImage, float width, float height)
     {
-        API.questpdf_skia_canvas_draw_svg(Instance, svgImage.Instance, width, height);
+        var isComplete = API.questpdf_skia_canvas_draw_svg(Instance, svgImage.Instance, width, height);
+
+        // the native library stops drawing when the SVG exceeds its limits, and leaves an incomplete result
+        if (isComplete == 0)
+            throw new DocumentDrawingException("The provided SVG image is too complex to be drawn.");
     }
     
     /// <summary>
@@ -213,7 +218,7 @@ internal sealed class SkCanvas : IDisposable
         public static extern void questpdf_skia_canvas_draw_svg_path(IntPtr canvas, [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(Utf8StringMarshaller))] string svg, uint color);
         
         [DllImport(SkiaAPI.LibraryName, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void questpdf_skia_canvas_draw_svg(IntPtr canvas, IntPtr svg, float width, float height);
+        public static extern int questpdf_skia_canvas_draw_svg(IntPtr canvas, IntPtr svg, float width, float height);
         
         [DllImport(SkiaAPI.LibraryName, CallingConvention = CallingConvention.Cdecl)]
         public static extern void questpdf_skia_canvas_draw_overflow_area(IntPtr canvas, in SkRect position);

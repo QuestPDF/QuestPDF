@@ -19,6 +19,6 @@ internal sealed class SkResourceProvider
     private static class API
     {
         [DllImport(SkiaAPI.LibraryName, CallingConvention = CallingConvention.Cdecl)]
-        public static extern IntPtr questpdf_skia_resource_provider_create(string resourcesPath);
+        public static extern IntPtr questpdf_skia_resource_provider_create([MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(Utf8StringMarshaller))] string resourcesPath);
     }
 }
