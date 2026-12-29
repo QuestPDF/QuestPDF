@@ -11,7 +11,8 @@ namespace QuestPDF.UnitTests;
 
 /// <summary>
 /// Mistakes in the structure of a document that were accepted silently, and are now reported with an exception:
-/// a document without pages, and the PDF/UA conformance requested without a title and a language.
+/// a document without pages, a Page method called inside another one or during generation,
+/// and the PDF/UA conformance requested without a title and a language.
 /// </summary>
 public class DocumentCompositionTests
 {
@@ -75,6 +76,119 @@ public class DocumentCompositionTests
         {
             withoutPages.Compose(document);
             document.Page(ComposePage);
+        });
+
+        Assert.That(CountPages(document.GeneratePdf()), Is.EqualTo(1));
+    }
+
+    #endregion
+
+    #region Page method called in a wrong place
+
+    private const string NestedPageMessage = "The Page method was called inside the handler of another Page method.";
+    private const string LatePageMessage = "Pages can be added only while the document is being composed";
+
+    [Test]
+    public void PageCalledInsideHandlerOfAnotherPageIsRejected()
+    {
+        var document = Document.Create(document =>
+        {
+            document.Page(page =>
+            {
+                page.Content().Text("Outer");
+                document.Page(ComposePage);
+            });
+        });
+
+        AssertIsRejected(() => document.GeneratePdf(), NestedPageMessage);
+    }
+
+    [Test]
+    public void PageCalledInsideContentOfAnotherPageIsRejected()
+    {
+        var document = Document.Create(document =>
+        {
+            document.Page(page =>
+            {
+                page.Content().Column(column =>
+                {
+                    column.Item().Text("Outer");
+                    document.Page(ComposePage);
+                });
+            });
+        });
+
+        AssertIsRejected(() => document.GeneratePdf(), NestedPageMessage);
+    }
+
+    [Test]
+    public void PageCalledDuringGenerationIsRejected()
+    {
+        // the content of the Lazy element is created during generation, when the list of pages is already in use
+        var document = Document.Create(document =>
+        {
+            document.Page(page => page.Content().Lazy(content =>
+            {
+                document.Page(ComposePage);
+                content.Text("Content");
+            }));
+        });
+
+        AssertIsRejected(() => document.GeneratePdf(), LatePageMessage);
+    }
+
+    [Test]
+    public void PagesCanBeAddedOneAfterAnother()
+    {
+        var document = Document.Create(document =>
+        {
+            document.Page(ComposePage);
+            document.Page(ComposePage).Page(ComposePage);
+
+            foreach (var _ in Enumerable.Range(0, 3))
+                document.Page(ComposePage);
+        });
+
+        Assert.That(CountPages(document.GeneratePdf()), Is.EqualTo(6));
+    }
+
+    [Test]
+    public void PagesCanBeAddedAfterPageHandlerHasFailed()
+    {
+        var document = Document.Create(document =>
+        {
+            try
+            {
+                document.Page(_ => throw new InvalidOperationException());
+            }
+            catch (InvalidOperationException)
+            {
+                // the failed page is skipped
+            }
+
+            document.Page(ComposePage);
+        });
+
+        Assert.That(CountPages(document.GeneratePdf()), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void AnotherDocumentCanBeGeneratedInsidePageHandler()
+    {
+        // for example, to place a preview of another document as an image
+        var preview = Document.Create(document => document.Page(page =>
+        {
+            page.Size(200, 100);
+            page.Content().Text("Preview");
+        }));
+
+        var document = Document.Create(document =>
+        {
+            document.Page(page =>
+            {
+                var image = preview.GenerateImages().Single();
+                page.Content().Image(image);
+            });
         });
 
         Assert.That(CountPages(document.GeneratePdf()), Is.EqualTo(1));

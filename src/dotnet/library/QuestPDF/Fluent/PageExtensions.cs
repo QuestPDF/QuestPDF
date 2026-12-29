@@ -412,6 +412,7 @@ namespace QuestPDF.Fluent
         /// <remarks>
         /// <para>By leveraging multiple page sets, you can produce documents containing pages of distinct sizes and characteristics.</para>
         /// <para>Call this method directly inside the <see cref="Document.Create">Document.Create</see> handler or the <see cref="IDocument.Compose">Compose</see> method of a class, at least once: a document without pages cannot be generated.</para>
+        /// <para>This method cannot be called inside the handler of another Page method. To start a new page inside the same page set, use the <see cref="ElementExtensions.PageBreak">PageBreak</see> element.</para>
         /// </remarks>
         /// <param name="document">The document to which the page set is added.</param>
         /// <param name="handler">Delegate to define page content (layout and visual elements).</param>
@@ -423,8 +424,34 @@ namespace QuestPDF.Fluent
             if (handler == null)
                 throw new ArgumentNullException(nameof(handler));
 
+            if (container.IsComposingPage)
+            {
+                throw new DocumentComposeException(
+                    "The Page method was called inside the handler of another Page method. " +
+                    "Each Page call creates a separate set of pages, so it cannot be placed inside another one. " +
+                    "Please call the Page method directly inside the Document.Create handler or the IDocument.Compose method. " +
+                    "To start a new page inside the same set of pages, please use the PageBreak element.");
+            }
+
+            if (container.IsComposed)
+            {
+                throw new DocumentComposeException(
+                    "Pages can be added only while the document is being composed, " +
+                    "that is directly inside the Document.Create handler or the IDocument.Compose method. " +
+                    "This call was made later, during the document generation, for example from the content of the Lazy or Dynamic element.");
+            }
+            
             var descriptor = new PageDescriptor();
-            handler(descriptor);
+            container.IsComposingPage = true;
+
+            try
+            {
+                handler(descriptor);
+            }
+            finally
+            {
+                container.IsComposingPage = false;
+            }
             
             container.Pages.Add(descriptor.Page);
             
