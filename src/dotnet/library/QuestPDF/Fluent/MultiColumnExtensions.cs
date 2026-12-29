@@ -23,7 +23,7 @@ public sealed class MultiColumnDescriptor
     /// <remarks>
     /// <para>
     /// This method affects the visual presentation of the column arrangement.
-    /// Positive values increase separation, while negative values may cause overlap.
+    /// Larger values increase separation. The value cannot be negative.
     /// </para>
     /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="length.remarks.para"]/*' />
     /// </remarks>

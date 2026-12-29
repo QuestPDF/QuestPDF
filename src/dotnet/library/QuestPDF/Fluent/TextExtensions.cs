@@ -409,7 +409,7 @@ namespace QuestPDF.Fluent
         /// Appends text showing the page number relative to the beginning of the given <see cref="ElementExtensions.Section">Section</see>.
         /// </summary>
         /// <example>
-        /// For a section spanning pages 20 to 50, page 35 will show as 15.
+        /// For a section spanning pages 20 to 50, page 35 will show as 16.
         /// </example>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="param.sectionName"]/*' />
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.returns.pageNumberDescriptor"]/*' />
@@ -422,7 +422,7 @@ namespace QuestPDF.Fluent
         /// Appends text showing the total number of pages within the given <see cref="ElementExtensions.Section">Section</see>.
         /// </summary>
         /// <example>
-        /// For a section spanning pages 20 to 50, the total is 30 pages.
+        /// For a section spanning pages 20 to 50, the total is 31 pages.
         /// </example>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="param.sectionName"]/*' />
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.returns.pageNumberDescriptor"]/*' />
