@@ -12,8 +12,8 @@ public class Tests
         // To learn more about the QuestPDF licensing, please visit:
         // https://www.questpdf.com/pricing.html
         QuestPDF.Settings.License = LicenseType.Community;
-        
-        Document
+
+        var invoice = Document
             .Create(document =>
             {
                 document.Page(page =>
@@ -31,19 +31,19 @@ public class Tests
             .WithSettings(new DocumentSettings
             {
                 PDFA_Conformance = PDFA_Conformance.PDFA_3B
-            })
-            .GeneratePdf("invoice.pdf");
-        
+            });
+
+        // the invoice is generated in memory, with no intermediate file
         DocumentOperation
-            .LoadFile("invoice.pdf")
-            .AddAttachment(new DocumentOperation.DocumentAttachment
+            .Load(invoice.GeneratePdf())
+            .AddAttachment(new DocumentAttachment
             {
                 Key = "factur-zugferd",
                 FilePath = "resource-factur-x.xml",
                 AttachmentName = "factur-x.xml",
                 MimeType = "text/xml",
                 Description = "Factur-X Invoice",
-                Relationship = DocumentOperation.DocumentAttachmentRelationship.Source,
+                Relationship = DocumentAttachmentRelationship.Source,
                 CreationDate = DateTime.UtcNow,
                 ModificationDate = DateTime.UtcNow
             })

@@ -26,9 +26,9 @@ public static class TestRunner
         CreateDocumentToMerge().GeneratePdf(pdfToMerge);
         
         DocumentOperation
-            .LoadFile(skiaPdfOutput)
-            .MergeFile(pdfToMerge)
-            .AddAttachment(new DocumentOperation.DocumentAttachment()
+            .Load(skiaPdfOutput)
+            .Merge(pdfToMerge)
+            .AddAttachment(new DocumentAttachment
             {
                 FilePath = "Resources/books.xml"
             })

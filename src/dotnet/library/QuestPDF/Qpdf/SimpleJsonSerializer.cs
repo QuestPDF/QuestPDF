@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -110,6 +111,10 @@ static class SimpleJsonSerializer
             
             else if (c == '\t')
                 builder.Append("\\t");
+
+            // JSON does not allow any other control character as it is
+            else if (c < ' ')
+                builder.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
             
             else
                 builder.Append(c);

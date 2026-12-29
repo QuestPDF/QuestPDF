@@ -140,6 +140,33 @@ internal static class PathHelpers
         }
     }
 
+    /// <summary>
+    /// Returns the extension of a file name, including the leading period, or an empty string when there is none.
+    /// Unlike <see cref="Path.GetExtension(string)"/> on .NET Framework, it accepts a name that is not a valid path,
+    /// such as the display name of an attachment.
+    /// </summary>
+    internal static string GetFileExtension(string fileName)
+    {
+#if NETSTANDARD2_0
+        // On .NET Framework, Path.GetExtension throws an exception for characters that are not allowed in a path: < > | " and control characters.
+        // This loop gives the same result as Path.GetExtension on newer .NET versions, which do not check the characters.
+        for (var index = fileName.Length - 1; index >= 0; index--)
+        {
+            var character = fileName[index];
+
+            if (character == '.')
+                return index == fileName.Length - 1 ? string.Empty : fileName.Substring(index);
+
+            if (character == Path.DirectorySeparatorChar || character == Path.AltDirectorySeparatorChar)
+                break;
+        }
+
+        return string.Empty;
+#else
+        return Path.GetExtension(fileName);
+#endif
+    }
+
     internal static IEnumerable<string> EnumerateFilesRecursively(string path)
     {
 #if NETSTANDARD2_0
