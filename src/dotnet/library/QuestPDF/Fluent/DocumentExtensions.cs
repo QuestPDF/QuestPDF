@@ -158,7 +158,11 @@ namespace QuestPDF.Fluent
         /// Sets the PDF/UA (Universal Accessibility) conformance level of the document.
         /// Warning: this setting makes the document non-reproducible.
         /// </summary>
-        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="document.configuration.remarks"]/*' />
+        /// <remarks>
+        /// <para>The PDF/UA standard requires the title of the document and the language of its content. Set them with the <see cref="Title">Title</see> and <see cref="Language">Language</see> methods. When any of them is missing, generating a PDF file throws an exception.</para>
+        /// <para>Call this method where the document is composed, next to the <see cref="PageExtensions.Page">Page</see> method. When it is called more than once, the last call is used.</para>
+        /// <para>The value set with this method replaces the same value returned by the <see cref="IDocument.GetSettings">GetSettings</see> method.</para>
+        /// </remarks>
         public static void PDFUA_Conformance(this IDocumentContainer document, PDFUA_Conformance value)
         {
             GetContainer(document).Settings.PDFUA_Conformance = value;

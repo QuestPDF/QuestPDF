@@ -724,6 +724,10 @@ public class DocumentExtensionsTests
     {
         public DocumentMetadata Metadata { get; } = new()
         {
+            // the PDF/UA conformance requires a title and a language
+            Title = "Sample",
+            Language = "en-US",
+            
             CreationDate = DefaultDate, 
             ModifiedDate = DefaultDate
         };

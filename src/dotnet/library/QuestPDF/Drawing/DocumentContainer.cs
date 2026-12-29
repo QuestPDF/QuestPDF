@@ -42,6 +42,16 @@ namespace QuestPDF.Drawing
             return container;
         }
         
+        /// <summary>
+        /// Releases the resources held by the content of the pages, such as images.
+        /// Call it when the document has been composed but will not be rendered: rendering releases the content itself.
+        /// </summary>
+        internal void ReleaseContent()
+        {
+            foreach (var page in Pages.OfType<Page>())
+                page.ReleaseContent();
+        }
+        
         internal Container Compose()
         {
             var container = new Container();

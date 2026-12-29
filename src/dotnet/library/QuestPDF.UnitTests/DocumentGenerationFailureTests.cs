@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using QuestPDF.Drawing;
+using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -76,6 +77,30 @@ public class DocumentGenerationFailureTests
 
         Assert.Throws<InvalidOperationException>(() => Document.Merge(composed, failing).GeneratePdf());
 
+        Assert.That(content.IsDisposed, Is.True);
+    }
+
+    [Test]
+    public void DocumentRejectedForMissingPdfUaTitleReleasesItsContent()
+    {
+        // the document is composed before its title and language are known, so its content already exists when it is rejected
+        var background = new DisposableContent();
+        var content = new DisposableContent();
+
+        var document = Document.Create(document =>
+        {
+            document.PDFUA_Conformance(PDFUA_Conformance.PDFUA_1);
+
+            document.Page(page =>
+            {
+                page.Background().Element(background);
+                page.Content().Element(content);
+            });
+        });
+
+        Assert.Throws<DocumentComposeException>(() => document.GeneratePdf());
+
+        Assert.That(background.IsDisposed, Is.True);
         Assert.That(content.IsDisposed, Is.True);
     }
 

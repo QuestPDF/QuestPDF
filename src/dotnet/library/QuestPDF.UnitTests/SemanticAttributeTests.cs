@@ -41,6 +41,9 @@ public class SemanticAttributeTests
                 document.CreationDate(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
                 document.ModifiedDate(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
                 
+                document.Title("Semantic attributes");
+                document.Language("en-US");
+                
                 document.PDFA_Conformance(PDFA_Conformance.PDFA_3A);
                 document.PDFUA_Conformance(PDFUA_Conformance.PDFUA_1);
                 
