@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using NUnit.Framework;
+using QuestPDF.Drawing;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
@@ -9,8 +10,8 @@ using UglyToad.PdfPig;
 namespace QuestPDF.UnitTests;
 
 /// <summary>
-/// Mistakes in a document that were accepted silently, and are now reported with an exception:
-/// the PDF/UA conformance requested without a title and a language.
+/// Mistakes in the structure of a document that were accepted silently, and are now reported with an exception:
+/// a document without pages, and the PDF/UA conformance requested without a title and a language.
 /// </summary>
 public class DocumentCompositionTests
 {
@@ -18,6 +19,68 @@ public class DocumentCompositionTests
     {
         page.Content().Text("Content");
     }
+
+    #region Document without pages
+
+    private const string MissingPagesMessage = "The document does not contain any pages.";
+
+    [Test]
+    public void DocumentWithoutPagesIsRejected()
+    {
+        var document = Document.Create(_ => { });
+
+        AssertIsRejected(() => document.GeneratePdf(), MissingPagesMessage);
+        AssertIsRejected(() => document.GenerateImages().ToList(), MissingPagesMessage);
+        AssertIsRejected(() => document.GenerateSvg(), MissingPagesMessage);
+    }
+
+    [Test]
+    public void DocumentWithoutPagesIsReportedInCompanionPreview()
+    {
+        var document = Document.Create(_ => { });
+
+        AssertIsRejected(() => DocumentGenerator.GenerateCompanionContent(document).Dispose(), MissingPagesMessage);
+    }
+
+    [Test]
+    public void DocumentThatAddsNoPagesUnderConditionIsRejected()
+    {
+        var items = Array.Empty<string>();
+
+        var document = Document.Create(document =>
+        {
+            foreach (var item in items)
+                document.Page(page => page.Content().Text(item));
+        });
+
+        AssertIsRejected(() => document.GeneratePdf(), MissingPagesMessage);
+    }
+
+    [Test]
+    public void MergedDocumentIsRejectedWhenOneOfItsDocumentsHasNoPages()
+    {
+        var withPage = Document.Create(document => document.Page(ComposePage));
+        var withoutPages = Document.Create(_ => { });
+
+        AssertIsRejected(() => Document.Merge(withPage, withoutPages).GeneratePdf(), MissingPagesMessage);
+        AssertIsRejected(() => Document.Merge(withPage, withoutPages).UseContinuousPageNumbers().GeneratePdf(), MissingPagesMessage);
+    }
+
+    [Test]
+    public void DocumentWithoutPagesCanBeComposedInsideAnotherOneThatHasPages()
+    {
+        var withoutPages = Document.Create(document => document.Title("Report"));
+
+        var document = Document.Create(document =>
+        {
+            withoutPages.Compose(document);
+            document.Page(ComposePage);
+        });
+
+        Assert.That(CountPages(document.GeneratePdf()), Is.EqualTo(1));
+    }
+
+    #endregion
 
     #region PDF/UA requires a title and a language
 

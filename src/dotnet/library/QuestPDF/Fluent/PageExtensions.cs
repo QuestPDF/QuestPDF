@@ -410,7 +410,8 @@ namespace QuestPDF.Fluent
         /// The length of each set depends on its content.
         /// </summary>
         /// <remarks>
-        /// By leveraging multiple page sets, you can produce documents containing pages of distinct sizes and characteristics.
+        /// <para>By leveraging multiple page sets, you can produce documents containing pages of distinct sizes and characteristics.</para>
+        /// <para>Call this method directly inside the <see cref="Document.Create">Document.Create</see> handler or the <see cref="IDocument.Compose">Compose</see> method of a class, at least once: a document without pages cannot be generated.</para>
         /// </remarks>
         /// <param name="document">The document to which the page set is added.</param>
         /// <param name="handler">Delegate to define page content (layout and visual elements).</param>
