@@ -38,19 +38,26 @@ namespace QuestPDF.Elements
                 return SpacePlan.PartialRender(Size.Zero);
 
             var context = CreateContext(availableSpace);
-            var result = ComposeContent(context, acceptNewState: false);
-            var content = result.Content as Element ?? Empty.Instance;
-            var measurement = content.Measure(availableSpace);
-            
-            context.DisposeCreatedElements();
-            content.ReleaseDisposableChildren();
-            
-            if (measurement.Type is SpacePlanType.PartialRender or SpacePlanType.Wrap)
-                throw new DocumentLayoutException("Dynamic component generated content that does not fit on a single page.");
-            
-            return result.HasMoreContent 
-                ? SpacePlan.PartialRender(measurement) 
-                : SpacePlan.FullRender(measurement);
+
+            try
+            {
+                var result = ComposeContent(context, acceptNewState: false);
+                var content = result.Content as Element ?? Empty.Instance;
+                var measurement = content.Measure(availableSpace);
+                content.ReleaseDisposableChildren();
+                
+                if (measurement.Type is SpacePlanType.PartialRender or SpacePlanType.Wrap)
+                    throw new DocumentLayoutException("Dynamic component generated content that does not fit on a single page.");
+                
+                return result.HasMoreContent 
+                    ? SpacePlan.PartialRender(measurement) 
+                    : SpacePlan.FullRender(measurement);
+            }
+            finally
+            {
+                // the content is not a part of the document tree, so it needs to be disposed here, also when an exception is thrown
+                context.DisposeCreatedElements();
+            }
         }
 
         internal override void Draw(Size availableSpace)
@@ -59,17 +66,23 @@ namespace QuestPDF.Elements
             using var scope = SemanticTreeSnapshots.StartSemanticStateScope(RenderCount);
             
             var context = CreateContext(availableSpace);
-            var composeResult = ComposeContent(context, acceptNewState: true);
-            var content = composeResult.Content as Element; 
-            content?.Draw(availableSpace);
-            
-            context.DisposeCreatedElements();
-            content.ReleaseDisposableChildren();
-            
-            if (!composeResult.HasMoreContent)
-                IsRendered = true;
-            
-            RenderCount++;
+
+            try
+            {
+                var composeResult = ComposeContent(context, acceptNewState: true);
+                var content = composeResult.Content as Element; 
+                content?.Draw(availableSpace);
+                content.ReleaseDisposableChildren();
+                
+                if (!composeResult.HasMoreContent)
+                    IsRendered = true;
+                
+                RenderCount++;
+            }
+            finally
+            {
+                context.DisposeCreatedElements();
+            }
         }
 
         private DynamicContext CreateContext(Size availableSize)
