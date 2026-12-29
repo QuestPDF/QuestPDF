@@ -25,6 +25,10 @@ namespace QuestPDF.Infrastructure
         /// Gets or sets the conformance level for PDF/UA (Universal Accessibility) compliance.
         /// Warning: this setting makes the document non-reproducible.
         /// </summary>
+        /// <remarks>
+        /// The PDF/UA standard requires the title of the document and the language of its content.
+        /// When any of them is missing, generating a PDF file throws an exception.
+        /// </remarks>
         public PDFUA_Conformance PDFUA_Conformance { get; set; } = PDFUA_Conformance.None;
         
         /// <summary>

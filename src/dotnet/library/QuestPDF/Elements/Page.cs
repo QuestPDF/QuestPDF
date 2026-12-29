@@ -31,6 +31,16 @@ namespace QuestPDF.Elements
         public Element Content { get; set; } = Empty.Instance;
         public Element Footer { get; set; } = Empty.Instance;
 
+        internal void ReleaseContent()
+        {
+            Background.ReleaseDisposableChildren();
+            Foreground.ReleaseDisposableChildren();
+            
+            Header.ReleaseDisposableChildren();
+            Content.ReleaseDisposableChildren();
+            Footer.ReleaseDisposableChildren();
+        }
+
         public void Compose(IContainer container)
         {
             SetDefaultPageSizeIfNotSpecified();

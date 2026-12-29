@@ -30,6 +30,17 @@ namespace QuestPDF.Drawing
             var container = ComposeDocument(document);
             var metadata = container.Metadata;
             var settings = container.Settings;
+
+            try
+            {
+                ValidateAccessibilityRequirements(metadata, settings);
+            }
+            catch
+            {
+                // the document is already composed, and its content will not reach the code that releases it after rendering
+                container.ReleaseContent();
+                throw;
+            }
             
             if (Settings.License == LicenseType.Evaluation)
                 metadata.Producer = "QuestPDF (Evaluation Mode)";
@@ -80,6 +91,44 @@ namespace QuestPDF.Drawing
             var settings = DocumentSettings.Default;
             settings.ContentDirection = document.GetSettings()?.ContentDirection ?? settings.ContentDirection;
             return settings;
+        }
+
+        /// <summary>
+        /// The PDF/UA standard requires the title of the document (the dc:title entry of its metadata, shown by the viewer in place of the file name)
+        /// and a way to determine the language of its content. Without them, the file is marked as PDF/UA but does not conform to it.
+        /// </summary>
+        private static void ValidateAccessibilityRequirements(DocumentMetadata metadata, DocumentSettings settings)
+        {
+            if (settings.PDFUA_Conformance == PDFUA_Conformance.None)
+                return;
+
+            var isTitleMissing = string.IsNullOrWhiteSpace(metadata.Title);
+            var isLanguageMissing = string.IsNullOrWhiteSpace(metadata.Language);
+
+            if (!isTitleMissing && !isLanguageMissing)
+                return;
+
+            var missingValues = (isTitleMissing, isLanguageMissing) switch
+            {
+                (true, true) => "a title and a language",
+                (true, false) => "a title",
+                _ => "a language"
+            };
+
+            var exampleCalls = new List<string>();
+            
+            if (isTitleMissing)
+                exampleCalls.Add("document.Title(\"Annual report\");");
+            
+            if (isLanguageMissing)
+                exampleCalls.Add("document.Language(\"en-US\");");
+
+            throw new DocumentComposeException(
+                $"The document requests the PDF/UA conformance, but it does not have {missingValues}. " +
+                "The PDF/UA standard requires both the title of the document and the language of its content. " +
+                "Please set them where the document is composed, inside the Document.Create handler or the IDocument.Compose method, " +
+                $"for example: {string.Join(" ", exampleCalls)} " +
+                "For a document created with the Document.Merge method, please provide them with its WithMetadata method.");
         }
 
         /// <summary>

@@ -1,0 +1,143 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using QuestPDF.Drawing.Exceptions;
+using QuestPDF.Fluent;
+using QuestPDF.Infrastructure;
+using UglyToad.PdfPig;
+
+namespace QuestPDF.UnitTests;
+
+/// <summary>
+/// Mistakes in a document that were accepted silently, and are now reported with an exception:
+/// the PDF/UA conformance requested without a title and a language.
+/// </summary>
+public class DocumentCompositionTests
+{
+    private static void ComposePage(PageDescriptor page)
+    {
+        page.Content().Text("Content");
+    }
+
+    #region PDF/UA requires a title and a language
+
+    private static Document CreateDocumentWithPdfUa(string title, string language)
+    {
+        return Document.Create(document =>
+        {
+            document.PDFUA_Conformance(PDFUA_Conformance.PDFUA_1);
+
+            if (title != null)
+                document.Title(title);
+
+            if (language != null)
+                document.Language(language);
+
+            document.Page(ComposePage);
+        });
+    }
+
+    [TestCase(null, null, "it does not have a title and a language.", "for example: document.Title(\"Annual report\"); document.Language(\"en-US\");")]
+    [TestCase(null, "en-US", "it does not have a title.", "for example: document.Title(\"Annual report\"); For")]
+    [TestCase("Report", null, "it does not have a language.", "for example: document.Language(\"en-US\"); For")]
+    [TestCase("", "  ", "it does not have a title and a language.", "for example: document.Title(\"Annual report\"); document.Language(\"en-US\");")]
+    public void PdfUaWithoutTitleOrLanguageIsRejected(string title, string language, string expectedProblem, string expectedExample)
+    {
+        var document = CreateDocumentWithPdfUa(title, language);
+
+        var exception = Assert.Throws<DocumentComposeException>(() => document.GeneratePdf());
+
+        Assert.That(exception!.Message, Does.Contain("The document requests the PDF/UA conformance"));
+        Assert.That(exception.Message, Does.Contain(expectedProblem));
+        Assert.That(exception.Message, Does.Contain(expectedExample));
+    }
+
+    [Test]
+    public void PdfUaWithTitleAndLanguageIsGenerated()
+    {
+        var pdf = CreateDocumentWithPdfUa("Report", "en-US").GeneratePdf();
+
+        using var result = PdfDocument.Open(pdf);
+        Assert.That(result.Information.Title, Is.EqualTo("Report"));
+    }
+
+    [Test]
+    public void TitleAndLanguageCanBeProvidedByGetMetadata()
+    {
+        var document = new DocumentWithPdfUa();
+        AssertIsRejected(() => document.GeneratePdf(), "it does not have a title and a language.");
+
+        document.Metadata.Title = "Report";
+        document.Metadata.Language = "en-US";
+        Assert.DoesNotThrow(() => document.GeneratePdf());
+    }
+
+    [Test]
+    public void TitleAndLanguageAreRequiredOnlyByPdfUa()
+    {
+        var document = Document.Create(document =>
+        {
+            // the PDF/A-3A files are tagged too, but that standard does not require a title
+            document.PDFA_Conformance(PDFA_Conformance.PDFA_3A);
+            document.Page(ComposePage);
+        });
+
+        Assert.DoesNotThrow(() => document.GeneratePdf());
+    }
+
+    [Test]
+    public void TitleAndLanguageAreRequiredOnlyInPdfFiles()
+    {
+        var document = CreateDocumentWithPdfUa(null, null);
+
+        Assert.DoesNotThrow(() => document.GenerateImages().ToList());
+        Assert.DoesNotThrow(() => document.GenerateSvg());
+    }
+
+    [Test]
+    public void MergedDocumentWithPdfUaRequiresTitleAndLanguageInItsOwnMetadata()
+    {
+        // metadata set inside the merged documents is not used
+        var first = CreateDocumentWithPdfUa("First", "en-US");
+        var second = CreateDocumentWithPdfUa("Second", "en-US");
+
+        var settings = new DocumentSettings { PDFUA_Conformance = PDFUA_Conformance.PDFUA_1 };
+
+        var withoutMetadata = Document.Merge(first, second).WithSettings(settings);
+        AssertIsRejected(() => withoutMetadata.GeneratePdf(), "please provide them with its WithMetadata method");
+
+        var withMetadata = Document
+            .Merge(first, second)
+            .WithSettings(settings)
+            .WithMetadata(new DocumentMetadata { Title = "Merged", Language = "en-US" });
+
+        Assert.That(CountPages(withMetadata.GeneratePdf()), Is.EqualTo(2));
+    }
+
+    private sealed class DocumentWithPdfUa : IDocument
+    {
+        public DocumentMetadata Metadata { get; } = new();
+
+        public DocumentMetadata GetMetadata() => Metadata;
+        public DocumentSettings GetSettings() => new DocumentSettings { PDFUA_Conformance = PDFUA_Conformance.PDFUA_1 };
+        public void Compose(IDocumentContainer container) => container.Page(ComposePage);
+    }
+
+    #endregion
+
+    #region Helpers
+
+    private static void AssertIsRejected(Action action, string expectedMessage)
+    {
+        var exception = Assert.Throws<DocumentComposeException>(() => action());
+        Assert.That(exception!.Message, Does.Contain(expectedMessage));
+    }
+
+    private static int CountPages(byte[] pdf)
+    {
+        using var document = PdfDocument.Open(pdf);
+        return document.NumberOfPages;
+    }
+
+    #endregion
+}
