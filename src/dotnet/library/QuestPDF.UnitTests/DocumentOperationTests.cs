@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Linq.Expressions;
@@ -2124,6 +2125,65 @@ public class DocumentOperationTests
     }
 
     /// <summary>
+    /// A PDF date is written in the Gregorian calendar (ISO 32000, section 7.9.4), also when the current culture uses another one.
+    /// </summary>
+    [TestCase("th-TH", Description = "Thai Buddhist calendar, where January 2026 is in the year 2569")]
+    [TestCase("ar-SA", Description = "Um Al Qura calendar, where January 2026 is in the year 1447")]
+    [TestCase("fa-IR", Description = "Persian calendar, where January 2026 is in the year 1404")]
+    public void AttachmentDatesUseGregorianCalendarInAnyCultureTest(string cultureName)
+    {
+        var creationDate = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var modificationDate = new DateTime(2026, 11, 12, 13, 14, 15, DateTimeKind.Utc);
+
+        // without culture data, every culture uses the Gregorian calendar and the test would pass without checking anything
+        var culture = FindCulture();
+
+        if (culture == null || creationDate.ToString("yyyy", culture) == "2026")
+            Assert.Ignore("This test needs the culture data of the operating system, which is not available in the invariant globalization mode.");
+
+        var previousCulture = CultureInfo.CurrentCulture;
+
+        try
+        {
+            CultureInfo.CurrentCulture = culture;
+
+            var output = DocumentOperation
+                .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+                .AddAttachment(new DocumentAttachment
+                {
+                    FileContent = [1, 2, 3],
+                    AttachmentName = "data.bin",
+                    CreationDate = creationDate,
+                    ModificationDate = modificationDate
+                })
+                .Save();
+
+            using var inspector = PdfInspector.Load(output);
+
+            var attachment = inspector.Root.GetProperty("attachments").GetProperty("data.bin");
+            var parameters = inspector.Resolve(attachment.GetProperty("preferredcontents")).GetProperty("dict").GetProperty("/Params");
+            Assert.That(parameters.GetProperty("/CreationDate").GetString(), Is.EqualTo("u:D:20260102030405Z"));
+            Assert.That(parameters.GetProperty("/ModDate").GetString(), Is.EqualTo("u:D:20261112131415Z"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
+
+        CultureInfo FindCulture()
+        {
+            try
+            {
+                return new CultureInfo(cultureName);
+            }
+            catch (CultureNotFoundException)
+            {
+                return null;
+            }
+        }
+    }
+
+    /// <summary>
     /// Unlike a PDF input, an attachment may be an empty file.
     /// </summary>
     [Test]
@@ -2329,6 +2389,86 @@ public class DocumentOperationTests
 
         var stream = inspector.Resolve(attachment.GetProperty("preferredcontents"));
         Assert.That(stream.GetProperty("dict").GetProperty("/Subtype").GetString(), Is.EqualTo("/text/plain"));
+    }
+
+    /// <summary>
+    /// Text may come from outside the application, for example a description copied from another system, and contain control characters.
+    /// </summary>
+    [TestCase("line one\nline two")]
+    [TestCase("tab\tseparated")]
+    [TestCase("unit\u0001separator")]
+    [TestCase("escape\u001bsequence")]
+    [TestCase("quote \" and backslash \\")]
+    public void AttachmentDescriptionWithSpecialCharactersTest(string description)
+    {
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .AddAttachment(new DocumentAttachment
+            {
+                FileContent = [1, 2, 3],
+                AttachmentName = "data.bin",
+                Description = description
+            })
+            .Save();
+
+        using var inspector = PdfInspector.Load(output);
+
+        var attachment = inspector.Root.GetProperty("attachments").GetProperty("data.bin");
+        Assert.That(attachment.GetProperty("description").GetString(), Is.EqualTo(description));
+    }
+
+    /// <summary>
+    /// qpdf explains how to solve this error with the options of its command line tool. The message names the matching properties instead.
+    /// </summary>
+    [Test]
+    public void DuplicateAttachmentErrorNamesPropertiesTest()
+    {
+        var operation = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 1))
+            .AddAttachment(new DocumentAttachment { FileContent = [1], AttachmentName = "data.bin" })
+            .AddAttachment(new DocumentAttachment { FileContent = [2], AttachmentName = "data.bin", Replace = false });
+
+        var exception = Assert.Throws<DocumentOperationException>(() => operation.Save());
+
+        Assert.That(exception!.Message, Does.Contain("data.bin").And.Contain("Replace property").And.Contain("different Key"));
+        Assert.That(exception.Message, Does.Not.Contain("--replace").And.Not.Contain("--key"));
+    }
+
+    /// <summary>
+    /// Operations do not share any state, so many of them can run at the same time, also when they read the same input arrays.
+    /// Each output carries the number of its operation as an attachment, which detects content mixed up between them.
+    /// </summary>
+    [Test]
+    public void OperationsRunAtTheSameTimeTest()
+    {
+        var document = GenerateSampleDocument(Colors.Red.Medium, 3, PageSizes.A4);
+        var appendix = GenerateSampleDocument(Colors.Green.Medium, 2, PageSizes.A5);
+        var watermark = GenerateSampleDocument(Colors.Blue.Medium, 1, PageSizes.A5);
+
+        var outputs = new byte[64][];
+
+        System.Threading.Tasks.Parallel.For(0, outputs.Length, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 8 }, index =>
+        {
+            outputs[index] = DocumentOperation
+                .Load(document)
+                .Merge(appendix)
+                .AddOverlay(watermark)
+                .AddAttachment(new DocumentAttachment { FileContent = [(byte)index], AttachmentName = "index.bin" })
+                .Save();
+        });
+
+        Assert.Multiple(() =>
+        {
+            for (var index = 0; index < outputs.Length; index++)
+            {
+                Assert.That(GetPageWidths(outputs[index]), Is.EqualTo(new[] { A4Width, A4Width, A4Width, A5Width, A5Width }), $"pages of operation {index}");
+                Assert.That(GetLayerWidths(outputs[index]), Is.EqualTo(new int?[] { A5Width, A5Width, A5Width, A5Width, A5Width }), $"overlay of operation {index}");
+
+                using var inspector = PdfInspector.Load(outputs[index]);
+                var attachment = inspector.Root.GetProperty("attachments").GetProperty("index.bin");
+                Assert.That(inspector.GetStreamData(attachment.GetProperty("preferredcontents")), Is.EqualTo(new[] { (byte)index }), $"attachment of operation {index}");
+            }
+        });
     }
 
     [Test]
@@ -2717,6 +2857,10 @@ public class DocumentOperationTests
             Assert.That(() => operation.OverlayFile(new DocumentOperation.LayerConfiguration { FilePath = "obsolete-layer-property-names.pdf", SourcePages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("SourcePages"));
             Assert.That(() => operation.OverlayFile(new DocumentOperation.LayerConfiguration { FilePath = "obsolete-layer-property-names.pdf", RepeatSourcePages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("RepeatSourcePages"));
             Assert.That(() => operation.UnderlayFile(new DocumentOperation.LayerConfiguration { FilePath = "obsolete-layer-property-names.pdf", RepeatSourcePages = "0" }), Throws.ArgumentException.With.Property("ParamName").EqualTo("RepeatSourcePages"));
+
+            // the obsolete class takes the file only as a path: it has no FileContent property to mention
+            Assert.That(() => operation.OverlayFile(new DocumentOperation.LayerConfiguration()), Throws.ArgumentException.With.Message.Contain("FilePath").And.Message.Not.Contain("FileContent"));
+            Assert.That(() => operation.UnderlayFile(new DocumentOperation.LayerConfiguration()), Throws.ArgumentException.With.Message.Contain("FilePath").And.Message.Not.Contain("FileContent"));
         });
     }
 
@@ -2774,18 +2918,31 @@ public class DocumentOperationTests
             RepeatSourcePages = ""
         };
 
-        var obsoleteJob = SerializeJob(DocumentOperation.Load("obsolete-layer-empty-selectors.pdf").OverlayFile(configuration));
-        Assert.That(obsoleteJob, Does.Contain("\"to\":\"\"").And.Contain("\"from\":\"\"").And.Contain("\"repeat\":\"\""));
+        var obsoleteOperation = DocumentOperation.Load("obsolete-layer-empty-selectors.pdf").OverlayFile(configuration);
 
-        var currentJob = SerializeJob(DocumentOperation.Load("obsolete-layer-empty-selectors.pdf").AddOverlay(new DocumentOverlay
+        var currentOperation = DocumentOperation.Load("obsolete-layer-empty-selectors.pdf").AddOverlay(new DocumentOverlay
         {
             FilePath = "obsolete-layer-empty-selectors.pdf",
             TargetPages = "",
             SourcePages = "",
             RepeatingSourcePages = ""
-        }));
+        });
 
-        Assert.That(currentJob, Does.Not.Contain("\"to\"").And.Not.Contain("\"from\"").And.Not.Contain("\"repeat\""));
+        // the job is read as JSON and not compared as text, because its formatting differs between the target frameworks
+        using var obsoleteJob = System.Text.Json.JsonDocument.Parse(SerializeJob(obsoleteOperation));
+        using var currentJob = System.Text.Json.JsonDocument.Parse(SerializeJob(currentOperation));
+
+        var obsoleteLayer = obsoleteJob.RootElement.GetProperty("overlay")[0];
+        var currentLayer = currentJob.RootElement.GetProperty("overlay")[0];
+
+        Assert.Multiple(() =>
+        {
+            foreach (var selector in new[] { "to", "from", "repeat" })
+            {
+                Assert.That(obsoleteLayer.GetProperty(selector).GetString(), Is.Empty, selector);
+                Assert.That(currentLayer.TryGetProperty(selector, out _), Is.False, selector);
+            }
+        });
     }
 
     /// <summary>
@@ -2916,12 +3073,20 @@ public class DocumentOperationTests
         Assert.That(GetPageWidths(output), Is.EqualTo(new[] { A4Width, A4Width, A4Width, A5Width, A5Width, A4Width }));
     }
 
+    /// <summary>
+    /// The method was released without a check of its argument, and a null selector took all pages of the loaded file.
+    /// </summary>
     [Test]
-    public void ObsoleteTakePagesRejectsNullTest()
+    public void ObsoleteTakePagesWithNullTakesAllPagesTest()
     {
-        var operation = DocumentOperation.Load(GenerateSampleDocument(Colors.Red.Medium, 1));
+        var output = DocumentOperation
+            .Load(GenerateSampleDocument(Colors.Red.Medium, 3, PageSizes.A4))
+            .Merge(GenerateSampleDocument(Colors.Green.Medium, 2, PageSizes.A5))
+            .TakePages(null!)
+            .Save();
 
-        Assert.That(() => operation.TakePages(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("pageSelector"));
+        // as with any other selector, the pages are added after the merged ones
+        Assert.That(GetPageWidths(output), Is.EqualTo(new[] { A4Width, A4Width, A4Width, A5Width, A5Width, A4Width, A4Width, A4Width }));
     }
 
     /// <summary>

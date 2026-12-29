@@ -40,7 +40,7 @@ sealed class JobConfiguration
     {
         [Name("file")] public string File { get; set; }
         [Name("password")] public string? Password { get; set; }
-        [Name("range")] public string Range { get; set; }
+        [Name("range")] public string? Range { get; set; }
     }
     
     internal sealed class LayerConfiguration

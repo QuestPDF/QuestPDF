@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -91,7 +92,7 @@ public sealed class DocumentOperation
             AddLoadedFilePages(pageSelector);
     }
 
-    private void AddLoadedFilePages(string pageSelector)
+    private void AddLoadedFilePages(string? pageSelector)
     {
         Configuration.Pages ??= new List<JobConfiguration.PageConfiguration>();
 
@@ -478,9 +479,11 @@ public sealed class DocumentOperation
             return MimeHelper.FileExtensionToMimeConversionTable.TryGetValue(fileExtension, out var value) ? value : null;
         }
         
+        // A PDF date is written in the Gregorian calendar (ISO 32000, section 7.9.4), also when the current culture uses another one.
         string GetFormattedDate(DateTime? value, DateTime defaultValue)
         {
-            return $"D:{(value ?? defaultValue).ToUniversalTime():yyyyMMddHHmmss}Z";
+            var date = (value ?? defaultValue).ToUniversalTime();
+            return "D:" + date.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture) + "Z";
         }
         
         string? GetRelationship(QuestPDF.Infrastructure.DocumentAttachmentRelationship? relationship)
@@ -804,8 +807,22 @@ public sealed class DocumentOperation
             ? xmp => XmpMetadataExtension.Extend(xmp, MetadataExtensions)
             : null;
 
-        QpdfAPI.ExecuteJob(json, transformMetadata, InputBuffers, outputStream);
+        try
+        {
+            QpdfAPI.ExecuteJob(json, transformMetadata, InputBuffers, outputStream);
+        }
+        catch (DocumentOperationException exception) when (exception.Message.Contains(QpdfDuplicateAttachmentHint))
+        {
+            // qpdf explains how to solve this error with the options of its command line tool: the message should name the matching properties
+            throw new DocumentOperationException(exception.Message.Replace(QpdfDuplicateAttachmentHint, DuplicateAttachmentHint));
+        }
     }
+
+    private const string QpdfDuplicateAttachmentHint =
+        "; use --replace to replace or --key to specify a different key";
+
+    private const string DuplicateAttachmentHint =
+        ". To replace an existing attachment, set the Replace property of the new attachment to true. To keep both, give the new attachment a different Key.";
 
     #region Obsolete
 
@@ -814,9 +831,7 @@ public sealed class DocumentOperation
     [ExcludeFromCodeCoverage]
     public DocumentOperation TakePages(string pageSelector)
     {
-        if (pageSelector == null)
-            throw new ArgumentNullException(nameof(pageSelector));
-
+        // a null selector is accepted, as this method was released: it selects all pages of the loaded file
         PageSelectorValidator.Validate(pageSelector, nameof(pageSelector));
 
         AddLoadedFilePages(pageSelector);
@@ -919,6 +934,10 @@ public sealed class DocumentOperation
             // The current class names this property RepeatingSourcePages.
             // It is checked here, so that an error names the property that was set.
             PageSelectorValidator.Validate(RepeatSourcePages, nameof(RepeatSourcePages));
+
+            // unlike the current class, this one takes the file only as a path
+            if (FilePath == null)
+                throw new ArgumentException("Please specify the FilePath property.");
 
             // the other settings have the same names in both classes, so they are checked the same way
             ValidateLayer(new DocumentOverlay
