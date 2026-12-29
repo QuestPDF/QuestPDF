@@ -68,12 +68,25 @@ namespace QuestPDF.Infrastructure
             return this;
         }
 
+        /// <summary>
+        /// Configures the metadata of the merged PDF document, such as title, author, keywords, etc.
+        /// </summary>
+        /// <remarks>
+        /// The merged document uses only the metadata provided here. Metadata of the individual documents is not used.
+        /// </remarks>
         public MergedDocument WithMetadata(DocumentMetadata metadata)
         {
             Metadata = metadata ?? Metadata;
             return this;
         }
 
+        /// <summary>
+        /// Enables fine-tuning of the generation process of the merged document, influencing attributes of the resulting PDF such as target DPI, image compression, compliance with the PDF/A standard, etc.
+        /// </summary>
+        /// <remarks>
+        /// <para>The merged document uses only the settings provided here. Settings of the individual documents are not used.</para>
+        /// <para>The content direction provided here applies to the documents that do not set their own with the ContentFromLeftToRight or ContentFromRightToLeft method.</para>
+        /// </remarks>
         public MergedDocument WithSettings(DocumentSettings settings)
         {
             Settings = settings ?? Settings;

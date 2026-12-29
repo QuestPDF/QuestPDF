@@ -14,18 +14,10 @@ namespace QuestPDF.ReportSample.Layouts
             Model = model;
         }
         
-        public DocumentMetadata GetMetadata()
-        {
-            return new DocumentMetadata()
-            {
-                Title = Model.Title
-            };
-        }
-        
-        public DocumentSettings GetSettings() => DocumentSettings.Default;
-
         public void Compose(IDocumentContainer container)
         {
+            container.Title(Model.Title);
+            
             container
                 .Page(page =>
                 {

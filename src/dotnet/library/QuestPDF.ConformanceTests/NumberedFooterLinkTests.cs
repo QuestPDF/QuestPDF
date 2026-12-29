@@ -15,33 +15,41 @@ internal class NumberedFooterLinkTests
     {
         const string label = "Return to the document title";
 
-        var document = Document.Create(document => document.Page(page =>
+        var document = Document.Create(document =>
         {
-            page.Content().Column(column =>
+            document.Title("Footer links");
+            document.Language("en-US");
+            
+            document.PDFA_Conformance(pdfa);
+            document.PDFUA_Conformance(pdfua);
+            
+            document.Page(page =>
             {
-                column.Item().Section("title").SemanticHeading1().Text("Title");
-                column.Item().PageBreak();
-                column.Item().Text("Second page");
-            });
-
-            page.Footer().Column(column =>
-            {
-                var numbered = column.Item().SemanticLink("Numbered footer link");
-                if (padded)
-                    numbered = numbered.PaddingLeft(5);
-
-                numbered.Text(text =>
+                page.Content().Column(column =>
                 {
-                    text.Hyperlink("Website", "https://example.com");
-                    text.Span(" on page ");
-                    text.CurrentPageNumber();
+                    column.Item().Section("title").SemanticHeading1().Text("Title");
+                    column.Item().PageBreak();
+                    column.Item().Text("Second page");
                 });
 
-                column.Item().SemanticLink(label).Lazy(container =>
-                    container.Text(text => text.SectionLink("Back", "title")));
+                page.Footer().Column(column =>
+                {
+                    var numbered = column.Item().SemanticLink("Numbered footer link");
+                    if (padded)
+                        numbered = numbered.PaddingLeft(5);
+
+                    numbered.Text(text =>
+                    {
+                        text.Hyperlink("Website", "https://example.com");
+                        text.Span(" on page ");
+                        text.CurrentPageNumber();
+                    });
+
+                    column.Item().SemanticLink(label).Lazy(container =>
+                        container.Text(text => text.SectionLink("Back", "title")));
+                });
             });
-        })).WithMetadata(new DocumentMetadata { Title = "Footer links", Language = "en-US" })
-           .WithSettings(new DocumentSettings { PDFA_Conformance = pdfa, PDFUA_Conformance = pdfua });
+        });
 
         using var pdf = PdfDocument.Open(document.GeneratePdf());
         Assert.That(pdf.NumberOfPages, Is.EqualTo(2));

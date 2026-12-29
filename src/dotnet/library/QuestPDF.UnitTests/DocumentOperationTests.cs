@@ -3440,6 +3440,8 @@ public class DocumentOperationTests
         return Document
             .Create(document =>
             {
+                document.PDFA_Conformance(PDFA_Conformance.PDFA_3B);
+                
                 document.Page(page =>
                 {
                     page.Size(pageSize ?? PageSizes.A4);
@@ -3473,10 +3475,6 @@ public class DocumentOperationTests
                         }
                     });
                 });
-            })
-            .WithSettings(new DocumentSettings
-            {
-                PDFA_Conformance = PDFA_Conformance.PDFA_3B
             })
             .GeneratePdf();
     }

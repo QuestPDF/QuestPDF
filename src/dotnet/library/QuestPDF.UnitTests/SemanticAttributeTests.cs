@@ -36,44 +36,43 @@ public class SemanticAttributeTests
         GC.Collect();
         
         return Document
-            .Create(document => document.Page(page =>
+            .Create(document =>
             {
-                page.Size(PageSizes.A4);
-                page.Margin(30);
-
-                page.Content().SemanticTable().Table(table =>
+                document.CreationDate(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+                document.ModifiedDate(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+                
+                document.PDFA_Conformance(PDFA_Conformance.PDFA_3A);
+                document.PDFUA_Conformance(PDFUA_Conformance.PDFUA_1);
+                
+                document.Page(page =>
                 {
-                    table.Columns(columns =>
-                    {
-                        columns.Flex();
-                        columns.Flex();
-                        columns.Flex();
-                    });
+                    page.Size(PageSizes.A4);
+                    page.Margin(30);
 
-                    table.Header(header =>
+                    page.Content().SemanticTable().Table(table =>
                     {
-                        header.Cell().Text("Number");
-                        header.Cell().Text("Square");
-                        header.Cell().Text("Cube");
-                    });
+                        table.Columns(columns =>
+                        {
+                            columns.Flex();
+                            columns.Flex();
+                            columns.Flex();
+                        });
 
-                    foreach (var i in Enumerable.Range(1, 25))
-                    {
-                        table.Cell().Text(i.ToString());
-                        table.Cell().Text((i * i).ToString());
-                        table.Cell().Text((i * i * i).ToString());
-                    }
+                        table.Header(header =>
+                        {
+                            header.Cell().Text("Number");
+                            header.Cell().Text("Square");
+                            header.Cell().Text("Cube");
+                        });
+
+                        foreach (var i in Enumerable.Range(1, 25))
+                        {
+                            table.Cell().Text(i.ToString());
+                            table.Cell().Text((i * i).ToString());
+                            table.Cell().Text((i * i * i).ToString());
+                        }
+                    });
                 });
-            }))
-            .WithMetadata(new DocumentMetadata
-            {
-                CreationDate = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-                ModifiedDate = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            })
-            .WithSettings(new DocumentSettings
-            {
-                PDFA_Conformance = PDFA_Conformance.PDFA_3A,
-                PDFUA_Conformance = PDFUA_Conformance.PDFUA_1
             })
             .GeneratePdf();
     }

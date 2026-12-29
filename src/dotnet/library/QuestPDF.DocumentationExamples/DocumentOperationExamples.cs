@@ -159,9 +159,9 @@ public class DocumentOperationExamples
     private IDocument CreateSampleDocument(Color pageColor, int numberOfPages)
     {
         return Document
-            .Create(container =>
+            .Create(document =>
             {
-                container.Page(page =>
+                document.Page(page =>
                 {
                     page.Margin(1.Cm());
                     page.PageColor(pageColor);

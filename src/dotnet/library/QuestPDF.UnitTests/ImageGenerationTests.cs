@@ -94,12 +94,14 @@ namespace QuestPDF.UnitTests
             // the same settings object may be shared by many documents
             var settings = new DocumentSettings { ImageRasterDpi = 288 };
             
+#pragma warning disable CS0618 // the obsolete method keeps working, and it is the way to share one settings object
             var document = Document
                 .Create(document => document.Page(page =>
                 {
                     page.Content().Image("Resources/photo.jpg");
                 }))
                 .WithSettings(settings);
+#pragma warning restore CS0618
 
             var pdfSizeBefore = document.GeneratePdf().Length;
             document.GenerateImages(new ImageGenerationSettings { RasterDpi = 36 }).ToList();

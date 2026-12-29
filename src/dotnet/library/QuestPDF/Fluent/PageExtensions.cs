@@ -412,14 +412,20 @@ namespace QuestPDF.Fluent
         /// <remarks>
         /// By leveraging multiple page sets, you can produce documents containing pages of distinct sizes and characteristics.
         /// </remarks>
+        /// <param name="document">The document to which the page set is added.</param>
         /// <param name="handler">Delegate to define page content (layout and visual elements).</param>
         /// <returns>Continuation of the Document API chain, permitting the definition of other page sets.</returns>
         public static IDocumentContainer Page(this IDocumentContainer document, Action<PageDescriptor> handler)
         {
+            var container = DocumentContainer.From(document);
+
+            if (handler == null)
+                throw new ArgumentNullException(nameof(handler));
+
             var descriptor = new PageDescriptor();
             handler(descriptor);
             
-            (document as DocumentContainer).Pages.Add(descriptor.Page);
+            container.Pages.Add(descriptor.Page);
             
             return document;
         }

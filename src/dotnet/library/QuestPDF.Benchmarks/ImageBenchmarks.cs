@@ -26,6 +26,8 @@ public class ImageBenchmarks
         return Document
             .Create(document =>
             {
+                document.ImageRasterDpi(72); // 1pt = 1px
+                
                 document.Page(page =>
                 {
                     page.Size(1500, 2000);
@@ -43,10 +45,6 @@ public class ImageBenchmarks
                     page.Size(300, 400);
                     page.Content().Image(Images[2]);
                 });
-            })
-            .WithSettings(new DocumentSettings()
-            {
-                ImageRasterDpi = 72 // 1pt = 1px
             })
             .GeneratePdf();
     }

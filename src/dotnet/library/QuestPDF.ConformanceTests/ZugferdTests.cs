@@ -18,6 +18,14 @@ internal class ZugferdTests
         Document
             .Create(document =>
             {
+                document.Title("Conformance Test: ZUGFeRD");
+                document.Author("SampleCompany");
+                document.Subject("ZUGFeRD Test Document");
+                document.Language("en-US");
+                
+                document.PDFA_Conformance(pdfaConformance);
+                document.PDFUA_Conformance(pdfuaConformance);
+                
                 document.Page(page =>
                 {
                     page.Margin(60);
@@ -28,18 +36,6 @@ internal class ZugferdTests
                         .FontColor(Colors.Blue.Darken2)
                         .Bold();
                 });
-            })
-            .WithMetadata(new DocumentMetadata
-            {
-                Title = "Conformance Test: ZUGFeRD",
-                Author = "SampleCompany",
-                Subject = "ZUGFeRD Test Document",
-                Language = "en-US"
-            })
-            .WithSettings(new DocumentSettings
-            {
-                PDFA_Conformance = pdfaConformance,
-                PDFUA_Conformance = pdfuaConformance
             })
             .GeneratePdf(invoicePath);
         
@@ -78,6 +74,14 @@ internal class ZugferdTests
         var invoice = Document
             .Create(document =>
             {
+                document.Title("Conformance Test: ZUGFeRD");
+                document.Author("SampleCompany");
+                document.Subject("ZUGFeRD Test Document");
+                document.Language("en-US");
+                
+                document.PDFA_Conformance(pdfaConformance);
+                document.PDFUA_Conformance(pdfuaConformance);
+                
                 document.Page(page =>
                 {
                     page.Margin(60);
@@ -88,18 +92,6 @@ internal class ZugferdTests
                         .FontColor(Colors.Blue.Darken2)
                         .Bold();
                 });
-            })
-            .WithMetadata(new DocumentMetadata
-            {
-                Title = "Conformance Test: ZUGFeRD",
-                Author = "SampleCompany",
-                Subject = "ZUGFeRD Test Document",
-                Language = "en-US"
-            })
-            .WithSettings(new DocumentSettings
-            {
-                PDFA_Conformance = pdfaConformance,
-                PDFUA_Conformance = pdfuaConformance
             });
 
         var facturContent = File.ReadAllBytes(Path.Combine("Resources", "zugferd-factur-x.xml"));
