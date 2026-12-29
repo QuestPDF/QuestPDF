@@ -1,4 +1,5 @@
 ﻿using System;
+using QuestPDF.Helpers;
 
 namespace QuestPDF.Infrastructure
 {
@@ -46,10 +47,18 @@ namespace QuestPDF.Infrastructure
         /// <summary>
         /// The DPI (pixels-per-inch) at which images and features without native PDF support will be rasterized.
         /// A larger DPI would create a PDF that reflects the original intent with better fidelity, but it can make for larger PDF files too, which would use more memory while rendering, and it would be slower to be processed or sent online or to printer.
-        /// When generating images, this parameter also controls the resolution of the generated content.
+        /// This setting does not affect the GenerateImages method. The resolution of generated images is controlled by the <see cref="ImageGenerationSettings.RasterDpi"/> property.
         /// Default value is 288.
         /// </summary>
-        public int ImageRasterDpi { get; set; } = DefaultRasterDpi * 4;
+        public int ImageRasterDpi
+        {
+            get;
+            set
+            {
+                Guard.Positive(value);
+                field = value;
+            }
+        } = DefaultRasterDpi * 4;
  
         public ContentDirection ContentDirection { get; set; } = ContentDirection.LeftToRight;
         

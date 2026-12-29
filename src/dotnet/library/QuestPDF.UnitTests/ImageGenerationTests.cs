@@ -109,6 +109,22 @@ namespace QuestPDF.UnitTests
             Assert.That(pdfSizeAfter, Is.EqualTo(pdfSizeBefore));
         }
         
+        [TestCase(0)]
+        [TestCase(-5)]
+        public void RasterDpiMustBeGreaterThanZero(int dpi)
+        {
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new ImageGenerationSettings { RasterDpi = dpi });
+            Assert.That(exception.Message, Does.StartWith("The RasterDpi value must be greater than zero. (Parameter 'value')"));
+        }
+        
+        [TestCase(0)]
+        [TestCase(-5)]
+        public void ImageRasterDpiOfDocumentMustBeGreaterThanZero(int dpi)
+        {
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new DocumentSettings { ImageRasterDpi = dpi });
+            Assert.That(exception.Message, Does.StartWith("The ImageRasterDpi value must be greater than zero. (Parameter 'value')"));
+        }
+        
         [TestCase(ImageFormat.Png)]
         [TestCase(ImageFormat.Jpeg)]
         [TestCase(ImageFormat.Webp)]

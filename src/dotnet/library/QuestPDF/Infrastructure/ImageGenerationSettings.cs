@@ -1,4 +1,6 @@
-﻿namespace QuestPDF.Infrastructure
+﻿using QuestPDF.Helpers;
+
+namespace QuestPDF.Infrastructure
 {
     public sealed class ImageGenerationSettings
     {
@@ -21,7 +23,15 @@
         /// <example>
         /// Consider a document of dimensions 3x4 inches. Using a DPI value of 300, the final image resolution translates to 900x1200 pixels.
         /// </example>
-        public int RasterDpi { get; set; } = DocumentSettings.DefaultRasterDpi * 4;
+        public int RasterDpi
+        {
+            get;
+            set
+            {
+                Guard.Positive(value);
+                field = value;
+            }
+        } = DocumentSettings.DefaultRasterDpi * 4;
 
         /// <summary>
         /// When enabled, the generated images have a transparent background instead of a white one.
