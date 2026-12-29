@@ -120,13 +120,18 @@ internal sealed class MultiColumn : Element, IPageContextAware, IContentDirectio
             for (var i = 0; i < ColumnCount; i++)
             {
                 var measurement = Content.Measure(columnAvailableSpace);
-                Content.Draw(columnAvailableSpace);
 
                 if (i == 0)
                     first = measurement;
 
                 last = measurement;
                 maxHeight = Math.Max(maxHeight, measurement.Height);
+                
+                // content that does not fit must not be drawn; all columns have the same size, so it does not fit in the next ones either
+                if (measurement.Type is SpacePlanType.Wrap)
+                    break;
+                
+                Content.Draw(columnAvailableSpace);
             }
             
             ResetObserverState(restoreChildState: true);
@@ -182,13 +187,16 @@ internal sealed class MultiColumn : Element, IPageContextAware, IContentDirectio
         for (var i = 1; i <= ColumnCount; i++)
         {
             var contentMeasurement = Content.Measure(contentAvailableSpace);
-            var targetColumnSize = new Size(contentAvailableSpace.Width, contentMeasurement.Height);
-
-            var contentOffset = GetTargetOffset(targetColumnSize.Width);
             
-            Canvas.Translate(contentOffset);
-            Content.Draw(targetColumnSize);
-            Canvas.Translate(contentOffset.Reverse());
+            if (contentMeasurement.Type is not SpacePlanType.Wrap)
+            {
+                var targetColumnSize = new Size(contentAvailableSpace.Width, contentMeasurement.Height);
+                var contentOffset = GetTargetOffset(targetColumnSize.Width);
+                
+                Canvas.Translate(contentOffset);
+                Content.Draw(targetColumnSize);
+                Canvas.Translate(contentOffset.Reverse());
+            }
             
             horizontalOffset += contentAvailableSpace.Width;
             
