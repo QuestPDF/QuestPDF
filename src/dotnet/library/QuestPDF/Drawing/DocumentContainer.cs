@@ -27,6 +27,9 @@ namespace QuestPDF.Drawing
         // From that moment, metadata and settings are in use, and changing them could be applied only partially.
         internal bool IsComposed { get; set; }
         
+        // True while the handler of the Page method is running. It is used to detect a Page method called inside another one.
+        internal bool IsComposingPage { get; set; }
+        
         internal static DocumentContainer From(IDocumentContainer document)
         {
             if (document == null)
