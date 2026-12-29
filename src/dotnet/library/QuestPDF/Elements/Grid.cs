@@ -58,7 +58,7 @@ namespace QuestPDF.Elements
                 
             var elements = GetRowElements().ToList();
             var columnsWidth = elements.Sum(x => x.Columns);
-            var emptySpace = ColumnsCount - columnsWidth;
+            float emptySpace = ColumnsCount - columnsWidth;
             var hasEmptySpace = emptySpace >= Size.Epsilon;
 
             if (Alignment == HorizontalAlignment.Center)
