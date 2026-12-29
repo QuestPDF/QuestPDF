@@ -65,8 +65,19 @@ namespace QuestPDF.Drawing
         internal static CompanionDocumentSnapshot GenerateCompanionContent(IDocument document)
         {
             using var canvas = new CompanionDocumentCanvas();
-            RenderDocument(canvas, document, DocumentSettings.Default);
+            RenderDocument(canvas, document, GetLayoutSettings(document));
             return canvas.GetSnapshot();
+        }
+
+        /// <summary>
+        /// Returns settings for generation that does not produce a file, such as the Companion preview.
+        /// These are the default settings, with one exception: the content direction of the document, as it changes the layout.
+        /// </summary>
+        internal static DocumentSettings GetLayoutSettings(IDocument document)
+        {
+            var settings = DocumentSettings.Default;
+            settings.ContentDirection = document.GetSettings()?.ContentDirection ?? settings.ContentDirection;
+            return settings;
         }
 
         internal static void RenderDocument(IDocumentCanvas canvas, IDocument document, DocumentSettings settings)

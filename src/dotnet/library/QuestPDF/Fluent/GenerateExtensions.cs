@@ -19,7 +19,7 @@ namespace QuestPDF.Fluent
         
         internal static void Generate(this IDocument document, IDocumentCanvas documentCanvas)
         {
-            DocumentGenerator.RenderDocument(documentCanvas, document, DocumentSettings.Default);
+            DocumentGenerator.RenderDocument(documentCanvas, document, DocumentGenerator.GetLayoutSettings(document));
         }
         
         #region Genearate And Show Configuration

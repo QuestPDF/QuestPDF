@@ -8,7 +8,10 @@ namespace QuestPDF.Elements
 {
     internal sealed class Page : IComponent
     {
-        public ContentDirection ContentDirection { get; set; }
+        /// <summary>
+        /// When not set, the page uses the content direction of the document.
+        /// </summary>
+        public ContentDirection? ContentDirection { get; set; }
         public TextStyle DefaultTextStyle { get; set; } = TextStyle.Default;
         
         public Size? MinSize { get; set; }
@@ -31,10 +34,10 @@ namespace QuestPDF.Elements
         public void Compose(IContainer container)
         {
             SetDefaultPageSizeIfNotSpecified();
-            
+
             container
                 .DebugPointer(DebugPointerType.DocumentStructure, DocumentStructureTypes.Page.ToString())
-                .ContentDirection(ContentDirection)
+                .NonTrackingElement(x => ContentDirection.HasValue ? x.ContentDirection(ContentDirection.Value) : x)
                 .DefaultTextStyle(TextStyle.Default.DisableFontFeature(FontFeatures.StandardLigatures))
                 .DefaultTextStyle(DefaultTextStyle)
                 .Layers(layers =>

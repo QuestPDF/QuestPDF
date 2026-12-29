@@ -274,6 +274,7 @@ namespace QuestPDF.Fluent
         
         /// <summary>
         /// Applies a left-to-right (LTR) content direction to all elements within the page set.
+        /// It takes precedence over the content direction of the document.
         /// <a href="https://www.questpdf.com/api-reference/page/settings.html#content-direction">Learn more</a>
         /// </summary>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="contentDirection.ltr.remarks"]/*' />
@@ -284,6 +285,7 @@ namespace QuestPDF.Fluent
         
         /// <summary>
         /// Applies a right-to-left (RTL) content direction to all elements within the page set.
+        /// It takes precedence over the content direction of the document.
         /// <a href="https://www.questpdf.com/api-reference/page/settings.html#content-direction">Learn more</a>
         /// </summary>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="contentDirection.rtl.remarks"]/*' />
