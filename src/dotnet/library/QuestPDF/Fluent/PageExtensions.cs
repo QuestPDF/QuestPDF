@@ -293,10 +293,12 @@ namespace QuestPDF.Fluent
         }
         
         /// <summary>
-        /// Sets a background color of the page, which is white by default.
+        /// Sets a background color of the page. By default, the page has no background color.
         /// </summary>
         /// <remarks>
-        /// When working with file formats that support the alpha channel, it is possible to set the color to <see cref="Colors.Transparent" /> if necessary.
+        /// <para>A page without a background color looks white in PDF documents.</para>
+        /// <para>Generated images also get a white background, unless the <see cref="ImageGenerationSettings.UseTransparentBackground"/> setting is enabled.</para>
+        /// <para>Generated SVG images do not get any background.</para>
         /// </remarks>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="colorParam"]/*' />
         public void PageColor(Color color)

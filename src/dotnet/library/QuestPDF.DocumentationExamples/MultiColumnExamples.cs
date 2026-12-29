@@ -93,7 +93,6 @@ public class MultiColumnExamples
             {
                 document.Page(page =>
                 {
-                    page.Size(PageSizes.A4);
                     page.DefaultTextStyle(x => x.FontSize(14));
                     page.Margin(30);
 

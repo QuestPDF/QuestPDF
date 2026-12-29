@@ -18,7 +18,6 @@ public class CodePatternDynamicComponentExample
             {
                 document.Page(page =>
                 {
-                    page.Size(PageSizes.A4);
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(50);
 

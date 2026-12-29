@@ -49,7 +49,6 @@ public class PageExamples
             {
                 document.Page(page =>
                 {
-                    page.Size(PageSizes.A4);
                     page.Margin(2.Cm());
                     page.DefaultTextStyle(x => x.FontSize(24));
 
@@ -85,7 +84,6 @@ public class PageExamples
             {
                 document.Page(page =>
                 {
-                    page.Size(PageSizes.A4);
                     page.Margin(2.Cm());
                     page.DefaultTextStyle(x => x.FontSize(20));
 
@@ -160,7 +158,6 @@ public class PageExamples
                     page.MinSize(new PageSize(0, 0));
                     page.MaxSize(new PageSize(500, 1000));
                     page.Margin(20);
-                    page.PageColor(Colors.White);
 
                     page.DefaultTextStyle(x => x.FontFamily("Lato", "Noto Sans Arabic").FontSize(20));
                     page.ContentFromRightToLeft();

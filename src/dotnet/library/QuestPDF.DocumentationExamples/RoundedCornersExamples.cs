@@ -18,7 +18,6 @@ public class RoundedCornersExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Border(1, Colors.Black)
@@ -43,7 +42,6 @@ public class RoundedCornersExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Border(1, Colors.Black)
@@ -71,7 +69,6 @@ public class RoundedCornersExamples
                     page.MaxSize(new PageSize(550, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Border(1, Colors.Black)
@@ -134,7 +131,6 @@ public class RoundedCornersExamples
                     page.MaxSize(new PageSize(450, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .CornerRadius(25)

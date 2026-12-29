@@ -17,7 +17,6 @@ public class BackgroundExamples
                     page.MinSize(new PageSize(0, 0));
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
-                    page.PageColor(Colors.White);
                     page.Margin(25);
 
                     var colors = new[]
@@ -65,7 +64,6 @@ public class BackgroundExamples
                     page.MinSize(new PageSize(350, 0));
                     page.MaxSize(new PageSize(350, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
-                    page.PageColor(Colors.White);
                     page.Margin(25);
 
                     page.Content()
@@ -101,7 +99,6 @@ public class BackgroundExamples
                     page.MinSize(new PageSize(0, 0));
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
-                    page.PageColor(Colors.White);
                     page.Margin(25);
 
                     page.Content()

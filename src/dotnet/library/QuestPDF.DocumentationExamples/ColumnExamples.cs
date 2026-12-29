@@ -97,7 +97,6 @@ public class ColumnExamples
                     page.MaxSize(new PageSize(400, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Column(column =>

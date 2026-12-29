@@ -18,7 +18,6 @@ public class ShadowExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(50);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Border(1, Colors.Black)
@@ -50,7 +49,6 @@ public class ShadowExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(50);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Row(row =>
@@ -87,7 +85,6 @@ public class ShadowExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(50);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Row(row =>
@@ -124,7 +121,6 @@ public class ShadowExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(50);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Row(row =>
@@ -167,7 +163,6 @@ public class ShadowExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(50);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Row(row =>
@@ -203,7 +198,6 @@ public class ShadowExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(50);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Row(row =>
@@ -240,7 +234,6 @@ public class ShadowExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(50);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Row(row =>

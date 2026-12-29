@@ -17,7 +17,6 @@ public class BorderExamples
                     page.ContinuousSize(450);
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
                     
                     page.Content()
                         .Border(3, Colors.Blue.Darken4)
@@ -46,7 +45,6 @@ public class BorderExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
                     
                     page.Content()
                         .Shrink()
@@ -82,7 +80,6 @@ public class BorderExamples
                     page.MaxSize(new PageSize(550, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Row(row =>
@@ -124,7 +121,6 @@ public class BorderExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .BorderLeft(4)
@@ -150,7 +146,6 @@ public class BorderExamples
                     page.MaxSize(new PageSize(725, 1000)); 
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(50);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Row(row =>
@@ -197,7 +192,6 @@ public class BorderExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .CornerRadius(10)
@@ -222,7 +216,6 @@ public class BorderExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .CornerRadius(10)
@@ -255,7 +248,6 @@ public class BorderExamples
                     page.ContinuousSize(450);
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
                     
                     page.Content()
                         .Row(row =>
@@ -296,7 +288,6 @@ public class BorderExamples
                     page.MaxSize(new PageSize(1000, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
                     
                     page.Content()
                         .Column(column =>
