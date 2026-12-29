@@ -50,9 +50,18 @@ public class TableTests
     [Test]
     public void FlexColumnValidatesWeight()
     {
-        AssertGuard.Positive(x => new TableColumnsDescriptor().Flex(x));
+        AssertGuard.NotNegative(x => new TableColumnsDescriptor().Flex(x));
     }
     
+    [Test]
+    public void ObsoleteRelativeColumnValidatesWidth()
+    {
+#pragma warning disable CS0618
+        AssertGuard.NotNegative(x => new TableColumnsDefinitionDescriptor().RelativeColumn(x));
+#pragma warning restore CS0618
+    }
+    
+    [TestCase(0)]
     [TestCase(float.Epsilon)]
     [TestCase(3)]
     public void FlexColumnStoresItsWeight(float weight)

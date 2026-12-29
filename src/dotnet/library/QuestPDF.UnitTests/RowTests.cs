@@ -57,13 +57,14 @@ public class RowTests
     [Test]
     public void FlexItemValidatesWeight()
     {
-        AssertGuard.Positive(x => EmptyContainer.Create().Row(row => row.FlexItem(x)));
+        AssertGuard.NotNegative(x => EmptyContainer.Create().Row(row => row.FlexItem(x)));
     }
     
+    [TestCase(0)]
     [TestCase(float.Epsilon)]
     [TestCase(1)]
     [TestCase(5)]
-    public void FlexItemMustHaveWeightLargerThanZero(float weight)
+    public void FlexItemStoresItsWeight(float weight)
     {
         var container = EmptyContainer.Create();
         

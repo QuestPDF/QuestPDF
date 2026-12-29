@@ -40,10 +40,10 @@ namespace QuestPDF.Fluent
         /// <example>
         /// For a table 100 points wide with three columns: a flex column of weight 1, a flex column of weight 5, and a fixed column of 10 points, they will span 15 points, 75 points, and 10 points respectively.
         /// </example>
-        /// <param name="weight">Decides how the width left by fixed columns is shared between flex columns. A column of weight 2 is twice as wide as a column of weight 1.</param>
+        /// <param name="weight">Decides how the width left by fixed columns is shared between flex columns. A column of weight 2 is twice as wide as a column of weight 1. A column of weight 0 has no width: backgrounds of its cells are not visible, and content that needs width, such as text, does not fit.</param>
         public void Flex(float weight = 1)
         {
-            Guard.Positive(weight);
+            Guard.NotNegative(weight);
             Columns.Add(new TableColumnDefinition(constantSize: 0, relativeSize: weight));
         }
     }
@@ -85,7 +85,7 @@ namespace QuestPDF.Fluent
         [ExcludeFromCodeCoverage]
         public void RelativeColumn(float width = 1)
         {
-            Guard.Positive(width);
+            Guard.NotNegative(width);
             ComplexColumn(relativeWidth: width);
         }
         

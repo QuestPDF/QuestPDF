@@ -435,6 +435,42 @@ public class TableTests
             });
     }
 
+    [TestCase(0, 100, 0, 400)]
+    [TestCase(100, 0, 400, 0)]
+    [TestCase(0, 0, 0, 0)]
+    public void FlexColumnOfZeroWeightHasNoWidth(float firstWeight, float secondWeight, float expectedFirstWidth, float expectedSecondWidth)
+    {
+        LayoutTest
+            .HavingSpaceOfSize(400, 200)
+            .ForContent(content =>
+            {
+                content
+                    .Shrink()
+                    .Table(table =>
+                    {
+                        table.Columns(columns =>
+                        {
+                            columns.Flex(firstWeight);
+                            columns.Flex(secondWeight);
+                        });
+
+                        table.Cell().Mock("a").SolidBlock(0, 30);
+                        table.Cell().Mock("b").SolidBlock(0, 30);
+                    });
+            })
+            .ExpectDrawResult(document =>
+            {
+                document
+                    .Page()
+                    .RequiredAreaSize(expectedFirstWidth + expectedSecondWidth, 30)
+                    .Content(page =>
+                    {
+                        page.Mock("a").Position(0, 0).Size(expectedFirstWidth, 30);
+                        page.Mock("b").Position(expectedFirstWidth, 0).Size(expectedSecondWidth, 30);
+                    });
+            });
+    }
+
     [Test]
     public void ObsoleteColumnsDefinitionGivesTheSameColumnWidths()
     {

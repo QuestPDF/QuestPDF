@@ -64,11 +64,11 @@ namespace QuestPDF.Fluent
         /// For a row element with a width of 100 points that has three items (a flex item of weight 1, a flex item of weight 5, and a fixed item of 10 points),
         /// the items will occupy sizes of 15 points, 75 points, and 10 points respectively.
         /// </example>
-        /// <param name="weight">Decides how the width left by other items is shared between flex items. An item of weight 2 is twice as wide as an item of weight 1.</param>
+        /// <param name="weight">Decides how the width left by other items is shared between flex items. An item of weight 2 is twice as wide as an item of weight 1. An item of weight 0 has no width: its background is not visible, and content that needs width, such as text, does not fit.</param>
         /// <returns>The container of the newly added item.</returns>
         public IContainer FlexItem(float weight = 1)
         {
-            Guard.Positive(weight);
+            Guard.NotNegative(weight);
             return Item(RowItemType.Flex, weight);
         }
         

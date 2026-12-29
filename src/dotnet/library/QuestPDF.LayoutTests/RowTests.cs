@@ -269,6 +269,85 @@ public class RowTests
     
     #endregion
 
+    #region Flex Item Of Zero Weight
+    
+    // for example, a progress bar at 0% or 100%
+    [TestCase(0, 100, 0, 100)]
+    [TestCase(100, 0, 100, 0)]
+    [TestCase(0, 0, 0, 0)]
+    public void FlexItemOfZeroWeightHasNoWidth(float doneWeight, float remainingWeight, float expectedDoneWidth, float expectedRemainingWidth)
+    {
+        LayoutTest
+            .HavingSpaceOfSize(100, 100)
+            .ForContent(content =>
+            {
+                content.Shrink().Row(row =>
+                {
+                    row.FlexItem(doneWeight).Mock("done").Height(10);
+                    row.FlexItem(remainingWeight).Mock("remaining").Height(10);
+                });
+            })
+            .ExpectDrawResult(document =>
+            {
+                document
+                    .Page()
+                    .RequiredAreaSize(expectedDoneWidth + expectedRemainingWidth, 10)
+                    .Content(page =>
+                    {
+                        page.Mock("done").Position(0, 0).Size(expectedDoneWidth, 10);
+                        page.Mock("remaining").Position(expectedDoneWidth, 0).Size(expectedRemainingWidth, 10);
+                    });
+            });
+    }
+    
+    [Test]
+    public void SpacingIsAppliedToFlexItemOfZeroWeight()
+    {
+        LayoutTest
+            .HavingSpaceOfSize(100, 100)
+            .ForContent(content =>
+            {
+                content.Shrink().Row(row =>
+                {
+                    row.Spacing(10);
+                    
+                    row.FlexItem(0).Mock("a").Height(20);
+                    row.FlexItem(1).Mock("b").Height(20);
+                    row.FlexItem(3).Mock("c").Height(20);
+                });
+            })
+            .ExpectDrawResult(document =>
+            {
+                document
+                    .Page()
+                    .RequiredAreaSize(100, 20)
+                    .Content(page =>
+                    {
+                        page.Mock("a").Position(0, 0).Size(0, 20);
+                        page.Mock("b").Position(10, 0).Size(20, 20);
+                        page.Mock("c").Position(40, 0).Size(60, 20);
+                    });
+            });
+    }
+    
+    [Test]
+    public void FlexItemOfZeroWeightDoesNotFitContentThatNeedsWidth()
+    {
+        LayoutTest
+            .HavingSpaceOfSize(100, 100)
+            .ForContent(content =>
+            {
+                content.Shrink().Row(row =>
+                {
+                    row.FlexItem(0).Width(10).Height(20); // <-
+                    row.FlexItem(1);
+                });
+            })
+            .ExpectLayoutException("The available horizontal space is less than the minimum width.");
+    }
+    
+    #endregion
+    
     #region Spacing
 
     [Test]
