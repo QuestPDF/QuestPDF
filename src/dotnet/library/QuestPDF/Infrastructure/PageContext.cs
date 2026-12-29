@@ -11,6 +11,7 @@ namespace QuestPDF.Infrastructure
         public bool IsInitialRenderingPhase { get; private set; } = true;
         public int DocumentLength { get; private set; }
         private List<DocumentLocation> Locations { get; } = new();
+        private Dictionary<(int? DocumentId, string Name), DocumentLocation> LocationsByName { get; } = new();
         
         public int? CurrentDocumentId { get; private set; }
         public int CurrentPage { get; private set; }
@@ -52,6 +53,7 @@ namespace QuestPDF.Infrastructure
                 };
                 
                 Locations.Add(location);
+                LocationsByName.Add((CurrentDocumentId, name), location);
             }
 
             if (location.PageEnd < CurrentPage)
@@ -60,7 +62,7 @@ namespace QuestPDF.Infrastructure
 
         public DocumentLocation? GetLocation(string name)
         {
-            return Locations.Find(x => x.DocumentId == CurrentDocumentId && x.Name == name);
+            return LocationsByName.TryGetValue((CurrentDocumentId, name), out var location) ? location : null;
         }
 
         public IReadOnlyCollection<string> GetLocationNames()
