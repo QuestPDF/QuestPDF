@@ -60,6 +60,11 @@ namespace QuestPDF.Infrastructure
             }
         } = DefaultRasterDpi * 4;
  
+        /// <summary>
+        /// The content direction of the document: left-to-right (LTR) or right-to-left (RTL, used by languages such as Hebrew, Arabic, and Persian).
+        /// It applies to every page that does not set its own direction with the page.ContentFromLeftToRight or page.ContentFromRightToLeft method.
+        /// Default value is left-to-right.
+        /// </summary>
         public ContentDirection ContentDirection { get; set; } = ContentDirection.LeftToRight;
         
         public static DocumentSettings Default => new DocumentSettings();
