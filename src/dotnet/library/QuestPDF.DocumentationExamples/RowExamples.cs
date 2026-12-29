@@ -113,7 +113,6 @@ public class RowExamples
                     page.MaxSize(new PageSize(700, 1000));
                     page.DefaultTextStyle(x => x.FontSize(20));
                     page.Margin(25);
-                    page.PageColor(Colors.White);
 
                     page.Content()
                         .Row(row =>

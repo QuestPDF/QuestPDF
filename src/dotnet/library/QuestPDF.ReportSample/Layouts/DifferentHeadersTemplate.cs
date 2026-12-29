@@ -17,8 +17,6 @@ namespace QuestPDF.ReportSample.Layouts
                 {
                     page.Margin(40);
 
-                    page.Size(PageSizes.A4);
-
                     page.Header().Compose(Header);
                     page.Content().Compose(Content);
                     page.Footer().Compose(Footer);

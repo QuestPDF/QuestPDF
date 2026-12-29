@@ -22,7 +22,6 @@ public class CodePatternComponentProgressbarComponentExample
             {
                 document.Page(page =>
                 {
-                    page.Size(PageSizes.A4);
                     page.Margin(50);
                     page.DefaultTextStyle(x => x.FontSize(20));
 

@@ -44,9 +44,7 @@ Task RunLayoutError()
         {
             container.Page(page =>
             {
-                page.Size(PageSizes.A4);
                 page.Margin(2.Cm());
-                page.PageColor(Colors.White);
                 page.DefaultTextStyle(x => x.FontSize(20));
 
                 page.Content()
@@ -74,9 +72,7 @@ Task RunSimpleDocument()
         {
             container.Page(page =>
             {
-                page.Size(PageSizes.A4);
                 page.Margin(2.Cm());
-                page.PageColor(Colors.White);
                 page.DefaultTextStyle(x => x.FontSize(20));
         
                 page.Header()
