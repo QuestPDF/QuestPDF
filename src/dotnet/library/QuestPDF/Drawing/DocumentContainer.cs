@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Elements;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
@@ -61,7 +62,14 @@ namespace QuestPDF.Drawing
             void ComposeContainer(IContainer container)
             {
                 if (Pages.Count == 0)
-                    Pages.Add(new Page());
+                {
+                    throw new DocumentComposeException(
+                        "The document does not contain any pages. " +
+                        "Please call the Page method at least once, directly inside the Document.Create handler or the IDocument.Compose method, " +
+                        "for example: document.Page(page => page.Content().Text(\"Hello\")); " +
+                        "When pages are added in a loop or under a condition, please make sure that at least one of them is added. " +
+                        "The same applies to every document provided to the Document.Merge method.");
+                }
 
                 container = container.DebugPointer(DebugPointerType.DocumentStructure, DocumentStructureTypes.Document.ToString());
                 
