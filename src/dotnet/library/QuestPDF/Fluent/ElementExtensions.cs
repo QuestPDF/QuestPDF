@@ -513,6 +513,7 @@ namespace QuestPDF.Fluent
         /// Creates a clickable area that navigates the user to a designated section.
         /// <a href="https://www.questpdf.com/api-reference/section.html">Learn more</a>
         /// </summary>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="sectionLink.remarks"]/*' />
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="param.sectionName"]/*' />
         public static IContainer SectionLink(this IContainer element, string sectionName)
         {

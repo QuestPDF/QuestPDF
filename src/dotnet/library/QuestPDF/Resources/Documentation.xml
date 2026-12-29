@@ -9,6 +9,12 @@
         <param name="sectionName">The text key corresponding to the value used when defining the <see cref="ElementExtensions.Section">Section</see> element.</param>
     </doc>
 
+    <doc for="sectionLink.remarks">
+        <remarks>
+            The document must contain a section with the given name. Otherwise, an exception is thrown when the document is generated.
+        </remarks>
+    </doc>
+
     <doc for="param.url">
         <param name="url">The URL of the webpage to which the user will be redirected.</param>
     </doc>

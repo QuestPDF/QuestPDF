@@ -28,6 +28,11 @@ namespace QuestPDF.Elements
 
             var targetName = PageContext.GetDocumentLocationName(SectionName);
             Canvas.DrawSectionLink(targetSize, targetName, Description);
+            
+            // a link without any area, for example when its content is hidden, does not become a part of the generated document
+            if (targetSize.Width > 0 && targetSize.Height > 0)
+                PageContext.CaptureSectionLink(SectionName, Canvas);
+            
             base.Draw(availableSpace);
         }
 

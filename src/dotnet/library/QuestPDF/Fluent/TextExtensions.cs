@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Elements;
 using QuestPDF.Elements.Text;
@@ -356,22 +355,8 @@ namespace QuestPDF.Fluent
             if (section != null || context.IsInitialRenderingPhase)
                 return section;
 
-            const int maxListedSections = 20;
-            
-            var availableSections = context.GetLocationNames();
-            var listedSections = string.Join(", ", availableSections.Take(maxListedSections).Select(x => $"'{x}'"));
-            
-            if (availableSections.Count > maxListedSections)
-                listedSections += $" and {availableSections.Count - maxListedSections} more";
-            
-            var availableSectionsDescription = availableSections.Count == 0 
-                ? "The document does not contain any sections." 
-                : $"Sections available in the document: {listedSections}.";
-            
             throw new DocumentDrawingException(
-                $"A page number in the text refers to the section '{sectionName}', but the document does not contain a section with this name. " +
-                $"{availableSectionsDescription} " +
-                $"Please check the spelling (section names are case-sensitive) and make sure that the content marked with the Section method is placed in the document.");
+                $"A page number in the text refers to the section '{sectionName}', but {context.DescribeMissingSection()}");
         }
         
         /// <summary>
@@ -449,6 +434,7 @@ namespace QuestPDF.Fluent
         /// <summary>
         /// Creates a clickable text that navigates the user to a specified <see cref="ElementExtensions.Section">Section</see>.
         /// </summary>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="sectionLink.remarks"]/*' />
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="param.sectionName"]/*' />
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.returns.spanDescriptor"]/*' />
         public TextSpanDescriptor SectionLink(string? text, string sectionName)

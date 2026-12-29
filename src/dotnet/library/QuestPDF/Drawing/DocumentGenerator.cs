@@ -258,6 +258,23 @@ namespace QuestPDF.Drawing
                     break;
             }
             
+            // all sections are known only when the entire document is drawn
+            if (!pageContext.IsInitialRenderingPhase)
+                ValidateSectionLinks();
+            
+            void ValidateSectionLinks()
+            {
+                try
+                {
+                    pageContext.ValidateCapturedSectionLinks();
+                }
+                catch (DocumentDrawingException)
+                {
+                    canvas.EndDocument();
+                    throw;
+                }
+            }
+            
             void ThrowLayoutException()
             {
                 var newLine = "\n";

@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using QuestPDF.Drawing.DrawingCanvases;
+using QuestPDF.Helpers;
 
 namespace QuestPDF.Infrastructure
 {
@@ -78,6 +80,26 @@ namespace QuestPDF.Infrastructure
             return CurrentDocumentId.HasValue 
                 ? $"{CurrentDocumentId}:{locationName}" 
                 : locationName;
+        }
+        
+        /// <summary>
+        /// Sections that links refer to, collected in both rendering phases, because cached content is drawn only in the initial one.
+        /// </summary>
+        private HashSet<(int? DocumentId, string SectionName)> CapturedSectionLinks { get; } = new();
+
+        public void CaptureSectionLink(string sectionName, IDrawingCanvas canvas)
+        {
+            // other canvases are used only to calculate the layout, so the link may not be a part of the final document
+            if (canvas.Is<SkiaDrawingCanvas>())
+                CapturedSectionLinks.Add((CurrentDocumentId, sectionName));
+        }
+
+        public IReadOnlyCollection<string> GetCapturedSectionLinks()
+        {
+            return CapturedSectionLinks
+                .Where(x => x.DocumentId == CurrentDocumentId)
+                .Select(x => x.SectionName)
+                .ToList();
         }
         
         private List<PageElementLocation> ContentCapturedPositions { get; } = new();

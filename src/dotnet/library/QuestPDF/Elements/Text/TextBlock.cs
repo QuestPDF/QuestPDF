@@ -282,10 +282,14 @@ namespace QuestPDF.Elements.Text
                 Canvas.Translate(offset);
 
                 if (link is TextBlockHyperlink hyperlink)
+                {
                     Canvas.DrawHyperlink(size, hyperlink.Url, description);
-
-                else if (sectionTargetName != null)
+                }
+                else if (link is TextBlockSectionLink sectionLink && sectionTargetName != null)
+                {
                     Canvas.DrawSectionLink(size, sectionTargetName, description);
+                    PageContext.CaptureSectionLink(sectionLink.SectionName, Canvas);
+                }
 
                 Canvas.Translate(offset.Reverse());
             }

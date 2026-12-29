@@ -39,6 +39,9 @@ namespace QuestPDF.Infrastructure
         IReadOnlyCollection<string> GetLocationNames();
         string GetDocumentLocationName(string locationName);
         
+        void CaptureSectionLink(string sectionName, IDrawingCanvas canvas);
+        IReadOnlyCollection<string> GetCapturedSectionLinks();
+        
         void CaptureContentPosition(PageElementLocation location);
         ICollection<PageElementLocation> GetContentCapturedPositions(string id);
     }
