@@ -263,7 +263,7 @@ public class SvgTests
             document.Page(page =>
             {
                 page.Size(300, 200);
-                page.Content().ContentFromRightToLeft().Height(50).Svg(Circle);
+                page.Content().ContentDirectionFromRightToLeft().Height(50).Svg(Circle);
             });
         });
 

@@ -96,14 +96,14 @@ public class ShrinkTests
     }
     
     [Test]
-    public void ContentFromRightToLeft()
+    public void ContentDirectionFromRightToLeft()
     {
         LayoutTest
             .HavingSpaceOfSize(100, 120)
             .ForContent(content =>
             {
                 content
-                    .ContentFromRightToLeft()
+                    .ContentDirectionFromRightToLeft()
                     .Shrink()
                     .Mock("a").ContinuousBlock(60, 200);
             })

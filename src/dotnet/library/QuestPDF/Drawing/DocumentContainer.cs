@@ -18,7 +18,7 @@ namespace QuestPDF.Drawing
         internal DocumentMetadata Metadata { get; set; } = DocumentMetadata.Default;
         internal DocumentSettings Settings { get; set; } = DocumentSettings.Default;
         
-        // Set by the ContentFromLeftToRight and ContentFromRightToLeft methods called inside the Compose method.
+        // Set by the ContentDirectionFromLeftToRight and ContentDirectionFromRightToLeft methods called inside the Compose method.
         // It is kept apart from the settings, because it describes the content of this document:
         // when the document becomes a part of a merged document, its settings are not used, but its content direction is.
         internal ContentDirection? ContentDirection { get; set; }

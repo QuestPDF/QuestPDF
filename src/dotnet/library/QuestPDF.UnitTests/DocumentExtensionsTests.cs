@@ -30,8 +30,8 @@ public class DocumentExtensionsTests
     // It is set with two methods, which have the same names as the methods of a page.
     private static readonly string[] ContentDirectionMethods =
     [
-        nameof(DocumentExtensions.ContentFromLeftToRight),
-        nameof(DocumentExtensions.ContentFromRightToLeft)
+        nameof(DocumentExtensions.ContentDirectionFromLeftToRight),
+        nameof(DocumentExtensions.ContentDirectionFromRightToLeft)
     ];
 
     [Test]
@@ -91,7 +91,7 @@ public class DocumentExtensionsTests
         yield return Case("CompressDocument", x => x.CompressDocument(false), (_, settings) => settings.CompressDocument = false);
         yield return Case("ImageCompressionQuality", x => x.ImageCompressionQuality(ImageCompressionQuality.VeryLow), (_, settings) => settings.ImageCompressionQuality = ImageCompressionQuality.VeryLow);
         yield return Case("ImageRasterDpi", x => x.ImageRasterDpi(36), (_, settings) => settings.ImageRasterDpi = 36);
-        yield return Case("ContentDirection", x => x.ContentFromRightToLeft(), (_, settings) => settings.ContentDirection = ContentDirection.RightToLeft);
+        yield return Case("ContentDirection", x => x.ContentDirectionFromRightToLeft(), (_, settings) => settings.ContentDirection = ContentDirection.RightToLeft);
 
         static TestCaseData Case(string name, Action<IDocumentContainer> method, Action<DocumentMetadata, DocumentSettings> property)
         {
@@ -330,7 +330,7 @@ public class DocumentExtensionsTests
     private static byte[] RightToLeftImage => GenerateImage(Document.Create(document => document.Page(page =>
     {
         ComposeBoxes(page);
-        page.ContentFromRightToLeft();
+        page.ContentDirectionFromRightToLeft();
     })));
 
     [Test]
@@ -340,7 +340,7 @@ public class DocumentExtensionsTests
 
         var image = GenerateImage(Document.Create(document =>
         {
-            document.ContentFromRightToLeft();
+            document.ContentDirectionFromRightToLeft();
             document.Page(ComposeBoxes);
         }));
 
@@ -352,12 +352,12 @@ public class DocumentExtensionsTests
     {
         var images = GenerateImages(Document.Create(document =>
         {
-            document.ContentFromRightToLeft();
+            document.ContentDirectionFromRightToLeft();
 
             document.Page(page =>
             {
                 ComposeBoxes(page);
-                page.ContentFromLeftToRight();
+                page.ContentDirectionFromLeftToRight();
             });
 
             document.Page(ComposeBoxes);
@@ -372,9 +372,9 @@ public class DocumentExtensionsTests
     {
         var image = GenerateImage(Document.Create(document =>
         {
-            document.ContentFromRightToLeft();
+            document.ContentDirectionFromRightToLeft();
             document.Page(ComposeBoxes);
-            document.ContentFromLeftToRight();
+            document.ContentDirectionFromLeftToRight();
         }));
 
         Assert.That(image, Is.EqualTo(LeftToRightImage));
@@ -385,7 +385,7 @@ public class DocumentExtensionsTests
     {
         var reference = new SampleDocument().GeneratePdf();
 
-        var document = new SampleDocument { Configure = x => x.ContentFromLeftToRight() };
+        var document = new SampleDocument { Configure = x => x.ContentDirectionFromLeftToRight() };
         document.Settings.ContentDirection = ContentDirection.RightToLeft;
 
         Assert.That(document.GeneratePdf(), Is.EqualTo(reference));
@@ -396,7 +396,7 @@ public class DocumentExtensionsTests
     {
         var image = GenerateImage(Document.Create(document =>
         {
-            document.ContentFromRightToLeft();
+            document.ContentDirectionFromRightToLeft();
 
             document.Page(page =>
             {
@@ -418,14 +418,14 @@ public class DocumentExtensionsTests
     {
         var withDocumentDirection = Document.Create(document =>
         {
-            document.ContentFromRightToLeft();
+            document.ContentDirectionFromRightToLeft();
             document.Page(ComposeBoxes);
         });
 
         var withPageDirection = Document.Create(document => document.Page(page =>
         {
             ComposeBoxes(page);
-            page.ContentFromRightToLeft();
+            page.ContentDirectionFromRightToLeft();
         }));
 
         Assert.That(withDocumentDirection.GenerateSvg(), Is.EqualTo(withPageDirection.GenerateSvg()));
@@ -441,13 +441,13 @@ public class DocumentExtensionsTests
     {
         var rightToLeft = Document.Create(document =>
         {
-            document.ContentFromRightToLeft();
+            document.ContentDirectionFromRightToLeft();
             document.Page(ComposeBoxes);
         });
 
         var leftToRight = Document.Create(document =>
         {
-            document.ContentFromLeftToRight();
+            document.ContentDirectionFromLeftToRight();
             document.Page(ComposeBoxes);
         });
 

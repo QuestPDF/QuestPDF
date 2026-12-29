@@ -160,7 +160,7 @@ public class PageExamples
                     page.Margin(20);
 
                     page.DefaultTextStyle(x => x.FontFamily("Lato", "Noto Sans Arabic").FontSize(20));
-                    page.ContentFromRightToLeft();
+                    page.ContentDirectionFromRightToLeft();
 
                     page.Content().Column(column =>
                     {

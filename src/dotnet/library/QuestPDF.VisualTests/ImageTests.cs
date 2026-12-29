@@ -57,7 +57,7 @@ public class ImageTests
         VisualTest.PerformWithDefaultPageSettings(container =>
         {
             container
-                .ContentFromRightToLeft()
+                .ContentDirectionFromRightToLeft()
                 .Width(200)
                 .Height(50)
                 .Background(Colors.Grey.Lighten2)
@@ -142,7 +142,7 @@ public class ImageTests
         VisualTest.PerformWithDefaultPageSettings(container =>
         {
             container
-                .ContentFromRightToLeft()
+                .ContentDirectionFromRightToLeft()
                 .Width(200)
                 .Height(50)
                 .Background(Colors.Grey.Lighten2)

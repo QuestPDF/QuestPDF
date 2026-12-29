@@ -27,7 +27,7 @@ public class PageLayoutErrorTests
                     page.Size(200, 200);
 
                     if (pageHasContentDirection)
-                        page.ContentFromRightToLeft();
+                        page.ContentDirectionFromRightToLeft();
 
                     page.Content().Width(500).Text("Too wide");
                 });

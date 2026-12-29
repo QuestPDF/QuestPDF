@@ -631,7 +631,7 @@ public class RowTests
             .HavingSpaceOfSize(100, 100)
             .ForContent(content =>
             {
-                content.ContentFromRightToLeft().Shrink().Row(row =>
+                content.ContentDirectionFromRightToLeft().Shrink().Row(row =>
                 {
                     row.FixedItem(20).Mock("a").Height(30);
                     row.FixedItem(30).Mock("b").Height(40);
