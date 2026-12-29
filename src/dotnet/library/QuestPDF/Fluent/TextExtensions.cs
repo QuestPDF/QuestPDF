@@ -115,7 +115,7 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.clampLines"]/*' />
         public TextBlockDescriptor ClampLines(int maxLines, string ellipsis = TextDescriptor.DefaultLineClampEllipsis)
         {
-            Guard.NotNegative(maxLines);
+            Guard.Positive(maxLines);
             
             TextBlock.LineClamp = maxLines;
             TextBlock.LineClampEllipsis = ellipsis ?? TextDescriptor.DefaultLineClampEllipsis;
@@ -238,6 +238,8 @@ namespace QuestPDF.Fluent
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.clampLines"]/*' />
         public void ClampLines(int maxLines, string ellipsis = DefaultLineClampEllipsis)
         {
+            Guard.Positive(maxLines);
+            
             TextBlock.LineClamp = maxLines;
             TextBlock.LineClampEllipsis = ellipsis;
         }

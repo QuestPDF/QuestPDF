@@ -230,6 +230,9 @@
         <summary>
             Limits the number of visible lines in a paragraph, truncating overflow text with an ellipsis or by hiding it to maintain layout consistency.
         </summary>
+        <remarks>
+            The number of lines must be at least 1. To show the entire text, do not call this method.
+        </remarks>
     </doc>
 
     <!-- TEXT ELEMENT -->

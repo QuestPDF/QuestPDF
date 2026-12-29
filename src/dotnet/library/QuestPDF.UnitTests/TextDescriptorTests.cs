@@ -36,6 +36,24 @@ public class TextDescriptorTests
         AssertGuard.NotNegative(x => EmptyContainer.Create().Text(text => text.ParagraphFirstLineIndentation(x)));
     }
 
+    [TestCase(0)]
+    [TestCase(-1)]
+    public void ClampLinesOfSimpleTextMustBeGreaterThanZero(int maxLines)
+    {
+        var text = EmptyContainer.Create().Text("text");
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => text.ClampLines(maxLines));
+        Assert.That(exception.Message, Does.StartWith("The ClampLines value must be greater than zero. (Parameter 'maxLines')"));
+    }
+
+    [TestCase(0)]
+    [TestCase(-1)]
+    public void ClampLinesOfRichTextMustBeGreaterThanZero(int maxLines)
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => EmptyContainer.Create().Text(text => text.ClampLines(maxLines)));
+        Assert.That(exception.Message, Does.StartWith("The ClampLines value must be greater than zero. (Parameter 'maxLines')"));
+    }
+
     [Test]
     public void DefaultTextStylesOfRichTextAreCombined()
     {
