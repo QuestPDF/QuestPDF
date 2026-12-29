@@ -178,19 +178,25 @@ namespace QuestPDF.Fluent
         /// <summary>
         /// Applies a consistent text style for the whole content within this <see cref="TextExtensions.Text">Text</see> element.
         /// </summary>
+        /// <remarks>
+        /// When called more than once, the styles are combined. If they set the same attribute, the last call takes precedence.
+        /// </remarks>
         /// <param name="style">The TextStyle object to override the default inherited text style.</param>
         public void DefaultTextStyle(TextStyle style)
         {
-            DefaultStyle = style;
+            DefaultStyle = style.ApplyInheritedStyle(DefaultStyle ?? TextStyle.Default);
         }
         
         /// <summary>
         /// Applies a consistent text style for the whole content within this <see cref="TextExtensions.Text">Text</see> element.
         /// </summary>
+        /// <remarks>
+        /// When called more than once, the styles are combined. If they set the same attribute, the last call takes precedence.
+        /// </remarks>
         /// <param name="handler">Handler to modify the default inherited text style.</param>
         public void DefaultTextStyle(Func<TextStyle, TextStyle> style)
         {
-            DefaultStyle = style(TextStyle.Default);
+            DefaultTextStyle(style(TextStyle.Default));
         }
   
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.alignment.left"]/*' />

@@ -250,19 +250,21 @@ namespace QuestPDF.Fluent
         /// Applies a default text style to all <see cref="TextExtensions.Text">Text</see> elements within the page set.
         /// </summary>
         /// <remarks>
-        /// Use this method to achieve consistent text styling across entire document.
+        /// <para>Use this method to achieve consistent text styling across entire document.</para>
+        /// <para>When called more than once, the styles are combined. If they set the same attribute, the last call takes precedence.</para>
         /// </remarks>
-        /// <param name="handler">A delegate to adjust the global text style attributes.</param>
+        /// <param name="textStyle">The global text style attributes.</param>
         public void DefaultTextStyle(TextStyle textStyle)
         {
-            Page.DefaultTextStyle = textStyle;
+            Page.DefaultTextStyle = textStyle.ApplyInheritedStyle(Page.DefaultTextStyle);
         }
         
         /// <summary>
         /// Applies a default text style to all <see cref="TextExtensions.Text(IContainer, string)">Text</see> elements within the page set.
         /// </summary>
         /// <remarks>
-        /// Use this method to achieve consistent text styling across entire document.
+        /// <para>Use this method to achieve consistent text styling across entire document.</para>
+        /// <para>When called more than once, the styles are combined. If they set the same attribute, the last call takes precedence.</para>
         /// </remarks>
         /// <param name="handler">A handler to adjust the global text style attributes.</param>
         public void DefaultTextStyle(Func<TextStyle, TextStyle> handler)
