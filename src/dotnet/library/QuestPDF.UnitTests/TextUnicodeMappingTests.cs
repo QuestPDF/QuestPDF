@@ -161,21 +161,22 @@ public class TextUnicodeMappingTests
     private static byte[] RenderDocument()
     {
         return Document
-            .Create(document => document.Page(page =>
+            .Create(document =>
             {
-                page.Size(PageSizes.A4);
-                page.Margin(30);
-                page.Content().Column(column =>
+                document.CreationDate(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+                document.ModifiedDate(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+                
+                document.Page(page =>
                 {
-                    column.Item().Text(TestedCharacters).Bold();
-                    column.Item().Text(TestedCharacters).SemiBold();
-                    column.Item().Text(TestedCharacters);
+                    page.Size(PageSizes.A4);
+                    page.Margin(30);
+                    page.Content().Column(column =>
+                    {
+                        column.Item().Text(TestedCharacters).Bold();
+                        column.Item().Text(TestedCharacters).SemiBold();
+                        column.Item().Text(TestedCharacters);
+                    });
                 });
-            }))
-            .WithMetadata(new DocumentMetadata
-            {
-                CreationDate = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-                ModifiedDate = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
             })
             .GeneratePdf();
     }

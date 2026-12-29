@@ -55,6 +55,8 @@ namespace QuestPDF.Infrastructure
 
         public static DocumentMetadata Default => new DocumentMetadata();
         
+        internal DocumentMetadata Clone() => (DocumentMetadata)MemberwiseClone();
+        
         #region Deprecated properties
         
         [Obsolete("This API has been moved since version 2022.9. Please use the QuestPDF.Settings.DocumentLayoutExceptionThreshold static property.")]

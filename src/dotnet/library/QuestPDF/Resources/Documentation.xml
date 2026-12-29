@@ -5,6 +5,13 @@
         <param name="color">Color in a <a href="https://www.questpdf.com/concepts/colors.html">valid format</a> (like <c>#FF8800</c> for orange) or from the predefined <see cref="Colors"/> set (like <c>Colors.Red.Lighten1</c>).</param>
     </doc>
 
+    <doc for="document.configuration.remarks">
+        <remarks>
+            <para>Call this method where the document is composed, next to the <see cref="PageExtensions.Page">Page</see> method. When it is called more than once, the last call is used.</para>
+            <para>The value set with this method replaces the same value returned by the <see cref="IDocument.GetMetadata">GetMetadata</see> or <see cref="IDocument.GetSettings">GetSettings</see> method.</para>
+        </remarks>
+    </doc>
+
     <doc for="param.sectionName">
         <param name="sectionName">The text key corresponding to the value used when defining the <see cref="ElementExtensions.Section">Section</see> element.</param>
     </doc>

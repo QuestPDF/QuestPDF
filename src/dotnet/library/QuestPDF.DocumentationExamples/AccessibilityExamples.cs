@@ -12,6 +12,13 @@ public class AccessibilityExamples
         Document
             .Create(document =>
             {
+                document.Language("en-US");
+                document.Title("Accessibility Test");
+                document.Subject("This document shows how easy it is to create accessible PDF documents with QuestPDF");
+                
+                document.PDFA_Conformance(PDFA_Conformance.PDFA_3A);
+                document.PDFUA_Conformance(PDFUA_Conformance.PDFUA_1);
+                
                 document.Page(page =>
                 {
                     page.Size(PageSizes.A5);
@@ -66,17 +73,6 @@ public class AccessibilityExamples
                                 });
                         });
                 });
-            })
-            .WithMetadata(new DocumentMetadata
-            {
-                Language = "en-US",
-                Title = "Accessibility Test",
-                Subject = "This document shows how easy it is to create accessible PDF documents with QuestPDF"
-            })
-            .WithSettings(new DocumentSettings
-            {
-                PDFA_Conformance = PDFA_Conformance.PDFA_3A,
-                PDFUA_Conformance = PDFUA_Conformance.PDFUA_1
             })
             .GeneratePdf("accessibility-minimal-example.pdf");
     }

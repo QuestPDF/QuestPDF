@@ -12,8 +12,10 @@ public class DocumentCompressionTests
     [Test]
     public void Test()
     {
-        var document = Document.Create(document =>
+        Document CreateDocument(bool compress) => Document.Create(document =>
         {
+            document.CompressDocument(compress);
+            
             document.Page(page =>
             {
                 page.Size(PageSizes.A4);
@@ -50,8 +52,7 @@ public class DocumentCompressionTests
         {
             var stopwatch = Stopwatch.StartNew();
             
-            var size = document
-                .WithSettings(new DocumentSettings { CompressDocument = compress })
+            var size = CreateDocument(compress)
                 .GeneratePdf()
                 .Length;
             

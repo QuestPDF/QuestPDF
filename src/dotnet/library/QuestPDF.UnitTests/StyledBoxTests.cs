@@ -865,12 +865,16 @@ public class StyledBoxTests
     public void UniformBorderIsWrittenAsSeparateFilledRectangles()
     {
         var pdf = Document
-            .Create(document => document.Page(page =>
+            .Create(document =>
             {
-                page.Size(200, 100);
-                page.Content().Width(100).Height(50).Border(1);
-            }))
-            .WithSettings(new DocumentSettings { CompressDocument = false })
+                document.CompressDocument(false);
+                
+                document.Page(page =>
+                {
+                    page.Size(200, 100);
+                    page.Content().Width(100).Height(50).Border(1);
+                });
+            })
             .GeneratePdf();
 
         var content = Encoding.ASCII.GetString(pdf);
@@ -884,12 +888,16 @@ public class StyledBoxTests
     public void BorderWithDifferentSidesIsWrittenAsSeparateFilledRectangles()
     {
         var pdf = Document
-            .Create(document => document.Page(page =>
+            .Create(document =>
             {
-                page.Size(200, 100);
-                page.Content().Width(100).Height(50).BorderLeft(1).BorderTop(2).BorderRight(3).BorderBottom(4);
-            }))
-            .WithSettings(new DocumentSettings { CompressDocument = false })
+                document.CompressDocument(false);
+                
+                document.Page(page =>
+                {
+                    page.Size(200, 100);
+                    page.Content().Width(100).Height(50).BorderLeft(1).BorderTop(2).BorderRight(3).BorderBottom(4);
+                });
+            })
             .GeneratePdf();
 
         var content = Encoding.ASCII.GetString(pdf);
@@ -903,12 +911,16 @@ public class StyledBoxTests
     public void SidesWithoutBorderAreNotWritten()
     {
         var pdf = Document
-            .Create(document => document.Page(page =>
+            .Create(document =>
             {
-                page.Size(200, 100);
-                page.Content().Width(100).Height(50).BorderBottom(1);
-            }))
-            .WithSettings(new DocumentSettings { CompressDocument = false })
+                document.CompressDocument(false);
+                
+                document.Page(page =>
+                {
+                    page.Size(200, 100);
+                    page.Content().Width(100).Height(50).BorderBottom(1);
+                });
+            })
             .GeneratePdf();
 
         var content = Encoding.ASCII.GetString(pdf);

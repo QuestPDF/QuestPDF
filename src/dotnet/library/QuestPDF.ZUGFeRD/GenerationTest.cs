@@ -16,21 +16,17 @@ public class Tests
         var invoice = Document
             .Create(document =>
             {
+                document.Title("Conformance Test: ZUGFeRD");
+                document.Author("SampleCompany");
+                document.Subject("ZUGFeRD Test Document");
+                document.Language("en-US");
+                
+                document.PDFA_Conformance(PDFA_Conformance.PDFA_3B);
+                
                 document.Page(page =>
                 {
                     page.Content().Text("Your invoice content");
                 });
-            })
-            .WithMetadata(new DocumentMetadata
-            {
-                Title = "Conformance Test: ZUGFeRD",
-                Author = "SampleCompany",
-                Subject = "ZUGFeRD Test Document",
-                Language = "en-US"
-            })
-            .WithSettings(new DocumentSettings
-            {
-                PDFA_Conformance = PDFA_Conformance.PDFA_3B
             });
 
         // the invoice is generated in memory, with no intermediate file

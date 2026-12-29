@@ -27,27 +27,27 @@ namespace QuestPDF.Drawing
         {
             LicenseChecker.ValidateLicense();
             
-            var metadata = document.GetMetadata();
-            var settings = document.GetSettings();
+            var container = ComposeDocument(document);
+            var metadata = container.Metadata;
+            var settings = container.Settings;
             
             if (Settings.License == LicenseType.Evaluation)
                 metadata.Producer = "QuestPDF (Evaluation Mode)";
 
             using var canvas = new PdfDocumentCanvas(stream, metadata, settings);
-            RenderDocument(canvas, document, settings);
+            RenderDocument(canvas, document, settings, container);
         }
         
         internal static ICollection<byte[]> GenerateImages(IDocument document, ImageGenerationSettings imageGenerationSettings)
         {
             LicenseChecker.ValidateLicense();
             
-            // the settings object belongs to the document and may be shared with other documents,
-            // so the image resolution is applied to its copy
-            var documentSettings = document.GetSettings().Clone();
+            var container = ComposeDocument(document);
+            var documentSettings = container.Settings;
             documentSettings.ImageRasterDpi = imageGenerationSettings.RasterDpi;
             
             using var canvas = new ImageDocumentCanvas(imageGenerationSettings);
-            RenderDocument(canvas, document, documentSettings);
+            RenderDocument(canvas, document, documentSettings, container);
 
             return canvas.Images;
         }
@@ -56,8 +56,10 @@ namespace QuestPDF.Drawing
         {
             LicenseChecker.ValidateLicense();
             
+            var container = ComposeDocument(document);
+            
             using var canvas = new SvgDocumentCanvas();
-            RenderDocument(canvas, document, document.GetSettings());
+            RenderDocument(canvas, document, container.Settings, container);
 
             return canvas.Images;
         }
@@ -80,7 +82,36 @@ namespace QuestPDF.Drawing
             return settings;
         }
 
-        internal static void RenderDocument(IDocumentCanvas canvas, IDocument document, DocumentSettings settings)
+        /// <summary>
+        /// Composes the document and determines its final metadata and settings.
+        /// </summary>
+        /// <remarks>
+        /// <para>The returned container holds copies of the objects returned by the GetMetadata and GetSettings methods, so the generator never modifies objects that belong to the user.</para>
+        /// <para>When any of those methods returns null, the default values are used.</para>
+        /// <para>The values set inside the Compose method (Title, Author, CompressDocument, etc.) are written to those copies, so they take precedence.</para>
+        /// </remarks>
+        private static DocumentContainer ComposeDocument(IDocument document)
+        {
+            FontManager.Initialize();
+            
+            var container = new DocumentContainer
+            {
+                Metadata = document.GetMetadata()?.Clone() ?? DocumentMetadata.Default,
+                Settings = document.GetSettings()?.Clone() ?? DocumentSettings.Default
+            };
+
+            // Each part of a merged document is composed separately, into its own container (see the RenderMergedDocument method).
+            // Only the metadata and settings of the merged document itself are used.
+            if (document is not MergedDocument)
+                document.Compose(container);
+
+            container.IsComposed = true;
+            return container;
+        }
+
+        // settings: the final settings. Settings defined inside the Compose method are not taken into account, unless they are already included in this object.
+        // composedDocument: the result of the ComposeDocument method, if the document has already been composed. Otherwise, the document is composed here.
+        internal static void RenderDocument(IDocumentCanvas canvas, IDocument document, DocumentSettings settings, DocumentContainer? composedDocument = null)
         {
             FontManager.Initialize();
             
@@ -92,7 +123,7 @@ namespace QuestPDF.Drawing
             
             var semanticTreeManager = CreateSemanticTreeManager(settings);
             var useOriginalImages = canvas is ImageDocumentCanvas;
-            var content = ConfigureContent(document, settings, semanticTreeManager, useOriginalImages);
+            var content = ConfigureContent(composedDocument ?? ComposeContent(document), settings, semanticTreeManager, useOriginalImages);
             
             if (canvas is CompanionDocumentCanvas)
                 content.VisitChildren(x => x.CreateProxy(y => new LayoutProxy(y)));
@@ -136,7 +167,7 @@ namespace QuestPDF.Drawing
                 // when one of them fails, the content of the documents composed before it is still released.
                 for (var index = 0; index < document.Documents.Count; index++)
                 {
-                    var content = ConfigureContent(document.Documents[index], settings, semanticTreeManager, useOriginalImages);
+                    var content = ConfigureContent(ComposeContent(document.Documents[index]), settings, semanticTreeManager, useOriginalImages);
                     var pageContext = useSharedPageContext ? sharedPageContent : new PageContext();
                     documentParts.Add((index, content, pageContext));
                 }
@@ -196,15 +227,24 @@ namespace QuestPDF.Drawing
             canvas.SetSemanticTree(semanticTree);
         }
 
-        private static Container ConfigureContent(IDocument document, DocumentSettings settings, SemanticTreeManager? semanticTreeManager, bool useOriginalImages)
+        /// <summary>
+        /// Composes only the content of the document. Metadata and settings defined inside the Compose method are not used.
+        /// </summary>
+        private static DocumentContainer ComposeContent(IDocument document)
         {
             var container = new DocumentContainer();
             document.Compose(container);
-            
+            container.IsComposed = true;
+            return container;
+        }
+
+        private static Container ConfigureContent(DocumentContainer container, DocumentSettings settings, SemanticTreeManager? semanticTreeManager, bool useOriginalImages)
+        {
             var content = container.Compose();
             
             content.ApplyInheritedAndGlobalTexStyle(TextStyle.Default);
-            content.ApplyContentDirection(settings.ContentDirection);
+            // a direction set inside the Compose method takes precedence, also when the document is a part of a merged document
+            content.ApplyContentDirection(container.ContentDirection ?? settings.ContentDirection);
             content.ApplyDefaultImageConfiguration(settings.ImageRasterDpi, settings.ImageCompressionQuality, useOriginalImages);
 
             if (Settings.EnableCaching)

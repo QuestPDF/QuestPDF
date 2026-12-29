@@ -15,7 +15,8 @@
         /// Provides metadata values like author and keywords used in PDF creation.
         /// </summary>
         /// <remarks>
-        /// Override this method to customize document's metadata.
+        /// <para>The recommended way to set metadata is to call methods such as <c>container.Title("Report")</c> inside the <see cref="Compose"/> method. Then, this method does not need to be implemented.</para>
+        /// <para>A value set inside the <see cref="Compose"/> method replaces the same value returned by this method.</para>
         /// </remarks>
         public DocumentMetadata GetMetadata() => DocumentMetadata.Default; 
 
@@ -23,7 +24,8 @@
         /// Provides document generation settings, such as default image DPI and compression rate.
         /// </summary>
         /// <remarks>
-        /// Override this to customize default configurations.
+        /// <para>The recommended way to change settings is to call methods such as <c>container.CompressDocument(false)</c> inside the <see cref="Compose"/> method. Then, this method does not need to be implemented.</para>
+        /// <para>A value set inside the <see cref="Compose"/> method replaces the same value returned by this method.</para>
         /// </remarks>
         public DocumentSettings GetSettings() => DocumentSettings.Default;
 #else
@@ -32,7 +34,7 @@
 #endif
         
         /// <summary>
-        /// Configures the document content by specifying its layout structure and visual element.
+        /// Configures the document by specifying its content (layout structure and visual elements), as well as its metadata and settings.
         /// </summary>
         /// <param name="container">The document container used for defining content via the FluentAPI.</param>
         void Compose(IDocumentContainer container);
