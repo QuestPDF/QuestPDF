@@ -165,7 +165,7 @@ public class InlinedTests
             .HavingSpaceOfSize(800, 500)
             .ForContent(content =>
             {
-                content.ContentFromRightToLeft().Inlined(inlined =>
+                content.ContentDirectionFromRightToLeft().Inlined(inlined =>
                 {
                     inlined.Item().Mock("a").SolidBlock(100, 100);
                     inlined.Item().Mock("b").SolidBlock(100, 100);

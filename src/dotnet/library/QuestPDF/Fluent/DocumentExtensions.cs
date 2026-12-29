@@ -28,7 +28,7 @@ namespace QuestPDF.Fluent
     /// </example>
     /// <remarks>
     /// <para>Every method has the same name as the corresponding property of the <see cref="DocumentMetadata"/> or <see cref="DocumentSettings"/> class.</para>
-    /// <para>The exception is the content direction. It is set with the <see cref="ContentFromLeftToRight">ContentFromLeftToRight</see> and <see cref="ContentFromRightToLeft">ContentFromRightToLeft</see> methods, which have the same names as the methods of a page.</para>
+    /// <para>The exception is the content direction. It is set with the <see cref="ContentDirectionFromLeftToRight">ContentDirectionFromLeftToRight</see> and <see cref="ContentDirectionFromRightToLeft">ContentDirectionFromRightToLeft</see> methods, which have the same names as the methods of a page.</para>
     /// <para>A document that combines other documents with the <see cref="Document.Merge(IDocument[])">Document.Merge</see> method uses only its own metadata and settings. Values set inside the combined documents are not used, except for the content direction, which each combined document keeps.</para>
     /// <para>When a method is called more than once, the last call is used.</para>
     /// <para>A value set with these methods replaces the same value returned by the <see cref="IDocument.GetMetadata">GetMetadata</see> or <see cref="IDocument.GetSettings">GetSettings</see> method. Other values returned by those methods are kept.</para>
@@ -215,12 +215,12 @@ namespace QuestPDF.Fluent
         /// </summary>
         /// <remarks>
         /// <para>This writing system is used by most of modern languages.</para>
-        /// <para>The direction applies to every page that does not set its own with the <see cref="PageDescriptor.ContentFromLeftToRight">page.ContentFromLeftToRight</see> or <see cref="PageDescriptor.ContentFromRightToLeft">page.ContentFromRightToLeft</see> method.</para>
+        /// <para>The direction applies to every page that does not set its own with the <see cref="PageDescriptor.ContentDirectionFromLeftToRight">page.ContentDirectionFromLeftToRight</see> or <see cref="PageDescriptor.ContentDirectionFromRightToLeft">page.ContentDirectionFromRightToLeft</see> method.</para>
         /// <para>Call this method where the document is composed, next to the <see cref="PageExtensions.Page">Page</see> method. When the direction is set more than once, the last call is used.</para>
         /// <para>The direction set with this method replaces the <see cref="DocumentSettings.ContentDirection"/> value returned by the <see cref="IDocument.GetSettings">GetSettings</see> method.</para>
         /// <para>When the document is combined with others with the <see cref="Document.Merge(IDocument[])">Document.Merge</see> method, the direction applies only to this document.</para>
         /// </remarks>
-        public static void ContentFromLeftToRight(this IDocumentContainer document)
+        public static void ContentDirectionFromLeftToRight(this IDocumentContainer document)
         {
             GetContainer(document).ContentDirection = ContentDirection.LeftToRight;
         }
@@ -231,12 +231,12 @@ namespace QuestPDF.Fluent
         /// </summary>
         /// <remarks>
         /// <para>This writing system is used by languages such as Hebrew, Arabic, and Persian.</para>
-        /// <para>The direction applies to every page that does not set its own with the <see cref="PageDescriptor.ContentFromLeftToRight">page.ContentFromLeftToRight</see> or <see cref="PageDescriptor.ContentFromRightToLeft">page.ContentFromRightToLeft</see> method.</para>
+        /// <para>The direction applies to every page that does not set its own with the <see cref="PageDescriptor.ContentDirectionFromLeftToRight">page.ContentDirectionFromLeftToRight</see> or <see cref="PageDescriptor.ContentDirectionFromRightToLeft">page.ContentDirectionFromRightToLeft</see> method.</para>
         /// <para>Call this method where the document is composed, next to the <see cref="PageExtensions.Page">Page</see> method. When the direction is set more than once, the last call is used.</para>
         /// <para>The direction set with this method replaces the <see cref="DocumentSettings.ContentDirection"/> value returned by the <see cref="IDocument.GetSettings">GetSettings</see> method.</para>
         /// <para>When the document is combined with others with the <see cref="Document.Merge(IDocument[])">Document.Merge</see> method, the direction applies only to this document.</para>
         /// </remarks>
-        public static void ContentFromRightToLeft(this IDocumentContainer document)
+        public static void ContentDirectionFromRightToLeft(this IDocumentContainer document)
         {
             GetContainer(document).ContentDirection = ContentDirection.RightToLeft;
         }

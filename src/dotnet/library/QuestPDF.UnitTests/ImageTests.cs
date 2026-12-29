@@ -296,7 +296,7 @@ namespace QuestPDF.UnitTests
                 document.Page(page =>
                 {
                     page.Size(300, 200);
-                    page.Content().ContentFromRightToLeft().Height(50).Image(Placeholders.Image(200, 100));
+                    page.Content().ContentDirectionFromRightToLeft().Height(50).Image(Placeholders.Image(200, 100));
                 });
             });
 
@@ -318,7 +318,7 @@ namespace QuestPDF.UnitTests
                 {
                     page.Size(300, 200);
 
-                    page.Content().ContentFromRightToLeft().Column(column =>
+                    page.Content().ContentDirectionFromRightToLeft().Column(column =>
                     {
                         column.Item().Height(50).Image(Placeholders.Image(200, 100));
                         column.Item().LineHorizontal(2);

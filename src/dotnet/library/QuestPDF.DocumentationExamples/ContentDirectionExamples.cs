@@ -20,7 +20,7 @@ public class ContentDirectionExamples
 
                     page.Content()
                         .Width(250)
-                        .ContentFromLeftToRight()
+                        .ContentDirectionFromLeftToRight()
                         .Row(row =>
                         {
                             row.Spacing(5);
@@ -48,7 +48,7 @@ public class ContentDirectionExamples
 
                     page.Content()
                         .Width(250)
-                        .ContentFromRightToLeft()
+                        .ContentDirectionFromRightToLeft()
                         .Row(row =>
                         {
                             row.Spacing(5);

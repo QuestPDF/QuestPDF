@@ -184,14 +184,14 @@ public class AspectRatioTests
     }
 
     [Test]
-    public void ContentFromRightToLeftPlacesTheBoxOnTheRight()
+    public void ContentDirectionFromRightToLeftPlacesTheBoxOnTheRight()
     {
         LayoutTest
             .HavingSpaceOfSize(400, 100)
             .ForContent(content =>
             {
                 content
-                    .ContentFromRightToLeft()
+                    .ContentDirectionFromRightToLeft()
                     .AspectRatio(2, AspectRatioOption.FitHeight)
                     .Mock("a")
                     .SolidBlock();
@@ -209,13 +209,13 @@ public class AspectRatioTests
     }
 
     [Test]
-    public void ContentFromRightToLeftDoesNotShiftFollowingContent()
+    public void ContentDirectionFromRightToLeftDoesNotShiftFollowingContent()
     {
         LayoutTest
             .HavingSpaceOfSize(400, 300)
             .ForContent(content =>
             {
-                content.ContentFromRightToLeft().Column(column =>
+                content.ContentDirectionFromRightToLeft().Column(column =>
                 {
                     column.Item().Height(100).AspectRatio(2, AspectRatioOption.FitHeight);
                     column.Item().Mock("a").SolidBlock(400, 50);

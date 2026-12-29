@@ -466,7 +466,7 @@ public class ImageTests
             .HavingSpaceOfSize(400, 300)
             .ForContent(content =>
             {
-                content.ContentFromRightToLeft().Column(column =>
+                content.ContentDirectionFromRightToLeft().Column(column =>
                 {
                     column.Item().Height(100).Image(WideImage).FitHeight();
                     column.Item().Mock("a").SolidBlock(400, 50);
@@ -492,7 +492,7 @@ public class ImageTests
             .HavingSpaceOfSize(400, 300)
             .ForContent(content =>
             {
-                content.ContentFromRightToLeft().Column(column =>
+                content.ContentDirectionFromRightToLeft().Column(column =>
                 {
                     column.Item().Height(100).Svg(WideSvg).FitHeight();
                     column.Item().Mock("a").SolidBlock(400, 50);

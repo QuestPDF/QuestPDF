@@ -111,7 +111,7 @@ namespace QuestPDF.UnitTests
                 document.Page(page =>
                 {
                     page.Size(300, 200);
-                    page.Content().ContentFromRightToLeft().Height(50).AspectRatio(2, AspectRatioOption.FitHeight).Text("Logo");
+                    page.Content().ContentDirectionFromRightToLeft().Height(50).AspectRatio(2, AspectRatioOption.FitHeight).Text("Logo");
                 });
             });
 

@@ -85,7 +85,7 @@ namespace QuestPDF.Infrastructure
         /// </summary>
         /// <remarks>
         /// <para>The merged document uses only the settings provided here. Settings of the individual documents are not used.</para>
-        /// <para>The content direction provided here applies to the documents that do not set their own with the ContentFromLeftToRight or ContentFromRightToLeft method.</para>
+        /// <para>The content direction provided here applies to the documents that do not set their own with the ContentDirectionFromLeftToRight or ContentDirectionFromRightToLeft method.</para>
         /// </remarks>
         public MergedDocument WithSettings(DocumentSettings settings)
         {

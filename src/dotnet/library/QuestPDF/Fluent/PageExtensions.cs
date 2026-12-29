@@ -278,7 +278,7 @@ namespace QuestPDF.Fluent
         /// <a href="https://www.questpdf.com/api-reference/page/settings.html#content-direction">Learn more</a>
         /// </summary>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="contentDirection.ltr.remarks"]/*' />
-        public void ContentFromLeftToRight()
+        public void ContentDirectionFromLeftToRight()
         {
             Page.ContentDirection = ContentDirection.LeftToRight;
         }
@@ -289,11 +289,27 @@ namespace QuestPDF.Fluent
         /// <a href="https://www.questpdf.com/api-reference/page/settings.html#content-direction">Learn more</a>
         /// </summary>
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="contentDirection.rtl.remarks"]/*' />
-        public void ContentFromRightToLeft()
+        public void ContentDirectionFromRightToLeft()
         {
             Page.ContentDirection = ContentDirection.RightToLeft;
         }
-        
+
+        [Obsolete("This method has been renamed since version 2026.12. Please use the ContentDirectionFromLeftToRight method.")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void ContentFromLeftToRight()
+        {
+            ContentDirectionFromLeftToRight();
+        }
+
+        [Obsolete("This method has been renamed since version 2026.12. Please use the ContentDirectionFromRightToLeft method.")]
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [ExcludeFromCodeCoverage]
+        public void ContentFromRightToLeft()
+        {
+            ContentDirectionFromRightToLeft();
+        }
+
         /// <summary>
         /// Sets a background color of the page. By default, the page has no background color.
         /// </summary>
