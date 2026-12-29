@@ -22,12 +22,12 @@ namespace QuestPDF.Fluent
         }
         
         private const string WithMetadataObsoleteMessage = 
-            "This method has been replaced since version 2026.12. " +
+            "This method has been replaced since version 2027.1. " +
             "Please set the metadata inside the Document.Create handler, next to the Page method, for example: document.Title(\"Report\"); document.Author(\"Jane Doe\"); " +
             "Each method has the same name as the corresponding DocumentMetadata property.";
         
         private const string WithSettingsObsoleteMessage = 
-            "This method has been replaced since version 2026.12. " +
+            "This method has been replaced since version 2027.1. " +
             "Please set the settings inside the Document.Create handler, next to the Page method, for example: document.PDFA_Conformance(PDFA_Conformance.PDFA_3B); document.CompressDocument(false); " +
             "Each method has the same name as the corresponding DocumentSettings property.";
         

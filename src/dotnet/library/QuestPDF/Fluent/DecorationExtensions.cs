@@ -6,7 +6,7 @@ using QuestPDF.Infrastructure;
 
 namespace QuestPDF.Fluent
 {
-    [Obsolete("This class has been deprecated since version 2026.12, together with the Decoration method. Please use the RepeatingHeader and RepeatingFooter methods instead.")]
+    [Obsolete("This class has been deprecated since version 2027.1, together with the Decoration method. Please use the RepeatingHeader and RepeatingFooter methods instead.")]
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public sealed class DecorationDescriptor
     {
@@ -158,7 +158,7 @@ namespace QuestPDF.Fluent
         /// A typical use-case for this method is to render a table that spans multiple pages, with a consistent caption or header on each page.
         /// </example>
         /// <param name="handler">The action to configure the content.</param>
-        [Obsolete("This element has been replaced since version 2026.12. Please use the RepeatingHeader and RepeatingFooter methods: the 'Before' slot becomes the header, the 'After' slot becomes the footer, and the Fluent API chain continues with the main content.")]
+        [Obsolete("This element has been replaced since version 2027.1. Please use the RepeatingHeader and RepeatingFooter methods: the 'Before' slot becomes the header, the 'After' slot becomes the footer, and the Fluent API chain continues with the main content.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         public static void Decoration(this IContainer element, Action<DecorationDescriptor> handler)
         {

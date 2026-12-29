@@ -54,7 +54,7 @@ public sealed class SvgImageDescriptor
         return this;
     }
 
-    [Obsolete("This method has been renamed since version 2026.12. Please use the Contain method.")]
+    [Obsolete("This method has been renamed since version 2027.1. Please use the Contain method.")]
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public SvgImageDescriptor FitArea()

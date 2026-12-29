@@ -826,7 +826,7 @@ public sealed class DocumentOperation
 
     #region Obsolete
 
-    [Obsolete("This method has been deprecated since version 2026.12. Please use the pageSelector argument of the Load method instead, e.g. Load(filePath, \"1-10\").")]
+    [Obsolete("This method has been deprecated since version 2027.1. Please use the pageSelector argument of the Load method instead, e.g. Load(filePath, \"1-10\").")]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [ExcludeFromCodeCoverage]
     public DocumentOperation TakePages(string pageSelector)
@@ -838,7 +838,7 @@ public sealed class DocumentOperation
         return this;
     }
 
-    [Obsolete("This method has been renamed since version 2026.12. Please use the Load method. Its second argument is the page selector, so pass the password by name: Load(filePath, password: \"...\").")]
+    [Obsolete("This method has been renamed since version 2027.1. Please use the Load method. Its second argument is the page selector, so pass the password by name: Load(filePath, password: \"...\").")]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [ExcludeFromCodeCoverage]
     public static DocumentOperation LoadFile(string filePath, string? password = null)
@@ -846,7 +846,7 @@ public sealed class DocumentOperation
         return Load(filePath, password: password);
     }
 
-    [Obsolete("This method has been renamed since version 2026.12. Please use the Merge method.")]
+    [Obsolete("This method has been renamed since version 2027.1. Please use the Merge method.")]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [ExcludeFromCodeCoverage]
     public DocumentOperation MergeFile(string filePath, string? pageSelector = null)
@@ -859,7 +859,7 @@ public sealed class DocumentOperation
     /// Unlike the <see cref="AddUnderlay(DocumentOverlay)"/> method, when <see cref="LayerConfiguration.SourcePages"/> is not set,
     /// it applies a one-page underlay file to the first page only, and it uses every page of the underlay file once before the <see cref="LayerConfiguration.RepeatSourcePages"/>, if set.
     /// </summary>
-    [Obsolete("This method has been deprecated since version 2026.12. Please use the AddUnderlay method. It selects the underlay pages differently when SourcePages is not set, so to keep the current result, set SourcePages = \"1-z\" in that case.")]
+    [Obsolete("This method has been deprecated since version 2027.1. Please use the AddUnderlay method. It selects the underlay pages differently when SourcePages is not set, so to keep the current result, set SourcePages = \"1-z\" in that case.")]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [ExcludeFromCodeCoverage]
     public DocumentOperation UnderlayFile(LayerConfiguration configuration)
@@ -877,7 +877,7 @@ public sealed class DocumentOperation
     /// Unlike the <see cref="AddOverlay(DocumentOverlay)"/> method, when <see cref="LayerConfiguration.SourcePages"/> is not set,
     /// it applies a one-page overlay file to the first page only, and it uses every page of the overlay file once before the <see cref="LayerConfiguration.RepeatSourcePages"/>, if set.
     /// </summary>
-    [Obsolete("This method has been deprecated since version 2026.12. Please use the AddOverlay method. It selects the overlay pages differently when SourcePages is not set, so to keep the current result, set SourcePages = \"1-z\" in that case.")]
+    [Obsolete("This method has been deprecated since version 2027.1. Please use the AddOverlay method. It selects the overlay pages differently when SourcePages is not set, so to keep the current result, set SourcePages = \"1-z\" in that case.")]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [ExcludeFromCodeCoverage]
     public DocumentOperation OverlayFile(LayerConfiguration configuration)
@@ -894,7 +894,7 @@ public sealed class DocumentOperation
     /// Removes the encryption of the loaded file and all digital signatures, including signature fields that have not been signed yet.
     /// Unlike the <see cref="Decrypt"/> method, it leaves an encryption set with the Encrypt method in place, whichever is called first.
     /// </summary>
-    [Obsolete("This method has been deprecated since version 2026.12. It removes both the encryption and the digital signatures. Please use the Decrypt method to remove the encryption and the RemoveSignatures method to remove the signatures. To keep the current result, call Decrypt().RemoveSignatures(), or only RemoveSignatures() when the Encrypt method is also called.")]
+    [Obsolete("This method has been deprecated since version 2027.1. It removes both the encryption and the digital signatures. Please use the Decrypt method to remove the encryption and the RemoveSignatures method to remove the signatures. To keep the current result, call Decrypt().RemoveSignatures(), or only RemoveSignatures() when the Encrypt method is also called.")]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [ExcludeFromCodeCoverage]
     public DocumentOperation RemoveRestrictions()
@@ -905,7 +905,7 @@ public sealed class DocumentOperation
     }
 
     private const string LayerConfigurationObsoleteMessage =
-        "This class has been deprecated since version 2026.12. Please use the DocumentOverlay class from the QuestPDF.Infrastructure namespace, together with the AddOverlay and AddUnderlay methods. The RepeatSourcePages property is named RepeatingSourcePages there.";
+        "This class has been deprecated since version 2027.1. Please use the DocumentOverlay class from the QuestPDF.Infrastructure namespace, together with the AddOverlay and AddUnderlay methods. The RepeatSourcePages property is named RepeatingSourcePages there.";
 
     /// <summary>
     /// Represents configuration options for the obsolete OverlayFile and UnderlayFile methods.
@@ -959,10 +959,10 @@ public sealed class DocumentOperation
     }
 
     private const string DocumentAttachmentRelationshipObsoleteMessage =
-        "This enum has been moved since version 2026.12. Please use the DocumentAttachmentRelationship enum from the QuestPDF.Infrastructure namespace, by removing the 'DocumentOperation.' prefix.";
+        "This enum has been moved since version 2027.1. Please use the DocumentAttachmentRelationship enum from the QuestPDF.Infrastructure namespace, by removing the 'DocumentOperation.' prefix.";
 
     private const string DocumentAttachmentObsoleteMessage =
-        "This class has been moved since version 2026.12. Please use the DocumentAttachment class from the QuestPDF.Infrastructure namespace, by removing the 'DocumentOperation.' prefix.";
+        "This class has been moved since version 2027.1. Please use the DocumentAttachment class from the QuestPDF.Infrastructure namespace, by removing the 'DocumentOperation.' prefix.";
 
     /// <inheritdoc cref="QuestPDF.Infrastructure.DocumentAttachmentRelationship"/>
     [Obsolete(DocumentAttachmentRelationshipObsoleteMessage)]
@@ -1080,18 +1080,18 @@ public sealed class DocumentOperation
     }
 
     private const string EncryptionBaseObsoleteMessage =
-        "This class has been deprecated since version 2026.12. Please use the DocumentEncryption class.";
+        "This class has been deprecated since version 2027.1. Please use the DocumentEncryption class.";
 
     private const string Encryption40BitObsoleteMessage =
-        "40-bit encryption has been deprecated since version 2026.12, because it does not protect the document: it can be decrypted within minutes, regardless of the password. " +
+        "40-bit encryption has been deprecated since version 2027.1, because it does not protect the document: it can be decrypted within minutes, regardless of the password. " +
         "Please use the DocumentEncryption class, which uses 256-bit AES encryption by default.";
 
     private const string Encryption128BitObsoleteMessage =
-        "This class has been deprecated since version 2026.12. Please use the DocumentEncryption class. " +
+        "This class has been deprecated since version 2027.1. Please use the DocumentEncryption class. " +
         "It uses 256-bit AES encryption by default, so to keep the current result, set Algorithm = DocumentEncryptionAlgorithm.Aes128.";
 
     private const string Encryption256BitObsoleteMessage =
-        "This class has been deprecated since version 2026.12. Please use the DocumentEncryption class, which uses the same 256-bit AES encryption by default.";
+        "This class has been deprecated since version 2027.1. Please use the DocumentEncryption class, which uses the same 256-bit AES encryption by default.";
 
     [Obsolete(EncryptionBaseObsoleteMessage)]
     [EditorBrowsable(EditorBrowsableState.Never)]

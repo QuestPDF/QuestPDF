@@ -37,7 +37,7 @@ namespace QuestPDF.Fluent
 
         #region Obsolete
 
-        [Obsolete("This method has been renamed since version 2026.12. Please use the ContentDirectionFromLeftToRight method.")]
+        [Obsolete("This method has been renamed since version 2027.1. Please use the ContentDirectionFromLeftToRight method.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static IContainer ContentFromLeftToRight(this IContainer element)
@@ -45,7 +45,7 @@ namespace QuestPDF.Fluent
             return element.ContentDirectionFromLeftToRight();
         }
 
-        [Obsolete("This method has been renamed since version 2026.12. Please use the ContentDirectionFromRightToLeft method.")]
+        [Obsolete("This method has been renamed since version 2027.1. Please use the ContentDirectionFromRightToLeft method.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static IContainer ContentFromRightToLeft(this IContainer element)

@@ -32,7 +32,7 @@ namespace QuestPDF.Infrastructure
         /// <summary>
         /// Renamed to <see cref="Contain" />, which works the same way.
         /// </summary>
-        [System.Obsolete("This option has been renamed since version 2026.12. Please use the Contain option.")]
+        [System.Obsolete("This option has been renamed since version 2027.1. Please use the Contain option.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         FitArea = Contain
     }

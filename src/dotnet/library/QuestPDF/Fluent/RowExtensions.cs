@@ -110,7 +110,7 @@ namespace QuestPDF.Fluent
         }
         
         /// <inheritdoc cref="FlexItem(float)" />
-        [Obsolete("This element has been renamed since version 2026.12. Please use the FlexItem method.")]
+        [Obsolete("This element has been renamed since version 2027.1. Please use the FlexItem method.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public IContainer RelativeItem(float size = 1)
@@ -119,7 +119,7 @@ namespace QuestPDF.Fluent
         }
         
         /// <inheritdoc cref="FixedItem(float)" />
-        [Obsolete("This element has been renamed since version 2026.12. Please use the FixedItem method with a value in points, for example: FixedItem(50) or FixedItem(2.Cm()).")]
+        [Obsolete("This element has been renamed since version 2027.1. Please use the FixedItem method with a value in points, for example: FixedItem(50) or FixedItem(2.Cm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public IContainer ConstantItem(float size, Unit unit = Unit.Point)

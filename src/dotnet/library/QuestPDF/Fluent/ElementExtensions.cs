@@ -213,7 +213,7 @@ namespace QuestPDF.Fluent
         
         #region Element [Obsolete]
 
-        [Obsolete("This method has been renamed since version 2026.12. Please use the Compose method to place content produced by a method.")]
+        [Obsolete("This method has been renamed since version 2027.1. Please use the Compose method to place content produced by a method.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static void Element(
@@ -227,7 +227,7 @@ namespace QuestPDF.Fluent
             parent.Compose(handler, handlerName, parentName, sourceFilePath, sourceLineNumber);
         }
         
-        [Obsolete("This method has been renamed since version 2026.12. Please use the Style method to apply a reusable style and continue the Fluent API chain.")]
+        [Obsolete("This method has been renamed since version 2027.1. Please use the Style method to apply a reusable style and continue the Fluent API chain.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static IContainer Element(
@@ -324,7 +324,7 @@ namespace QuestPDF.Fluent
             return element.Element(new ShowOnlyFirstOccurrence());
         }
 
-        [Obsolete("This element has been renamed since version 2026.12. Please use the ShowOnlyFirstOccurrence method.")]
+        [Obsolete("This element has been renamed since version 2027.1. Please use the ShowOnlyFirstOccurrence method.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static IContainer ShowOnce(this IContainer element)
@@ -351,7 +351,7 @@ namespace QuestPDF.Fluent
             return element.Element(new SkipFirstOccurrence());
         }
 
-        [Obsolete("This element has been renamed since version 2026.12. Please use the SkipFirstOccurrence method.")]
+        [Obsolete("This element has been renamed since version 2027.1. Please use the SkipFirstOccurrence method.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static IContainer SkipOnce(this IContainer element)
@@ -418,7 +418,7 @@ namespace QuestPDF.Fluent
             return element.Element(new KeepTogether());
         }
 
-        [Obsolete("This element has been renamed since version 2026.12. Please use the KeepTogether method.")]
+        [Obsolete("This element has been renamed since version 2027.1. Please use the KeepTogether method.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public static IContainer PreventPageBreak(this IContainer element)

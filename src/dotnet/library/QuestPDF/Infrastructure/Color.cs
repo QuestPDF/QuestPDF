@@ -89,7 +89,7 @@ public readonly struct Color
     /// and 1 represents fully opaque.
     /// </summary>
     /// <returns>A new color instance with the adjusted alpha transparency.</returns>
-    [Obsolete("This overload has been deprecated since version 2026.12. Please use the WithOpacity method, for example WithOpacity(0.5f). If the value is a number from 0 to 255, convert it to the byte type instead, for example WithAlpha((byte)value).")]
+    [Obsolete("This overload has been deprecated since version 2027.1. Please use the WithOpacity method, for example WithOpacity(0.5f). If the value is a number from 0 to 255, convert it to the byte type instead, for example WithAlpha((byte)value).")]
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [ExcludeFromCodeCoverage]
     public Color WithAlpha(float alpha)

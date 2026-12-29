@@ -5,7 +5,7 @@
 
 namespace QuestPDF.Infrastructure
 {
-    [Obsolete("The Unit enum is obsolete since version 2026.12. Lengths are provided as a single value in points. " +
+    [Obsolete("The Unit enum is obsolete since version 2027.1. Lengths are provided as a single value in points. " +
               "Please convert values given in other units with the Mm, Cm and Inch methods, for example Padding(2.Cm()). " +
               "The remaining units have no method: 1 meter equals 100.Cm(), 1 foot equals 12.Inch(), and 1 mil equals 0.001.Inch().")]
     public enum Unit
@@ -37,7 +37,7 @@ namespace QuestPDF.Infrastructure
         /// Each overload completes it with an example of the replacement call.
         /// </summary>
         internal const string ObsoleteOverloadMessage =
-            "This overload is obsolete since version 2026.12. Lengths are provided as a single value in points. " +
+            "This overload is obsolete since version 2027.1. Lengths are provided as a single value in points. " +
             "Please remove the unit argument, and convert values given in other units with the Mm, Cm and Inch methods, for example: ";
 
         private const float InchToCentimetre = 2.54f;

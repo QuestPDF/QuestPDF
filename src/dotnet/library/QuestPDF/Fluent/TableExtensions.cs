@@ -48,7 +48,7 @@ namespace QuestPDF.Fluent
         }
     }
     
-    [Obsolete("This class has been deprecated since version 2026.12, together with the ColumnsDefinition method. Please use the Columns method instead.")]
+    [Obsolete("This class has been deprecated since version 2027.1, together with the ColumnsDefinition method. Please use the Columns method instead.")]
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public sealed class TableColumnsDefinitionDescriptor
     {
@@ -63,7 +63,7 @@ namespace QuestPDF.Fluent
         /// Defines a column of constant size that occupies the specified horizontal space.
         /// </summary>
         /// <returns>The container of the newly created column.</returns>
-        [Obsolete("This method has been renamed since version 2026.12. Please use the Fixed method inside the Columns method, with a value in points, for example: columns.Fixed(50) or columns.Fixed(2.Cm()).")]
+        [Obsolete("This method has been renamed since version 2027.1. Please use the Fixed method inside the Columns method, with a value in points, for example: columns.Fixed(50) or columns.Fixed(2.Cm()).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public void ConstantColumn(float width, Unit unit = Unit.Point)
@@ -80,7 +80,7 @@ namespace QuestPDF.Fluent
         /// For a table 100 points wide with three columns: a relative size of 1, a relative size of 5, and a constant size of 10 points, they will span 15 points, 75 points, and 10 points respectively.
         /// </example>
         /// <returns>The container for the newly defined column.</returns>
-        [Obsolete("This method has been renamed since version 2026.12. Please use the Flex method inside the Columns method, for example: columns.Flex() or columns.Flex(2).")]
+        [Obsolete("This method has been renamed since version 2027.1. Please use the Flex method inside the Columns method, for example: columns.Flex() or columns.Flex(2).")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public void RelativeColumn(float width = 1)
@@ -150,7 +150,7 @@ namespace QuestPDF.Fluent
         }
         
         /// <inheritdoc cref="Columns" />
-        [Obsolete("This method has been renamed since version 2026.12. Please use the Columns method. Inside it, use the Fixed method in place of ConstantColumn, and the Flex method in place of RelativeColumn.")]
+        [Obsolete("This method has been renamed since version 2027.1. Please use the Columns method. Inside it, use the Fixed method in place of ConstantColumn, and the Flex method in place of RelativeColumn.")]
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [ExcludeFromCodeCoverage]
         public void ColumnsDefinition(Action<TableColumnsDefinitionDescriptor> handler)
@@ -354,7 +354,7 @@ namespace QuestPDF.Fluent
 
         #region Obsolete overloads that accept unsigned integers
 
-        private const string UnsignedIntegerOverloadObsoleteMessage = "This overload has been deprecated since version 2026.12. Please pass the value as an int, for example Row(2). If the value is stored in a variable of the uint type, convert it first, for example Row((int)value).";
+        private const string UnsignedIntegerOverloadObsoleteMessage = "This overload has been deprecated since version 2027.1. Please pass the value as an int, for example Row(2). If the value is stored in a variable of the uint type, convert it first, for example Row((int)value).";
 
         // values that do not fit in the int type are far beyond any real table size, so they are limited to the largest supported value
         private static int ToSupportedTableIndex(uint value) => (int)Math.Min(value, int.MaxValue);
