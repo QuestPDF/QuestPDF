@@ -117,18 +117,19 @@ namespace QuestPDF.Drawing
             var semanticTreeManager = CreateSemanticTreeManager(settings);
             var semanticDocumentCanvas = new SemanticDocumentCanvas();
             
-            var documentParts = Enumerable
-                .Range(0, document.Documents.Count)
-                .Select(index => new
-                {
-                    DocumentId = index,
-                    Content = ConfigureContent(document.Documents[index], settings, semanticTreeManager, useOriginalImages),
-                    PageContext = useSharedPageContext ? sharedPageContent : new PageContext()
-                })
-                .ToList();
-            
+            var documentParts = new List<(int DocumentId, Container Content, PageContext PageContext)>();
+
             try
             {
+                // The documents are composed inside the try block:
+                // when one of them fails, the content of the documents composed before it is still released.
+                for (var index = 0; index < document.Documents.Count; index++)
+                {
+                    var content = ConfigureContent(document.Documents[index], settings, semanticTreeManager, useOriginalImages);
+                    var pageContext = useSharedPageContext ? sharedPageContent : new PageContext();
+                    documentParts.Add((index, content, pageContext));
+                }
+
                 foreach (var documentPart in documentParts)
                 {
                     documentPart.PageContext.SetDocumentId(documentPart.DocumentId);
