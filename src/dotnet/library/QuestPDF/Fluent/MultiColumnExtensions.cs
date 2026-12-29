@@ -130,7 +130,7 @@ public static class MultiColumnExtensions
         handler(descriptor);
 
         element
-            .StyleIf(descriptor.MultiColumn.BalanceHeight, x => x.ShrinkVertical())
+            .NonTrackingElement(x => descriptor.MultiColumn.BalanceHeight ? x.ShrinkVertical() : x)
             .Element(descriptor.MultiColumn);
     }
 }

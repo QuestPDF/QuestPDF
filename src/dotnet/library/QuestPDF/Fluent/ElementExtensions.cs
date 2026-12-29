@@ -248,6 +248,11 @@ namespace QuestPDF.Fluent
             return handler(parent.Container());
         }
         
+        internal static void NonTrackingElement(this IContainer parent, Action<IContainer> handler)
+        {
+            handler(parent.Container());
+        }
+        
         /// <summary>
         /// Constrains its content to maintain a given width-to-height ratio.
         /// <a href="https://www.questpdf.com/api-reference/aspect-ratio.html">Learn more</a>
