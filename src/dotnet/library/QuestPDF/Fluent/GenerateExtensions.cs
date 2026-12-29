@@ -64,13 +64,12 @@ namespace QuestPDF.Fluent
         /// <summary>
         /// Generates the document in PDF format and saves it to the specified file path.
         /// </summary>
+        /// <remarks>
+        /// An existing file is replaced only when the document is generated successfully. Otherwise, it stays unchanged.
+        /// </remarks>
         public static void GeneratePdf(this IDocument document, string filePath)
         {
-            if (File.Exists(filePath))
-                File.Delete(filePath);
-            
-            using var fileStream = File.Create(filePath);
-            document.GeneratePdf(fileStream);
+            FileHelpers.WriteFile(filePath, stream => document.GeneratePdf(stream));
         }
 
         /// <summary>
