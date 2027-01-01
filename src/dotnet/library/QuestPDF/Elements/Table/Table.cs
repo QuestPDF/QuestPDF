@@ -583,7 +583,8 @@ namespace QuestPDF.Elements.Table
             SemanticTreeManager.AddNode(sectionSemanticTreeNode);
             SemanticTreeManager.PushOnStack(sectionSemanticTreeNode);
 
-            // Cells list is sorted by Row then Column (in Initialize method)
+            // Cells list is sorted by Row then Column (in Initialize method).
+            // Every cell is tagged, including cells that draw no content, so PDF/UA table rows keep equal column counts.
             var cellIndex = 0;
 
             while (cellIndex < Cells.Count)
