@@ -240,7 +240,7 @@ namespace QuestPDF.Fluent
             Guard.Positive(maxLines);
             
             TextBlock.LineClamp = maxLines;
-            TextBlock.LineClampEllipsis = ellipsis;
+            TextBlock.LineClampEllipsis = ellipsis ?? DefaultLineClampEllipsis;
         }
         
         /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="text.paragraph.spacing"]/*' />
