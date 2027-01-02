@@ -55,6 +55,24 @@ public class TextDescriptorTests
     }
 
     [Test]
+    public void ClampLinesOfSimpleTextUsesDefaultEllipsisWhenNull()
+    {
+        var container = EmptyContainer.Create();
+        container.Text("text").ClampLines(2, null);
+
+        Assert.That(((TextBlock)container.Child!).LineClampEllipsis, Is.EqualTo(TextDescriptor.DefaultLineClampEllipsis));
+    }
+
+    [Test]
+    public void ClampLinesOfRichTextUsesDefaultEllipsisWhenNull()
+    {
+        var container = EmptyContainer.Create();
+        container.Text(text => text.ClampLines(2, null));
+
+        Assert.That(((TextBlock)container.Child!).LineClampEllipsis, Is.EqualTo(TextDescriptor.DefaultLineClampEllipsis));
+    }
+
+    [Test]
     public void DefaultTextStylesOfRichTextAreCombined()
     {
         var container = EmptyContainer.Create();
